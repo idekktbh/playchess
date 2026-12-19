@@ -1,0 +1,31 @@
+'use strict';
+/* ===== app shell: router, nav, global events ===== */
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, theme: Theme, options: Options };
+let curRoute = null;
+function route() {
+  const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
+  if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
+  curRoute = name;
+  const tab = /^(home|play|friend|bots|game|local)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
+  $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
+  ROUTES[name].render(); window.scrollTo(0, 0);
+  const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || a.tagName === 'FORM') return;
+  const f = Acts[a.dataset.act]; if (f) f(a, e);
+});
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const v = e.key === 'ArrowLeft' ? 'prev' : 'next';
+  if (curRoute === 'game' && Play.sess) Acts.nav({ dataset: { v } });
+  else if (curRoute === 'analysis') Acts.anav({ dataset: { v } });
+});
+setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over && Play.sess.flagCheck) Play.sess.flagCheck(); }, 100);
+
+(function init() {
+  applyLook();
+  window.addEventListener('hashchange', route);
+  route();
+})();

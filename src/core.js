@@ -1,0 +1,170 @@
+'use strict';
+/* ===== core: utils, storage, settings, sound, engine bridge, profile ===== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+/* per-tab client id: two devices or tabs on one account must still be two different players */
+const CID = (() => { const mk = () => Math.random().toString(36).slice(2, 10); try { let c = sessionStorage.getItem('gh:cid'); if (!c) { c = mk(); sessionStorage.setItem('gh:cid', c); } return c; } catch (e) { return mk(); } })();
+const mem = {};
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('gh:' + k); if (v !== null) return JSON.parse(v); } catch (e) { } return k in mem ? mem[k] : d; },
+  set(k, v) { mem[k] = v; try { localStorage.setItem('gh:' + k, JSON.stringify(v)); } catch (e) { } }
+};
+
+/* ---------- colour helpers & themes ---------- */
+const PRESETS = {
+  violet: { name: 'Violet (default)', bg: '#2a2b25', c1: '#32332d', c2: '#3b3c35', c3: '#8149af' },
+  green: { name: 'Classic green', bg: '#312e2b', c1: '#21201d', c2: '#262522', c3: '#81b64c' },
+  midnight: { name: 'Midnight', bg: '#101a2e', c1: '#17233f', c2: '#1d2c4d', c3: '#4f8cff' },
+  sunset: { name: 'Sunset', bg: '#d9622b', c1: '#8c2f39', c2: '#a23e48', c3: '#f2a541' },
+  mono: { name: 'Graphite', bg: '#2a2a2a', c1: '#1c1c1c', c2: '#333333', c3: '#b8b8b8' }
+};
+function parseHex(h) {
+  h = String(h || '').trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(x => x + x).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return null; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+const toHex = rgb => '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+function lum(rgb) { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(rgb[0]) + .7152 * f(rgb[1]) + .0722 * f(rgb[2]); }
+const mixc = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const onColor = rgb => lum(rgb) > .42 ? [24, 22, 28] : [255, 255, 255];
+function applyTheme() {
+  const T = S.colors, r = document.documentElement.style;
+  const bg = parseHex(T.bg) || [42, 43, 37], c1 = parseHex(T.c1) || [129, 73, 175], c2 = parseHex(T.c2) || [141, 91, 183], c3 = parseHex(T.c3) || [154, 109, 191];
+  const fg = onColor(c2), fg1 = onColor(c1), fgb = onColor(bg), fg3 = onColor(c3);
+  const set = (k, v) => r.setProperty(k, Array.isArray(v) ? toHex(v) : v);
+  set('--bg', bg); set('--rail', c1); set('--surface', c2); set('--surface2', c1); set('--accent', c3); set('--accent-dk', mixc(c3, [0, 0, 0], .32)); set('--accent-fg', fg3);
+  set('--fg', fg); set('--mut', mixc(c2, fg, .78)); set('--line', mixc(c2, fg, .24)); set('--fg1', fg1); set('--mut1', mixc(c1, fg1, .74)); set('--fgb', fgb); set('--mutb', mixc(bg, fgb, .82));
+  set('--row', c2); set('--row-dk', mixc(c2, [0, 0, 0], .4)); set('--gbg', mixc(c2, [0, 0, 0], .18)); set('--gfill', 'rgba(' + fg.join(',') + ',.2)'); set('--accent2', mixc(c3, fg, .25));
+}
+
+/* ---------- settings ---------- */
+const S = Object.assign({ preset: 'violet', colors: Object.assign({}, PRESETS.violet), board: 'violet', pieces: 'flat', sound: true, legal: true, coords: true, autoQueen: false, anim: true, v: 3 }, store.get('opts', {}));
+if (S.v < 3) { S.v = 3; if (S.pieces === 'classic') S.pieces = 'flat'; }
+if (!S.colors || typeof S.colors !== 'object') S.colors = Object.assign({}, PRESETS.violet);
+let PIMGS = store.get('pimgs', {});
+function flatCss() { return Object.keys(FLAT).map(k => ':root[data-pieces="flat"] .pc[data-k="' + k + '"]{font-size:0;background:url("' + FLAT[k] + '") center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n'); }
+function injectPieceCss() {
+  let st = document.getElementById('pimgcss'); if (!st) { st = document.createElement('style'); st.id = 'pimgcss'; document.head.appendChild(st); }
+  st.textContent = flatCss() + '\n' + Object.keys(PIMGS).filter(k => /^[wb][KQRBNP]$/.test(k) && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(PIMGS[k])).map(k => ':root[data-pieces="custom"] .pc[data-k="' + k + '"]{font-size:0;background:url(' + PIMGS[k] + ') center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n');
+}
+function savePimgs() { store.set('pimgs', PIMGS); injectPieceCss(); }
+function saveS() { store.set('opts', S); applyLook(); }
+function applyLook() {
+  const r = document.documentElement;
+  r.dataset.board = S.board; r.dataset.pieces = S.pieces; r.dataset.coords = S.coords ? '1' : '0'; r.dataset.legal = S.legal ? '1' : '0';
+  applyTheme(); injectPieceCss();
+}
+
+/* ---------- profile ---------- */
+const P = Object.assign({
+  id: String(Math.floor(1e7 + Math.random() * 9e7)), nameSet: false, name: '', hue: Math.floor(Math.random() * 360),
+  stats: { w: 0, l: 0, d: 0 }, joined: Date.now()
+}, store.get('profile', {}));
+if (!P.nameSet) P.name = P.id;
+function saveP() { store.set('profile', P); }
+saveP();
+let HISTORY = store.get('games', []);
+function saveHistory() { HISTORY = HISTORY.slice(0, 80); store.set('games', HISTORY); }
+
+function tcLabel(tc) { if (!tc) return 'Unlimited'; const m = tc.base / 60; return (m < 1 ? tc.base + 's' : (Number.isInteger(m) ? m : m.toFixed(1)) + '') + (tc.inc ? ' | ' + tc.inc : ' min'); }
+function fmtClock(ms) {
+  ms = Math.max(0, ms);
+  if (ms < 10000) { const t = Math.floor(ms / 100); return '0:0' + Math.floor(t / 10) + '.' + (t % 10); }
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0');
+}
+function ago(t) { const d = (Date.now() - t) / 1000; if (d < 60) return 'just now'; if (d < 3600) return Math.floor(d / 60) + ' min ago'; if (d < 86400) return Math.floor(d / 3600) + ' h ago'; return Math.floor(d / 86400) + ' d ago'; }
+
+/* ---------- toast / modal ---------- */
+function toast(msg, ms) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  $('#toasts').appendChild(t); setTimeout(() => t.classList.add('out'), ms || 2600); setTimeout(() => t.remove(), (ms || 2600) + 400);
+}
+function openModal(o) {
+  const host = $('#modal'); host.hidden = false;
+  host.innerHTML = '<div class="mcard" role="dialog" aria-modal="true"><h3>' + esc(o.title || '') + '</h3><div class="mbody">' + (o.body || '') + '</div><div class="mact"></div></div>';
+  const close = () => { host.hidden = true; host.innerHTML = ''; if (o.onClose) o.onClose(); };
+  const act = $('.mact', host);
+  for (const a of (o.actions || [{ label: 'Close' }])) {
+    const b = document.createElement('button'); b.className = 'btn ' + (a.cls || ''); b.textContent = a.label;
+    b.onclick = () => { if (a.fn) { const r = a.fn(host); if (r === false) return; } close(); }; act.appendChild(b);
+  }
+  host.onclick = e => { if (e.target === host && !o.sticky) close(); };
+  return close;
+}
+
+/* ---------- sound ---------- */
+let AC = null;
+function tone(f, d, type, vol, delay) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (delay || 0);
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
+  } catch (e) { }
+}
+const Snd = {
+  move() { tone(380, .06, 'triangle', .18); tone(190, .08, 'sine', .12); },
+  cap() { tone(240, .1, 'square', .1); tone(120, .14, 'triangle', .18); },
+  check() { tone(660, .1, 'triangle', .14); tone(880, .12, 'triangle', .12, .08); },
+  castle() { Snd.move(); setTimeout(Snd.move, 90); },
+  start() { tone(520, .1, 'sine', .14); tone(780, .14, 'sine', .14, .1); },
+  end() { tone(520, .16, 'sine', .15); tone(390, .16, 'sine', .15, .16); tone(260, .3, 'sine', .15, .32); },
+  win() { tone(520, .12, 'sine', .15); tone(660, .12, 'sine', .15, .12); tone(880, .24, 'sine', .15, .24); },
+  low() { tone(900, .05, 'square', .06); },
+  ok() { tone(700, .08, 'sine', .12); tone(1000, .1, 'sine', .12, .07); },
+  bad() { tone(200, .18, 'sawtooth', .08); }
+};
+
+/* ---------- engine bridge (web worker with main-thread fallback) ---------- */
+class EngineBridge {
+  constructor() { this.id = 0; this.pending = new Map(); this.w = null; this.init(); }
+  init() {
+    try {
+      const src = $('#engine-src').textContent + '\nonmessage=function(e){var d=e.data;var p=fromFEN(d.fen);var r=bestMove(p,d.o);postMessage({id:d.id,uci:(r&&r.move)?uci(r.move):null,score:r?r.score:0,depth:r?r.depth:0});};';
+      this.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      this.w.onmessage = e => { const p = this.pending.get(e.data.id); if (p) { this.pending.delete(e.data.id); p.res(e.data); } };
+      this.w.onerror = () => { this.w = null; const all = [...this.pending.values()]; this.pending.clear(); for (const p of all) this.local(p); };
+    } catch (e) { this.w = null; }
+  }
+  local(p) { setTimeout(() => { const r = bestMove(fromFEN(p.fen), p.o); p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0 }); }, 20); }
+  best(fen, o) {
+    return new Promise(res => {
+      const id = ++this.id, p = { fen, o: o || {}, res };
+      if (this.w) { this.pending.set(id, p); this.w.postMessage({ id, fen, o: p.o }); } else this.local(p);
+    });
+  }
+}
+const EngPlay = new EngineBridge(), EngAnalysis = new EngineBridge();
+
+function scoreText(cp, whiteView) {
+  if (Math.abs(cp) > 29000) { const n = Math.ceil((30000 - Math.abs(cp)) / 2); return (cp > 0 ? '' : '-') + 'M' + Math.max(1, n); }
+  const v = cp / 100; return (v > 0 ? '+' : '') + v.toFixed(1);
+}
+function sideScoreToWhite(score, turn) { return turn === 'w' ? score : -score; }
+function barPct(cpWhite) { return 50 + 50 * (2 / (1 + Math.exp(-cpWhite / 330)) - 1); }
+
+/* ---------- bots ---------- */
+function botLevel(r) {
+  if (r < 600) return { depth: 1, ms: 300, noise: 260 };
+  if (r < 900) return { depth: 2, ms: 500, noise: 160 };
+  if (r < 1200) return { depth: 2, ms: 700, noise: 80 };
+  if (r < 1500) return { depth: 3, ms: 900, noise: 45 };
+  if (r < 1800) return { depth: 3, ms: 1200, noise: 0 };
+  return { depth: 4, ms: 1800, noise: 0 };
+}
+function makeBot(strength) {
+  const r = strength || pick([500, 800, 1100, 1400, 1700]);
+  return { name: String(Math.floor(1e7 + Math.random() * 9e7)), level: botLevel(r), bot: true, hue: Math.floor(Math.random() * 360) };
+}
+const COMPUTER_LEVELS = [
+  { n: 1, rating: 400, name: 'Beginner' }, { n: 2, rating: 700, name: 'Casual' }, { n: 3, rating: 1000, name: 'Club' }, { n: 4, rating: 1300, name: 'Regular' },
+  { n: 5, rating: 1600, name: 'Strong' }, { n: 6, rating: 1900, name: 'Expert' }
+];

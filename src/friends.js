@@ -1,0 +1,152 @@
+'use strict';
+/* ===== Player IDs and challenges. No friends list is kept; you challenge people by their ID. ===== */
+const Social = {
+  ready: false, busy: false, offline: false, net: null, id: null,
+  chs: [], outgoing: null, subs: [], hb: null, consumed: new Set(), notified: new Set(), outTimer: null,
+  async init() {
+    if (this.ready || this.busy) return; this.busy = true;
+    const net = await getNet();
+    if (!net) { this.busy = false; this.offline = true; this.refreshUI(); return; }
+    try {
+      this.net = net; const db = net.db;
+      const mine = await db.doc('ids/' + net.uid).get();
+      let id;
+      if (mine.exists) id = mine.data().id; else id = await this.claimId(P.id);
+      this.useId(id);
+      await db.doc('users/' + id).set({ uid: net.uid, name: P.name, seen: Date.now(), playing: null });
+      this.ready = true; this.busy = false; this.offline = false;
+      this.subscribe(); this.refreshUI();
+      if (!this.hb) {
+        this.hb = setInterval(() => { if (this.id) db.doc('users/' + this.id).update({ name: P.name }).catch(() => { }); }, 90000);
+        setInterval(() => this.renderIncoming(), 10000);
+      }
+    } catch (e) { this.busy = false; this.offline = true; this.refreshUI(); }
+  },
+  useId(id) { this.id = id; if (id !== P.id) { const wasDefault = !P.nameSet; P.id = id; if (wasDefault) P.name = id; saveP(); } },
+  async claimId(preferred) {
+    const db = this.net.db;
+    for (let i = 0; i < 8; i++) {
+      const id = i === 0 && preferred ? preferred : String(Math.floor(1e7 + Math.random() * 9e7));
+      const ref = db.doc('users/' + id), lease = await ref.acquire({ holder: this.net.uid, ttlMs: 3000 });
+      if (!lease.acquired) continue;
+      const s = await ref.get();
+      if (!s.exists || s.data().uid === this.net.uid) { await ref.set({ uid: this.net.uid, name: id, seen: Date.now(), playing: null }); await db.doc('ids/' + this.net.uid).set({ id }); return id; }
+    }
+    throw new Error('id');
+  },
+  /* Give this player a brand new ID. Works offline too (local only). */
+  async regenerate() {
+    const old = P.id;
+    if (!this.ready) { P.id = String(Math.floor(1e7 + Math.random() * 9e7)); if (!P.nameSet) P.name = P.id; saveP(); return P.id; }
+    const id = await this.claimId(null);
+    for (const u of this.subs) u(); this.subs = []; this.chs = []; this.outgoing = null;
+    this.useId(id); if (!P.nameSet) P.name = id; saveP();
+    try { await this.net.db.doc('users/' + old).delete(); } catch (e) { }
+    await this.net.db.doc('users/' + id).update({ name: P.name }).catch(() => { });
+    this.subscribe(); this.renderIncoming();
+    return id;
+  },
+  setPlaying(code) { if (this.ready) this.net.db.doc('users/' + this.id).update({ playing: code || null }).catch(() => { }); },
+  subscribe() {
+    const db = this.net.db, id = this.id, live = d => Date.now() - (d.at || 0) < 120000;
+    this.subs.push(db.collection('challenges').where('to', '==', id).onSnapshot(s => {
+      this.chs = s.docs.map(d => Object.assign({ key: d.id }, d.data())).filter(c => c.status === 'pending' && live(c) && c.fromCid !== CID);
+      let fresh = false; for (const c of this.chs) { if (!this.notified.has(c.key + c.at)) { this.notified.add(c.key + c.at); fresh = true; } }
+      if (fresh) Snd.start(); this.renderIncoming();
+    }, () => { }));
+    this.subs.push(db.collection('challenges').where('from', '==', id).onSnapshot(s => this.onOutgoing(s.docs.map(d => Object.assign({ key: d.id }, d.data()))), () => { }));
+  },
+  async onOutgoing(list) {
+    list = list.filter(c => !c.fromCid || c.fromCid === CID);
+    const pend = list.find(c => c.status === 'pending' && Date.now() - c.at < 120000);
+    if (pend) { if (!this.outgoing || this.outgoing.key !== pend.key) { this.outgoing = pend; clearTimeout(this.outTimer); this.outTimer = setTimeout(() => this.cancelOutgoing(true), 100000); } }
+    else if (this.outgoing) { this.outgoing = null; clearTimeout(this.outTimer); }
+    for (const c of list) {
+      if (this.consumed.has(c.key + c.at)) continue;
+      if (c.status === 'accepted' && c.code) {
+        this.consumed.add(c.key + c.at);
+        try {
+          const d = (await this.net.db.doc('games/' + c.code).get()).data();
+          this.net.db.doc('challenges/' + c.key).delete().catch(() => { });
+          if (d) Play.startFriend(c.code, d, this.net);
+        } catch (e) { toast('Could not start the game.'); }
+      } else if (c.status === 'declined') {
+        this.consumed.add(c.key + c.at); toast('ID ' + c.to + ' declined your challenge.'); this.net.db.doc('challenges/' + c.key).delete().catch(() => { });
+      }
+    }
+    this.refreshUI();
+  },
+  async lookup(idStr, allowSelf) {
+    idStr = String(idStr || '').trim();
+    if (!/^\d{8}$/.test(idStr)) { toast('Player IDs are 8 digits.'); return null; }
+    if (idStr === this.id && !allowSelf) { toast('That is your own ID.'); return null; }
+    try { const s = await this.net.db.doc('users/' + idStr).get(); if (!s.exists) { toast('No player found with ID ' + idStr + '.'); return null; } return Object.assign({ id: idStr }, s.data()); }
+    catch (e) { toast('Could not look that ID up.'); return null; }
+  },
+  async challenge(idStr) {
+    if (!this.ready) { toast('Challenges need the published page, opened while signed in.'); return; }
+    if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
+    const u = await this.lookup(idStr, true); if (!u) return;
+    const key = u.id + '_' + this.id;
+    try {
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      toast('Challenge sent to ' + u.id);
+    } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
+  },
+  async cancelOutgoing(timeout) {
+    const o = this.outgoing; if (!o) return; this.outgoing = null; clearTimeout(this.outTimer);
+    try { await this.net.db.doc('challenges/' + o.key).delete(); } catch (e) { }
+    if (timeout) toast('No answer. Challenge cancelled.'); this.refreshUI();
+  },
+  async acceptChallenge(key) {
+    const c = this.chs.find(x => x.key === key); if (!c) return;
+    if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
+    const color = c.color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : c.color, code = newCode();
+    const d = { host: c.fromUid, hostCid: c.fromCid || null, hostName: c.fromName, hostColor: color, guest: this.net.uid, guestCid: CID, guestName: P.name, tc: c.tc, lobby: false, status: 'playing', moves: [], clock: c.tc ? { w: c.tc.base * 1000, b: c.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
+    try {
+      await this.net.db.doc('games/' + code).set(d);
+      await this.net.db.doc('challenges/' + key).update({ status: 'accepted', code });
+      this.chs = this.chs.filter(x => x.key !== key); this.renderIncoming();
+      Play.startFriend(code, d, this.net);
+    } catch (e) { toast('Could not start the game.'); }
+  },
+  async declineChallenge(key) { this.chs = this.chs.filter(x => x.key !== key); this.renderIncoming(); try { await this.net.db.doc('challenges/' + key).update({ status: 'declined' }); } catch (e) { } },
+  /* watch whatever game a player is in right now */
+  async watchPlayer(idStr) {
+    if (!this.ready) { toast('Watching needs the published page, opened while signed in.'); return; }
+    const u = await this.lookup(idStr, true); if (!u) return;
+    if (!u.playing) { toast('ID ' + u.id + ' is not in a game right now.'); return; }
+    try {
+      const d = (await this.net.db.doc('games/' + u.playing).get()).data();
+      if (!d || d.status !== 'playing') { toast('ID ' + u.id + ' is not in a game right now.'); return; }
+      Play.startWatch(u.playing, d);
+    } catch (e) { toast('Could not open that game.'); }
+  },
+  refreshUI() { if (!Play.sess && $('#panel') && Play.tab === 'friend' && curRoute === 'friend') Play.renderPanel(); },
+  renderIncoming() {
+    const h = $('#incoming'); if (!h) return;
+    h.innerHTML = this.chs.filter(c => Date.now() - c.at < 120000).map(c => {
+      const side = c.color === 'r' ? 'random colours' : (c.color === 'w' ? 'plays White' : 'plays Black');
+      return '<div class="inc"><div><b>ID ' + esc(c.from) + '</b> challenges you</div><span class="mut">' + esc(tcLabel(c.tc)) + ' \u00b7 ' + side + '</span><div class="gacts"><button class="btn primary sm" data-act="accCh" data-k="' + esc(c.key) + '">Accept</button><button class="btn sm" data-act="decCh" data-k="' + esc(c.key) + '">Decline</button></div></div>';
+    }).join('');
+  },
+  panelHTML() {
+    if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">Challenges need this page to be published and opened while signed in. They are not available in a preview.</p></div>';
+    if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
+    let h = '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
+    if (this.outgoing) {
+      h += '<div class="card center"><div class="spin"></div><h3>Waiting for ID ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
+    } else {
+      h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
+        '</div><label class="lbl" for="chid">Their player ID</label><div class="cform"><input id="chid" class="inp code" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>';
+    }
+    return h;
+  }
+};
+Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast('ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
+Acts.sendCh = () => { const v = $('#chid').value; Play.chidDraft = v; Social.challenge(v); };
+Acts.cancelCh = () => Social.cancelOutgoing();
+Acts.accCh = el => Social.acceptChallenge(el.dataset.k);
+Acts.decCh = el => Social.declineChallenge(el.dataset.k);
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('idin')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); if (e.target.id === 'chid') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); Play.chidDraft = e.target.value; } });

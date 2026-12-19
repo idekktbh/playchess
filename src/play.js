@@ -1,0 +1,341 @@
+'use strict';
+/* ===== Play page ===== */
+const Acts = {};
+const TC_GROUPS = [
+  { name: 'Bullet', list: [[60, 0], [60, 1], [120, 1]] },
+  { name: 'Blitz', list: [[180, 0], [180, 2], [300, 0], [300, 3]] },
+  { name: 'Rapid', list: [[600, 0], [900, 10], [1800, 0]] }
+];
+const DRILLS = [
+  { id: 'kq', name: 'King and queen mate', fen: '8/8/8/3k4/8/8/4Q3/4K3 w - - 0 1', goal: 'Checkmate with the queen. Keep the enemy king boxed in and avoid stalemate.' },
+  { id: 'kr', name: 'King and rook mate', fen: '8/8/8/4k3/8/8/8/R3K3 w - - 0 1', goal: 'Use the rook to cut off ranks and push the king to the edge, then mate.' },
+  { id: 'kp', name: 'Pawn promotion', fen: '8/8/8/4k3/8/4K3/4P3/8 w - - 0 1', goal: 'Win the opposition and escort the pawn to the eighth rank.' },
+  { id: 'lucena', name: 'Lucena position', fen: '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1', goal: 'Build a bridge with your rook and promote the pawn.' }
+];
+
+const Play = {
+  tab: 'online', tc: { base: 300, inc: 0 }, fcol: 'r', local: { tc: 0, flip: true },
+  cLevel: 3, cColor: 'r', cTc: 0, cDrill: 'std', sess: null, board: null, flip: false, searching: false, waiting: null, result: null,
+  chatDraft: '', nextCode: null, drawAsked: -99, undoOffer: null,
+  render() {
+    Social.init();
+    if (this.sess) {
+      $('#main').innerHTML = '<div class="play"><section class="stage"><div class="pbar" id="pTop"></div><div class="bwrap"><div id="boardHost"></div></div><div class="pbar" id="pBot"></div></section><aside class="panel" id="panel"></aside></div>';
+      this.board = new Board($('#boardHost'), { onMove: m => this.userMove(m) });
+      this.refresh();
+    } else if (this.searching) {
+      this.board = null; this.renderLobby('Finding a game');
+    } else { location.hash = 'play'; return; }
+    this.tryResume();
+  },
+  renderLobby(title) {
+    Social.init(); this.board = null;
+    const back = this.tab === 'online' ? 'play' : 'play';
+    $('#main').innerHTML = '<div class="page narrow">' + subHead(title, back) + '<div class="panel" id="panel"></div></div>';
+    this.renderPanel();
+  },
+  leave() { },
+  userMove(m) {
+    const s = this.sess; if (!s || s.status.over) return;
+    s.userMove(m);
+  },
+  shownPos() { const s = this.sess; if (!s) return fromFEN(START_FEN); return s.view === null ? s.pos : s.posAtPly(s.view); },
+  refresh(anim) {
+    if (!this.board) return;
+    const s = this.sess, pos = this.shownPos();
+    let last = null;
+    if (s) { const n = s.shownPly(); if (n > 0) { const mv = s.moves[n - 1].mv; last = { f: mv.f, t: mv.t }; } }
+    let inter = null;
+    if (s && !s.status.over && s.view === null && s.kind !== 'watch' && s.kind !== 'arena') {
+      if (s.kind === 'free') inter = 'both'; else if (s.pos.turn === s.myColor) inter = s.myColor;
+    }
+    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, anim: anim || null });
+    this.renderBars(); this.renderPanel();
+  },
+  playerInfo(c) {
+    const s = this.sess;
+    if (s) return s.players[c];
+    return c === this.myCol() ? { name: P.name, hue: P.hue } : { name: 'Opponent', hue: 220, empty: true };
+  },
+  myCol() { return this.sess ? this.sess.myColor : 'w'; },
+  avatar(p) { const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2); return '<span class="av' + (p.empty ? ' empty' : '') + '" style="--h:' + (p.hue || 200) + '">' + esc(ini) + '</span>'; },
+  captured(c, pos) {
+    const init = { P: 8, N: 2, B: 2, R: 2, Q: 1 }, have = { w: { P: 0, N: 0, B: 0, R: 0, Q: 0 }, b: { P: 0, N: 0, B: 0, R: 0, Q: 0 } };
+    for (const x of pos.b) if (x && x.toUpperCase() !== 'K') have[colorOf(x)][x.toUpperCase()]++;
+    const other = c === 'w' ? 'b' : 'w'; let html = '', score = 0;
+    for (const t of ['Q', 'R', 'B', 'N', 'P']) {
+      const n = Math.max(0, init[t] - have[other][t]);
+      for (let i = 0; i < n; i++) html += '<span class="cp ' + other + '">' + GLYPH[t] + '\uFE0E</span>';
+    }
+    const val = { P: 1, N: 3, B: 3, R: 5, Q: 9 }; let a = 0, b = 0;
+    for (const t in val) { a += (init[t] - have.b[t]) * val[t]; b += (init[t] - have.w[t]) * val[t]; }
+    const diff = c === 'w' ? a - b : b - a;
+    return '<span class="caps">' + html + '</span>' + (diff > 0 ? '<span class="md">+' + diff + '</span>' : '');
+  },
+  renderBars() {
+    const bot = this.flip ? 'w' : 'b', top = this.flip ? 'b' : 'w'; // top bar shows opposite of bottom
+    const bottomColor = this.flip ? 'b' : 'w', topColor = this.flip ? 'w' : 'b';
+    const pos = this.shownPos();
+    const fill = (id, c) => {
+      const p = this.playerInfo(c);
+      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
+        (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
+        '</div>' + this.captured(c, pos) + '</div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
+    };
+    fill('#pTop', topColor); fill('#pBot', bottomColor);
+    this.markTurn();
+  },
+  markTurn() {
+    const s = this.sess;
+    for (const e of $$('.clk')) {
+      const c = e.dataset.c; if (!c) continue;
+      const on = s && s.running && s.pos.turn === c && !s.status.over;
+      e.classList.toggle('on', !!on);
+      if (s && s.tc) { const r = s.remaining(c); e.classList.toggle('low', r < 20000 && !s.status.over); }
+    }
+  },
+  tickClocks() {
+    const s = this.sess; if (!s) return;
+    if (s.flagCheck && !s.status.over) s.flagCheck();
+    for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
+    this.markTurn();
+  },
+  /* ---------- panel ---------- */
+  renderPanel() {
+    const p = $('#panel'); if (!p) return;
+    if (this.sess) { p.innerHTML = this.gamePanel(); this.afterGamePanel(); return; }
+    if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
+    p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
+  },
+  tcButtons(sel, act) {
+    return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
+      const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
+    }).join('') + '</div></div>').join('');
+  },
+  idlePanel() {
+    let h = '';
+    if (this.tab === 'online') {
+      h += '<div class="card"><div class="rowb"><h3>Quick match</h3></div>' + this.tcButtons(this.tc, 'tc') +
+        '<div class="custom"><label>Custom <input id="cm" type="number" min="1" max="90" value="' + Math.round(this.tc.base / 60) + '"> min <input id="ci" type="number" min="0" max="60" value="' + this.tc.inc + '"> sec</label><button class="btn sm" data-act="customTc">Set</button></div>' +
+        '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
+        '<p class="note">Online matches are played against computer opponents, and each one is marked <span class="botb">BOT</span>. To play a real person, use the Friend tab.</p></div>';
+    } else if (this.tab === 'friend') {
+      h += Social.panelHTML();
+    } else {
+      h += '<div class="card"><h3>Play the computer</h3><label class="lbl">Strength</label><div class="lvls">' + COMPUTER_LEVELS.map(l => '<button class="lv' + (this.cLevel === l.n ? ' on' : '') + '" data-act="clevel" data-v="' + l.n + '"><b>' + l.n + '</b><span>' + l.name + '</span></button>').join('') + '</div>' +
+        '<label class="lbl">Play as</label><div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (this.cColor === t[0] ? 'on' : '') + '" data-act="ccol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+        '<label class="lbl" for="ctc">Clock</label><select id="ctc" class="inp"><option value="0">No clock</option><option value="1">5 min</option><option value="2">10 min</option><option value="3">15 | 10</option></select>' +
+        '<label class="lbl" for="cdr">Start position</label><select id="cdr" class="inp"><option value="std">Standard game</option>' + DRILLS.map(d => '<option value="' + d.id + '"' + (this.cDrill === d.id ? ' selected' : '') + '>Drill: ' + d.name + '</option>').join('') + '</select>' +
+        '<button class="btn primary big" data-act="startComputer">Start game</button></div>';
+    }
+    return h;
+  },
+  afterIdle() { const c = $('#ctc'); if (c) c.value = String(this.cTc); },
+  /* ----- game panel ----- */
+  gamePanel() {
+    const s = this.sess, over = s.status.over;
+    let h = '<div class="card gcard"><div class="rowb"><h3>' + esc(({ friend: 'Friend game', bot: 'Online game', computer: 'Computer game', free: 'Local game', watch: 'Watching', arena: 'Bot arena' })[s.kind]) + '</h3><span class="chip">' + esc(tcLabel(s.tc)) + '' + '</span></div>';
+    if (s.goal) h += '<p class="goal">' + esc(s.goal) + '</p>';
+    h += '<div class="moves" id="moves">' + this.movesHTML() + '</div>';
+    h += '<div class="nav"><button class="ib" data-act="nav" data-v="first" aria-label="First move">\u00ab</button><button class="ib" data-act="nav" data-v="prev" aria-label="Previous move">\u2039</button><button class="ib" data-act="nav" data-v="next" aria-label="Next move">\u203a</button><button class="ib" data-act="nav" data-v="last" aria-label="Last move">\u00bb</button><span class="sp"></span><button class="ib" data-act="flip" aria-label="Flip board">\u21c5</button></div>';
+    if (over) h += this.resultCard();
+    else {
+      if (s.kind === 'friend' && s.drawOffer && s.drawOffer !== s.myColor) h += '<div class="banner">' + esc(s.players[s.drawOffer].name) + ' offers a draw <button class="btn sm primary" data-act="acceptDraw">Accept</button><button class="btn sm" data-act="declineDraw">Decline</button></div>';
+      h += '<div class="gacts">';
+      if (s.kind === 'watch' || s.kind === 'arena') h += '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Stop watching' : 'Stop') + '</button>';
+      else if (s.canAbort()) h += '<button class="btn" data-act="abort">Abort</button>';
+      else {
+        h += '<button class="btn" data-act="draw"' + (s.kind === 'friend' && s.drawOffer === s.myColor ? ' disabled>Draw offered' : '>Offer draw') + '</button>';
+        h += '<button class="btn danger" data-act="resign" id="rbtn">Resign</button>';
+      }
+      if (s.kind === 'computer') h += '<button class="btn" data-act="undo">Take back</button>';
+      h += '</div>';
+      if (s.kind === 'watch') h += '<p class="note">You are watching this game live. Moves appear as the players make them.</p>';
+      if (s.kind === 'arena') h += '<p class="note">Two computer players, both marked BOT, playing each other.</p>';
+    }
+    if (s.kind === 'friend') h += this.chatBox(s.chat || []); else if (s.kind === 'bot') h += this.botChat();
+    return h + '</div>';
+  },
+  afterGamePanel() { const m = $('#moves'); if (m) m.scrollTop = m.scrollHeight; const c = $('#chatlog'); if (c) c.scrollTop = c.scrollHeight; const i = $('#chatin'); if (i) i.value = this.chatDraft; },
+  movesHTML() {
+    const s = this.sess, cur = s.shownPly(); let h = '';
+    const start = fromFEN(s.startFen); let n = start.full, first = start.turn === 'b';
+    const ms = s.moves; let i = 0;
+    if (!ms.length) return '<p class="mut pad">No moves yet. White to play.</p>';
+    while (i < ms.length) {
+      h += '<div class="mrow"><span class="mn">' + n + '.</span>';
+      if (first) { h += '<b class="mv gap">\u2026</b>'; first = false; }
+      else { h += '<b class="mv' + (cur === i + 1 ? ' cur' : '') + '" data-act="goto" data-p="' + (i + 1) + '">' + esc(ms[i].san) + '</b>'; i++; }
+      if (i < ms.length) { h += '<b class="mv' + (cur === i + 1 ? ' cur' : '') + '" data-act="goto" data-p="' + (i + 1) + '">' + esc(ms[i].san) + '</b>'; i++; }
+      h += '</div>'; n++;
+    }
+    return h;
+  },
+  resultCard() {
+    const s = this.sess, o = s.outcome(), solo = s.kind === 'watch' || s.kind === 'arena' || s.kind === 'free';
+    let title, why;
+    const how = WHY[s.status.why] || s.status.why;
+    if (s.status.why === 'aborted') { title = 'Game aborted'; why = 'The game was aborted.'; }
+    else if (solo) {
+      const res = s.status.res; title = res === '1/2-1/2' ? 'Draw' : res === '1-0' ? 'White won' : 'Black won'; why = (res === '1/2-1/2' ? 'Draw by ' : 'Won by ') + how + '.';
+    } else {
+      title = o === 'win' ? 'You won' : o === 'loss' ? 'You lost' : 'Draw'; why = (o === 'draw' ? 'Draw by ' : (o === 'win' ? 'Won by ' : 'Lost by ')) + how + '.';
+    }
+    let h = '<div class="result ' + (solo ? '' : (o || '')) + '"><h2>' + title + '</h2><p>' + esc(why) + '</p>';
+    h += '<div class="gacts">' + (s.kind === 'watch' ? '' : '<button class="btn primary" data-act="review">Game review</button>') + (s.kind === 'watch' ? '' : '<button class="btn" data-act="rematch">' + (s.kind === 'arena' ? 'Another game' : 'Rematch') + '</button>') + '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Back home' : 'New game') + '</button></div>';
+    if (s.kind === 'friend' && this.nextCode) h += '<div class="banner">Your friend started a rematch <button class="btn sm primary" data-act="joinNext">Join</button></div>';
+    h += '</div>'; return h;
+  },
+  chatBox(list) {
+    return '<div class="chat"><div class="chatlog" id="chatlog">' + (list.length ? list.map(m => '<div class="cm' + (this.sess.net && (m.c ? m.c === CID : m.u === this.sess.net.uid) ? ' me' : '') + '"><b>' + esc(m.n) + '</b> ' + esc(m.t) + '</div>').join('') : '<span class="mut">Say hello to your friend.</span>') +
+      '</div><form class="cform" data-act="chatForm"><input id="chatin" class="inp" maxlength="200" placeholder="Message" autocomplete="off"><button class="btn sm">Send</button></form></div>';
+  },
+  botChat() {
+    const s = this.sess, list = s.chat || [];
+    return '<div class="chat"><div class="chatlog" id="chatlog">' + list.map(m => '<div class="cm' + (m.me ? ' me' : '') + '"><b>' + esc(m.n) + '</b>' + (m.bot ? ' <span class="botb">BOT</span>' : '') + ' ' + esc(m.t) + '</div>').join('') + '</div>' +
+      '<div class="quick">' + ['gl hf', 'good move', 'oops', 'gg'].map(t => '<button class="btn sm" data-act="quick" data-t="' + t + '">' + t + '</button>').join('') + '</div></div>';
+  },
+  /* ---------- session lifecycle ---------- */
+  attach(s) {
+    this.sess = s; this.result = null; this.nextCode = null; this.chatDraft = '';
+    this.flip = s.myColor === 'b'; this.searching = false; this.waiting = null;
+    s.on((ev, d) => this.onSess(s, ev, d));
+    Snd.start();
+    if (s.start) s.start();
+    if (curRoute !== 'game') location.hash = 'game'; else this.render();
+  },
+  onSess(s, ev, d) {
+    if (this.sess !== s) return;
+    if (ev === 'move') { if (s.view !== null) s.view = null; if (s.kind === 'free' && this.local.flip) this.flip = s.pos.turn === 'b'; if (document.getElementById('boardHost')) this.refresh({ f: d.m.f, t: d.m.t }); }
+    else if (ev === 'over') { this.onOver(s); }
+    else if (ev === 'think' || ev === 'draw' || ev === 'undo') { if ($('#boardHost')) this.refresh(); }
+    else if (ev === 'chat') { const c = $('#chatlog'); if (c) { this.renderPanelKeepInput(); } }
+    else if (ev === 'next') { this.nextCode = d; if ($('#panel')) this.renderPanel(); toast('Your friend started a rematch.'); }
+    else if (ev === 'neterr') { toast('Could not sync with the other player. Both players need Contributor access to this page.', 5000); }
+  },
+  renderPanelKeepInput() {
+    const i = $('#chatin'); if (i) this.chatDraft = i.value; const had = document.activeElement === i;
+    this.renderPanel(); const n = $('#chatin'); if (n && had) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  },
+  onOver(s) {
+    const o = s.outcome();
+    if (s.status.why !== 'aborted' && s.kind !== 'watch' && s.kind !== 'arena') {
+      if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
+      HISTORY.unshift(s.record()); saveHistory(); saveP();
+    }
+    if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); }
+    o === 'win' ? Snd.win() : Snd.end();
+    if ($('#boardHost')) this.refresh();
+  },
+  async tryResume() {
+    if (this.sess || this.waiting || this.searching) return;
+    const code = store.get('cur', null); if (!code || this.resuming) return;
+    this.resuming = true;
+    try {
+      const net = await getNet(); if (!net) return;
+      const s = await net.db.doc('games/' + code).get();
+      if (s.exists) { const d = s.data(); if ((d.hostCid === CID || d.guestCid === CID) && d.status === 'playing') { this.startFriend(code, d, net); return; } }
+      store.set('cur', null);
+    } catch (e) { } finally { this.resuming = false; }
+  },
+  startFriend(code, d, net) {
+    const s = new FriendSession(code, d, net);
+    store.set('cur', code); Social.setPlaying(code);
+    this.attach(s); s.open();
+  },
+  startWatch(code, d) {
+    const s = new SpectateSession(code, d, Social.net); this.attach(s); this.flip = false; s.open(); this.refresh();
+  },
+  startArena() { this.attach(new ArenaSession()); },
+  startLocal() {
+    const tcs = [null, { base: 180, inc: 0 }, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[this.local.tc];
+    const players = { w: { name: 'White', hue: 30 }, b: { name: 'Black', hue: 260 } };
+    this.attach(new Session({ kind: 'free', tc, myColor: 'w', players }));
+  }
+};
+
+/* ---------- actions ---------- */
+Acts.ptab = el => { Play.tab = el.dataset.v; Play.renderPanel(); };
+Acts.fcol = el => { Play.fcol = el.dataset.v; Play.renderPanel(); };
+Acts.tc = el => { Play.tc = { base: +el.dataset.b, inc: +el.dataset.i }; Play.renderPanel(); };
+Acts.customTc = () => {
+  const m = Math.max(1, Math.min(90, +$('#cm').value || 5)), i = Math.max(0, Math.min(60, +$('#ci').value || 0));
+  Play.tc = { base: m * 60, inc: i }; Play.renderPanel();
+};
+Acts.clevel = el => { Play.cLevel = +el.dataset.v; Play.renderPanel(); };
+Acts.ccol = el => { Play.cColor = el.dataset.v; Play.renderPanel(); };
+document.addEventListener('change', e => {
+  if (e.target.id === 'ctc') Play.cTc = +e.target.value;
+  if (e.target.id === 'cdr') Play.cDrill = e.target.value;
+});
+Acts.findGame = () => {
+  const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
+  Play.searchTimer = setTimeout(() => {
+    if (!Play.searching) return; Play.searching = false;
+    const bot = makeBot(), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue };
+    Play.attach(new BotSession({ kind: 'bot', tc, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+  }, rnd(1100, 2600));
+};
+Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
+Acts.startComputer = () => {
+  const lv = COMPUTER_LEVELS.find(l => l.n === Play.cLevel), color = Play.cColor === 'r' ? (Math.random() < .5 ? 'w' : 'b') : Play.cColor;
+  const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
+  const dr = DRILLS.find(d => d.id === Play.cDrill);
+  const bot = { name: 'Computer \u00b7 ' + lv.name, level: dr ? { depth: 4, ms: 900, noise: 0 } : botLevel(lv.rating), bot: true, hue: 210 };
+  const me = { name: P.name, hue: P.hue };
+  const col = dr ? 'w' : color;
+  const players = col === 'w' ? { w: me, b: bot } : { w: bot, b: me };
+  Play.attach(new BotSession({ kind: 'computer', tc: dr ? null : tc, myColor: col, players, bot, startFen: dr ? dr.fen : START_FEN, goal: dr ? dr.goal : null }));
+};
+async function joinWith(code) {
+  try { const r = await joinFriendGame(code); Play.startFriend(r.code, r.d, r.net); }
+  catch (e) { toast(e.message === 'offline' ? 'Friend games need the published page, opened while signed in.' : (e.message || 'Could not join that game.'), 4200); }
+}
+Acts.joinNext = () => { const c = Play.nextCode; Play.sess && Play.sess.close && Play.sess.close(); Play.sess = null; joinWith(c); };
+Acts.nav = el => {
+  const s = Play.sess; if (!s) return; const n = s.shownPly(), max = s.moves.length, v = el.dataset.v;
+  let t = v === 'first' ? 0 : v === 'prev' ? Math.max(0, n - 1) : v === 'next' ? Math.min(max, n + 1) : max;
+  s.view = t >= max ? null : t; Snd.low(); Play.refresh();
+};
+Acts.goto = el => { const s = Play.sess; const t = +el.dataset.p; s.view = t >= s.moves.length ? null : t; Play.refresh(); };
+Acts.flip = () => { Play.flip = !Play.flip; Play.refresh(); };
+Acts.resign = el => {
+  if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Confirm resign'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
+};
+Acts.abort = () => Play.sess.abort();
+Acts.draw = async () => {
+  const s = Play.sess; if (s.kind !== 'free' && s.moves.length - Play.drawAsked < 10) { toast(s.kind === 'friend' ? 'Draw already offered recently' : 'Try again in a few moves'); return; }
+  Play.drawAsked = s.moves.length;
+  if (s.kind === 'free') { s.finish('1/2-1/2', 'agreement'); return; }
+  if (s.kind === 'friend') { s.offerDraw(); toast('Draw offered'); return; }
+  const ok = await s.offerDraw(); toast(ok ? 'Draw accepted' : s.players[s.botColor].name + ' declined the draw');
+};
+Acts.acceptDraw = () => Play.sess.acceptDraw();
+Acts.declineDraw = () => Play.sess.declineDraw();
+Acts.undo = () => { if (!Play.sess.undo()) toast('Nothing to take back'); };
+Acts.newgame = () => { const s = Play.sess; if (s && s.close) s.close(); Play.sess = null; Play.result = null; Play.flip = false; Play.render(); };
+Acts.review = () => { Analysis.loadSession(Play.sess); location.hash = 'analysis'; };
+Acts.rematch = async () => {
+  const s = Play.sess;
+  if (s.kind === 'free') { Play.startLocal(); return; }
+  if (s.kind === 'arena') { s.close(); Play.startArena(); return; }
+  if (s.kind === 'friend') {
+    try { const code = await s.rematch(); const net = s.net; const d = (await net.db.doc('games/' + code).get()).data(); s.close(); Play.startFriend(code, d, net); }
+    catch (e) { toast('Could not start a rematch'); }
+    return;
+  }
+  const bot = s.bot, color = s.myColor === 'w' ? 'b' : 'w', me = s.players[s.myColor];
+  const players = color === 'w' ? { w: me, b: bot } : { w: bot, b: me };
+  Play.attach(new BotSession({ kind: s.kind, tc: s.tc, myColor: color, players, bot, startFen: s.startFen, goal: s.goal }));
+};
+Acts.quick = el => {
+  const s = Play.sess; const t = el.dataset.t; s.chat = s.chat || []; s.chat.push({ n: P.name, t, me: true });
+  const replies = { 'gl hf': ['gl hf', 'you too'], 'good move': ['thanks'], 'oops': ['it happens'], 'gg': ['gg', 'well played'] };
+  Play.renderPanelKeepInput();
+  setTimeout(() => { if (Play.sess !== s) return; s.chat.push({ n: s.bot.name, t: pick(replies[t]), bot: true }); Play.renderPanelKeepInput(); }, rnd(900, 2000));
+};
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-act="chatForm"]'); if (!f) return; e.preventDefault();
+  const i = $('#chatin'); const t = i.value.trim(); if (!t) return; Play.chatDraft = ''; i.value = ''; Play.sess.say(t);
+});

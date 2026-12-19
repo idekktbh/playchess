@@ -1,0 +1,7 @@
+{
+  "name": "playchess",
+  "version": "1.0.0",
+  "private": true,
+  "description": "playchess: a static chess web app",
+  "scripts": { "make": "node scripts/build.js" }
+}
