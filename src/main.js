@@ -5,7 +5,7 @@ let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
-  curRoute = name;
+  curRoute = name; document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
   const tab = /^(home|play|friend|bots|game|local)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
   ROUTES[name].render(); window.scrollTo(0, 0);

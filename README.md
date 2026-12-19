@@ -5,7 +5,7 @@ A chess web app built as a single static page. No framework, no build step neede
 - Play online-style games against computer opponents (always labelled BOT)
 - Play bots at different strengths, local 1v1 on one device, a bot-vs-bot arena
 - Analysis board with engine, game review, PGN/FEN import
-- Archive of your past games, per-device
+- Archive of your past games, per-device; finished friend games can be searched by player ID
 - Theme editor: colour presets or hex codes, board colours, your own image for each piece
 - Installable on a phone home screen (icon and manifest included)
 
@@ -27,10 +27,19 @@ npm run make
 
 which regenerates `index.html` in the repo root. Commit both and Vercel redeploys.
 
-`src/genpieces.js` regenerates the built-in flat piece set (`src/pieces-flat.js`).
+The default piece set in `src/pieces-flat.js` is the set supplied by the site owner. Replace the images in it, or pick another set under Theme.
 
-## Friend games and watching
+## Friend games, watching and finding games
 
-Challenging a friend by player ID and watching a live game need a shared realtime database. In the Claude artifact version that database is provided by the host page. On a plain Vercel deployment there is no database, so those two features show as unavailable. Everything else works offline in the browser. To enable them on Vercel, a small backend (for example Firebase Firestore or Upstash Redis) would have to be wired into `getNet()` in `src/session.js`, which only needs the Firestore-style calls `doc().get/set/update/delete/onSnapshot`, `collection().where/orderBy/limit/add`.
+These need a small shared database. The repo includes it: `api/db.js` is a Vercel function and `src/netdb.js` is the browser side.
+
+For it to keep games reliably, give the project a Redis store (free, about a minute):
+
+1. In the Vercel project open **Storage**, choose **Upstash Redis** (Marketplace) and create a database, connect it to the project.
+2. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` itself. Redeploy once.
+
+Without a store the function keeps data in memory, which works for a quick try but resets whenever the function goes idle (the Friend page shows a note when this is the case).
+
+In the Claude artifact version the host page provides the database, so nothing is needed there.
 
 Game history, theme and settings are stored in the browser (`localStorage`).

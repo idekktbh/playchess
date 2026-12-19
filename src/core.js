@@ -42,7 +42,7 @@ function applyTheme() {
 }
 
 /* ---------- settings ---------- */
-const S = Object.assign({ preset: 'violet', colors: Object.assign({}, PRESETS.violet), board: 'violet', pieces: 'flat', sound: true, legal: true, coords: true, autoQueen: false, anim: true, v: 3 }, store.get('opts', {}));
+const S = Object.assign({ preset: 'violet', colors: Object.assign({}, PRESETS.violet), board: 'violet', pieces: 'flat', sound: true, legal: true, coords: true, autoQueen: false, anim: true, logo: '', v: 3 }, store.get('opts', {}));
 if (S.v < 3) { S.v = 3; if (S.pieces === 'classic') S.pieces = 'flat'; }
 if (!S.colors || typeof S.colors !== 'object') S.colors = Object.assign({}, PRESETS.violet);
 let PIMGS = store.get('pimgs', {});
@@ -53,10 +53,34 @@ function injectPieceCss() {
 }
 function savePimgs() { store.set('pimgs', PIMGS); injectPieceCss(); }
 function saveS() { store.set('opts', S); applyLook(); }
+/* ---------- logo recolour: only the purple parts take the chosen colour ---------- */
+const LOGO = { orig: null, cache: {} };
+function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0; if (mx !== mn) { const d = mx - mn; s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q, f = t => { t = (t + 1) % 1; return 255 * (t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p); }; return [f(h + 1 / 3), f(h), f(h - 1 / 3)]; }
+function applyLogo() {
+  const imgs = $$('img[data-logo]'); if (!imgs.length) return;
+  if (!LOGO.orig) LOGO.orig = imgs[0].getAttribute('src');
+  const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = (t ? toHex(t) : '') + (light ? 'L' : 'D');
+  const put = u => imgs.forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
+  if (!t && !light) return put(LOGO.orig);
+  if (LOGO.cache[key]) return put(LOGO.cache[key]);
+  const im = new Image(); im.onload = () => {
+    try {
+      const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
+      const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, T = t ? rgb2hsl(t[0], t[1], t[2]) : null, R = [.768, .59, .6];
+      for (let i = 0; i < p.length; i += 4) {
+        if (p[i + 3] < 8) continue; const [h, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]);
+        if (s > .25 && T) { const o = hsl2rgb((T[0] + (h - R[0]) + 1) % 1, Math.max(0, Math.min(1, s * (T[1] / R[1]))), Math.max(.04, Math.min(.96, l + (T[2] - R[2])))); p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; }
+        else if (s <= .25 && l > .8 && light) { p[i] = 28; p[i + 1] = 27; p[i + 2] = 33; }
+      }
+      x.putImageData(d, 0, 0); LOGO.cache[key] = cv.toDataURL('image/png'); put(LOGO.cache[key]);
+    } catch (e) { put(LOGO.orig); }
+  }; im.src = LOGO.orig;
+}
 function applyLook() {
   const r = document.documentElement;
   r.dataset.board = S.board; r.dataset.pieces = S.pieces; r.dataset.coords = S.coords ? '1' : '0'; r.dataset.legal = S.legal ? '1' : '0';
-  applyTheme(); injectPieceCss();
+  applyTheme(); injectPieceCss(); applyLogo();
 }
 
 /* ---------- profile ---------- */

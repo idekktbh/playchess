@@ -46,6 +46,20 @@ const Social = {
     this.subscribe(); this.renderIncoming();
     return id;
   },
+  /* finished friend games are published under the player's ID so others can search and replay them */
+  publishGame(s) {
+    if (!this.ready || !s.code) return;
+    const r = s.record(); delete r.fen;
+    this.net.db.doc('users/' + this.id + '/games/' + s.code).set({ at: r.at, tc: r.tc || null, my: r.my, w: r.w, b: r.b, res: r.res, why: r.why || '', moves: r.moves, start: r.start || null }).catch(() => { });
+  },
+  async playerGames(idStr) {
+    const u = await this.lookup(idStr, true); if (!u) return null;
+    try {
+      const s = await this.net.db.collection('users/' + u.id + '/games').get();
+      const list = s.docs.map(d => Object.assign({ key: d.id }, d.data())).sort((a, b) => b.at - a.at).slice(0, 20);
+      return { id: u.id, name: u.name, list };
+    } catch (e) { toast('Could not load that player\u2019s games.'); return null; }
+  },
   setPlaying(code) { if (this.ready) this.net.db.doc('users/' + this.id).update({ playing: code || null }).catch(() => { }); },
   subscribe() {
     const db = this.net.db, id = this.id, live = d => Date.now() - (d.at || 0) < 120000;
@@ -84,7 +98,7 @@ const Social = {
     catch (e) { toast('Could not look that ID up.'); return null; }
   },
   async challenge(idStr) {
-    if (!this.ready) { toast('Challenges need the published page, opened while signed in.'); return; }
+    if (!this.ready) { toast(window.claude ? 'Challenges need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
@@ -113,7 +127,7 @@ const Social = {
   async declineChallenge(key) { this.chs = this.chs.filter(x => x.key !== key); this.renderIncoming(); try { await this.net.db.doc('challenges/' + key).update({ status: 'declined' }); } catch (e) { } },
   /* watch whatever game a player is in right now */
   async watchPlayer(idStr) {
-    if (!this.ready) { toast('Watching needs the published page, opened while signed in.'); return; }
+    if (!this.ready) { toast(window.claude ? 'Watching needs the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     const u = await this.lookup(idStr, true); if (!u) return;
     if (!u.playing) { toast('ID ' + u.id + ' is not in a game right now.'); return; }
     try {
@@ -131,9 +145,9 @@ const Social = {
     }).join('');
   },
   panelHTML() {
-    if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">Challenges need this page to be published and opened while signed in. They are not available in a preview.</p></div>';
+    if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server. Check your connection and reload.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
     if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
-    let h = '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
+    let h = (this.net && this.net.store === 'memory' ? '<div class="card"><p class="note">Game server storage is not set up yet, so games can reset after a few idle minutes. Add Upstash Redis in the Vercel project (Storage tab) and redeploy.</p></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
     if (this.outgoing) {
       h += '<div class="card center"><div class="spin"></div><h3>Waiting for ID ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
@@ -144,6 +158,7 @@ const Social = {
     return h;
   }
 };
+Acts.retryNet = () => { Social.busy = false; Social.offline = false; Social.ready = false; Social.refreshUI(); Social.init(); };
 Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast('ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
 Acts.sendCh = () => { const v = $('#chid').value; Play.chidDraft = v; Social.challenge(v); };
 Acts.cancelCh = () => Social.cancelOutgoing();

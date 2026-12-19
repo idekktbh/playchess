@@ -20,7 +20,8 @@ const Play = {
   render() {
     Social.init();
     if (this.sess) {
-      $('#main').innerHTML = '<div class="play"><section class="stage"><div class="pbar" id="pTop"></div><div class="bwrap"><div id="boardHost"></div></div><div class="pbar" id="pBot"></div></section><aside class="panel" id="panel"></aside></div>';
+      document.body.classList.add('ingame');
+      $('#main').innerHTML = '<div class="play"><div class="mstrip" id="mstrip"></div><section class="stage"><div class="pbar" id="pTop"></div><div class="bwrap"><div id="boardHost"></div></div><div class="pbar" id="pBot"></div></section><aside class="panel" id="panel"></aside></div><nav class="gbar" id="gbar" aria-label="Game controls"></nav>';
       this.board = new Board($('#boardHost'), { onMove: m => this.userMove(m) });
       this.refresh();
     } else if (this.searching) {
@@ -50,7 +51,32 @@ const Play = {
       if (s.kind === 'free') inter = 'both'; else if (s.pos.turn === s.myColor) inter = s.myColor;
     }
     this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, anim: anim || null });
-    this.renderBars(); this.renderPanel();
+    this.renderBars(); this.renderPanel(); this.renderStrip();
+  },
+  renderStrip() {
+    const s = this.sess, st = $('#mstrip'); if (!s || !st) return; const cur = s.shownPly(), start = fromFEN(s.startFen); let n = start.full, h = '', first = start.turn === 'b';
+    if (first) h += '<span class="sn">' + n + '.</span><span class="sm gap">\u2026</span>';
+    s.moves.forEach((m, i) => { const w = (i + (first ? 1 : 0)) % 2 === 0; if (w) h += '<span class="sn">' + (n + Math.floor((i + (first ? 1 : 0)) / 2)) + '.</span>'; h += '<span class="sm' + (cur === i + 1 ? ' cur' : '') + '" data-act="goto" data-p="' + (i + 1) + '">' + esc(m.san) + '</span>'; });
+    st.innerHTML = h || '<span class="sn">Moves appear here</span>'; const c = st.querySelector('.cur'); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' }); else st.scrollLeft = st.scrollWidth;
+    this.renderGbar();
+  },
+  renderGbar() {
+    const g = $('#gbar'), s = this.sess; if (!g || !s) return; const chat = s.kind === 'friend' || s.kind === 'bot';
+    const ic = { opt: '<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>', chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>', back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', fwd: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>' };
+    g.innerHTML = '<button data-act="gopts">' + ic.opt + 'Options</button><button data-act="gchat"' + (chat ? '' : ' disabled') + '>' + ic.chat + 'Chat</button><button data-act="nav" data-v="prev">' + ic.back + 'Back</button><button data-act="nav" data-v="next">' + ic.fwd + 'Forward</button>' + (this.menuOpen ? this.menuHTML() : '');
+  },
+  menuHTML() {
+    const s = this.sess, over = s.status.over, it = (act, lbl, cls, svg) => '<button class="mi ' + (cls || '') + '" data-act="' + act + '"><svg viewBox="0 0 24 24">' + svg + '</svg><b>' + lbl + '</b></button>';
+    let h = '<div class="gmenu" id="gmenu">';
+    if (!over) {
+      if (s.kind === 'watch' || s.kind === 'arena') h += it('mnew', s.kind === 'watch' ? 'Stop watching' : 'Stop', 'red', '<path d="M6 6l12 12M18 6L6 18"/>');
+      else if (s.canAbort()) h += it('mabort', 'Abort', 'red', '<path d="M6 6l12 12M18 6L6 18"/>');
+      else { h += it('mdraw', 'Draw', '', '<path d="M3 12l5-5 4 4 4-4 5 5-9 7z"/>'); h += it('mresign', 'Resign', 'red', '<path d="M6 3v18M6 4h12l-3 4 3 4H6"/>'); }
+      if (s.kind === 'computer') h += it('mundo', 'Take back', '', '<path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10"/>');
+    }
+    h += it('mflip', 'Flip Board', '', '<path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>');
+    h += it('msound', S.sound ? 'Disable Sounds' : 'Enable Sounds', '', S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>');
+    return h + '</div>';
   },
   playerInfo(c) {
     const s = this.sess;
@@ -65,7 +91,7 @@ const Play = {
     const other = c === 'w' ? 'b' : 'w'; let html = '', score = 0;
     for (const t of ['Q', 'R', 'B', 'N', 'P']) {
       const n = Math.max(0, init[t] - have[other][t]);
-      for (let i = 0; i < n; i++) html += '<span class="cp ' + other + '">' + GLYPH[t] + '\uFE0E</span>';
+      for (let i = 0; i < n; i++) html += S.pieces === 'flat' ? '<i class="cp2" style="background-image:url(\'' + FLAT[other + t] + '\')"></i>' : '<span class="cp ' + other + '">' + GLYPH[t] + '\uFE0E</span>';
     }
     const val = { P: 1, N: 3, B: 3, R: 5, Q: 9 }; let a = 0, b = 0;
     for (const t in val) { a += (init[t] - have.b[t]) * val[t]; b += (init[t] - have.w[t]) * val[t]; }
@@ -78,9 +104,9 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
-        '</div>' + this.captured(c, pos) + '</div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
+        '</div>' + this.captured(c, pos) + '</div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
     fill('#pTop', topColor); fill('#pBot', bottomColor);
     this.markTurn();
@@ -223,7 +249,7 @@ const Play = {
       if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
       HISTORY.unshift(s.record()); saveHistory(); saveP();
     }
-    if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); }
+    if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
     o === 'win' ? Snd.win() : Snd.end();
     if ($('#boardHost')) this.refresh();
   },
@@ -289,7 +315,7 @@ Acts.startComputer = () => {
 };
 async function joinWith(code) {
   try { const r = await joinFriendGame(code); Play.startFriend(r.code, r.d, r.net); }
-  catch (e) { toast(e.message === 'offline' ? 'Friend games need the published page, opened while signed in.' : (e.message || 'Could not join that game.'), 4200); }
+  catch (e) { toast(e.message === 'offline' ? (window.claude ? 'Friend games need the page opened from its own link while signed in.' : 'Could not reach the game server.') : (e.message || 'Could not join that game.'), 4200); }
 }
 Acts.joinNext = () => { const c = Play.nextCode; Play.sess && Play.sess.close && Play.sess.close(); Play.sess = null; joinWith(c); };
 Acts.nav = el => {
@@ -339,3 +365,19 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-act="chatForm"]'); if (!f) return; e.preventDefault();
   const i = $('#chatin'); const t = i.value.trim(); if (!t) return; Play.chatDraft = ''; i.value = ''; Play.sess.say(t);
 });
+
+Acts.gopts = () => { Play.menuOpen = !Play.menuOpen; Play.renderGbar(); };
+const closeMenu = () => { Play.menuOpen = false; Play.renderGbar(); };
+Acts.mflip = () => { closeMenu(); Acts.flip(); };
+Acts.mdraw = () => { closeMenu(); Acts.draw(); };
+Acts.mabort = () => { closeMenu(); Acts.abort(); };
+Acts.mnew = () => { closeMenu(); Acts.newgame(); };
+Acts.mundo = () => { closeMenu(); Acts.undo(); };
+Acts.msound = () => { S.sound = !S.sound; saveS(); closeMenu(); if (S.sound) Snd.ok(); toast(S.sound ? 'Sounds on' : 'Sounds off'); };
+Acts.mresign = el => {
+  const b = el.querySelector('b');
+  if (!el.dataset.sure) { el.dataset.sure = 1; b.textContent = 'Tap again to resign'; setTimeout(() => { if (el.isConnected) { b.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  closeMenu(); const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
+};
+Acts.gchat = () => { document.body.classList.toggle('chatopen'); const i = $('#chatin'); if (i && document.body.classList.contains('chatopen')) i.focus(); };
+document.addEventListener('click', e => { if (Play.menuOpen && !e.target.closest('#gbar')) closeMenu(); });

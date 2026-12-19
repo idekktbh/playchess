@@ -32,14 +32,27 @@ const Local = {
 Acts.startLocal = () => { Play.local.tc = +$('#ltc').value; Play.local.flip = $('#lflip').checked; Play.startLocal(); };
 
 const Watch = {
+  found: null, gid: '',
+  foundHTML() {
+    const f = this.found; if (!f) return '';
+    if (!f.list.length) return '<p class="mut" style="margin-top:10px">ID ' + esc(f.id) + ' has no finished games yet.</p>';
+    return '<div class="glist" style="margin-top:10px">' + f.list.map((g, i) => '<div class="grow"><div><b>' + esc(g.w) + '</b> vs <b>' + esc(g.b) + '</b><span class="mut"> \u00b7 ' + esc(g.res === '*' ? 'unfinished' : g.res) + ' \u00b7 ' + esc(g.why || '') + ' \u00b7 ' + new Date(g.at).toLocaleDateString() + '</span></div><button class="btn sm primary" data-act="replayFound" data-i="' + i + '">Watch</button></div>').join('') + '</div>';
+  },
   render() {
+    Social.init();
     const rows = HISTORY.filter(g => g.why !== 'aborted').slice(0, 6).map(g => Profile.row(g, true)).join('');
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Watch', 'home') + '' +
       '<div class="card"><h3>Watch a player live</h3><p class="mut">Enter a player ID. If they are in a game right now, you can follow it move by move.</p><div class="cform"><input id="wid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off"><button class="btn primary" data-act="watchId">Watch</button></div></div>' +
+      '<div class="card"><h3>Find a player\u2019s games</h3><p class="mut">Enter a player ID to see their finished games and watch them back.</p><div class="cform"><input id="gid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Watch.gid || '') + '"><button class="btn primary" data-act="findGames">Search</button></div>' + Watch.foundHTML() + '</div>' +
       '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked <span class="botb">BOT</span>.</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
       '<div class="card"><div class="rowb"><h3>Replay your games</h3><a class="lnk" href="#me">All games</a></div>' + (rows || '<p class="mut">Finished games show up here so you can watch them back.</p>') + '</div></div>';
   }
 };
+Acts.findGames = async () => {
+  Watch.gid = $('#gid').value; if (!Social.ready) { toast(window.claude ? 'Needs the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
+  const r = await Social.playerGames(Watch.gid); if (!r) return; Watch.found = r; if (curRoute === 'watch') Watch.render();
+};
+Acts.replayFound = el => { const g = Watch.found.list[+el.dataset.i]; Analysis.loadRecord(g); Analysis.autostart = true; location.hash = 'analysis'; };
 Acts.watchId = () => Social.watchPlayer($('#wid').value);
 Acts.arena = () => Play.startArena();
 Acts.replay = el => { Analysis.loadRecord(HISTORY[+el.dataset.i]); Analysis.autostart = true; location.hash = 'analysis'; };
@@ -113,7 +126,7 @@ function fileToPng(file, size) {
 const Theme = {
   render() {
     const T = S.colors, boards = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61']];
-    const fields = [['bg', 'Background'], ['c1', 'Tab bar and inputs'], ['c2', 'Panels'], ['c3', 'Buttons and logo']];
+    const fields = [['bg', 'Background'], ['c1', 'Tab bar and inputs'], ['c2', 'Panels'], ['c3', 'Buttons'], ['logo', 'Logo colour']];
     let slots = '';
     for (const c of ['w', 'b']) for (const t of ['K', 'Q', 'R', 'B', 'N', 'P']) {
       const k = c + t, has = PIMGS[k] && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(PIMGS[k]);
@@ -122,7 +135,7 @@ const Theme = {
     }
     $('#main').innerHTML = '<div class="page">' + subHead('Theme', 'more') + '<div class="themegrid"><div class="themecol">' +
       '<div class="card"><h3>Colour presets</h3><div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k]; return '<button class="sw' + (S.preset === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c1 + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div></div>' +
-      '<div class="card"><h3>Custom colours</h3><p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + fields.map(f => '<div class="hexrow"><label for="hx_' + f[0] + '">' + f[1] + '</label><input type="color" class="colin" data-k="' + f[0] + '" value="' + esc(T[f[0]]) + '" aria-label="' + f[1] + ' colour"><input id="hx_' + f[0] + '" class="inp hexin" data-k="' + f[0] + '" value="' + esc(T[f[0]]) + '" maxlength="7" autocomplete="off" spellcheck="false"></div>').join('') + '<button class="btn" data-act="preset" data-k="violet">Reset to default</button></div>' +
+      '<div class="card"><h3>Custom colours</h3><p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + fields.map(f => '<div class="hexrow"><label for="hx_' + f[0] + '">' + f[1] + '</label><input type="color" class="colin" data-k="' + f[0] + '" value="' + esc(T[f[0]] || S.logo || '#9b4fc8') + '" aria-label="' + f[1] + ' colour"><input id="hx_' + f[0] + '" class="inp hexin" data-k="' + f[0] + '" value="' + esc(T[f[0]] || S.logo || '') + '" placeholder="original" maxlength="7" autocomplete="off" spellcheck="false"></div>').join('') + '<div class="gacts"><button class="btn sm" data-act="logomatch">Logo matches buttons</button><button class="btn sm" data-act="logoreset">Original logo</button></div><button class="btn" data-act="preset" data-k="violet">Reset to default</button></div>' +
       '<div class="card"><h3>Board</h3><div class="bsw">' + boards.map(b => '<button class="bs' + (S.board === b[0] ? ' on' : '') + '" data-act="board" data-v="' + b[0] + '" aria-label="' + b[1] + ' board"><span class="mini"><i style="background:' + b[2] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[2] + '"></i></span>' + b[1] + '</button>').join('') + '</div><div id="tprev" class="oprev"></div></div></div>' +
       '<div class="themecol"><div class="card"><h3>Pieces</h3><div class="seg">' + [['flat', 'Flat'], ['classic', 'Text'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
       '<p class="mut">Upload a different image for each piece. Any piece without an image keeps the classic look. Images stay on this device.</p><div class="slots">' + slots + '</div><button class="btn" data-act="pclearall">Remove all images</button></div></div></div></div>';
@@ -131,6 +144,8 @@ const Theme = {
   preview() { const h = $('#tprev'); if (!h) return; h.innerHTML = '<div id="pvb"></div>'; const b = new Board($('#pvb')); b.set({ pos: fromFEN('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'), last: { f: nameSq('g1'), t: nameSq('f3') } }); }
 };
 Acts.preset = el => { const p = PRESETS[el.dataset.k]; S.preset = el.dataset.k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; saveS(); Theme.render(); };
+Acts.logomatch = () => { S.logo = S.colors.c3; saveS(); Theme.render(); };
+Acts.logoreset = () => { S.logo = ''; saveS(); Theme.render(); };
 Acts.board = el => { S.board = el.dataset.v; saveS(); Theme.render(); };
 Acts.pieces = el => { S.pieces = el.dataset.v; saveS(); Theme.render(); };
 Acts.pclear = el => { delete PIMGS[el.dataset.k]; savePimgs(); Theme.render(); };
@@ -139,9 +154,9 @@ document.addEventListener('input', e => {
   const t = e.target; if (!t.classList || !t.dataset || !t.dataset.k) return;
   if (t.classList.contains('hexin') || t.classList.contains('colin')) {
     const rgb = parseHex(t.value); if (!rgb) { t.classList.toggle('bad', t.classList.contains('hexin')); return; }
-    t.classList.remove('bad'); const hex = toHex(rgb); S.colors[t.dataset.k] = hex; S.preset = 'custom'; saveS();
+    t.classList.remove('bad'); const hex = toHex(rgb); if (t.dataset.k === 'logo') S.logo = hex; else { S.colors[t.dataset.k] = hex; S.preset = 'custom'; } saveS();
     const other = t.classList.contains('hexin') ? $('.colin[data-k="' + t.dataset.k + '"]') : $('.hexin[data-k="' + t.dataset.k + '"]'); if (other) other.value = hex;
-    $$('.sw.on').forEach(b => b.classList.remove('on'));
+    if (t.dataset.k !== 'logo') $$('.sw.on').forEach(b => b.classList.remove('on'));
   }
 });
 document.addEventListener('change', async e => {

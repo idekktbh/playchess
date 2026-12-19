@@ -149,14 +149,20 @@ class BotSession extends Session {
 
 /* ---------- friend games over the shared db ---------- */
 let DBH = null, UID = null;
+let NETP = null;
 async function getNet() {
   if (DBH && UID) return { db: DBH, uid: UID };
   try {
-    if (!window.claude || !window.claude.use) return null;
-    const db = await window.claude.use('db'), user = await window.claude.use('user');
-    if (!db || !user) return null;
-    const id = await user.id(); if (!id) return null;
-    DBH = db; UID = id; return { db, uid: id };
+    if (window.claude && window.claude.use) {
+      const db = await window.claude.use('db'), user = await window.claude.use('user');
+      if (!db || !user) return null;
+      const id = await user.id(); if (!id) return null;
+      DBH = db; UID = id; return { db, uid: id };
+    }
+    /* hosted copy (Vercel): use the site's own /api/db */
+    if (!NETP) NETP = RemoteDB.open();
+    const n = await NETP; if (!n) { NETP = null; return null; }
+    DBH = n.db; UID = n.uid; return n;
   } catch (e) { return null; }
 }
 function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 6; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }

@@ -92,8 +92,8 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 .sq.hint::before { content: ""; position: absolute; inset: 0; background: rgba(60, 200, 120, .55); }
 .sq.mark::before { content: ""; position: absolute; inset: 0; background: rgba(224, 60, 60, .5); }
 .sq.chk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 30, 30, .85), rgba(255, 30, 30, 0) 70%); }
-.sq.tgt::after { content: ""; position: absolute; left: 35%; top: 35%; width: 30%; height: 30%; border-radius: 50%; background: rgba(20, 30, 20, .28); pointer-events: none; z-index: 3; }
-.sq.tgt.cap::after { left: 4%; top: 4%; width: 92%; height: 92%; background: none; border: .9cqw solid rgba(20, 30, 20, .3); }
+.sq.tgt::after { content: ""; box-sizing: border-box; position: absolute; left: 35%; top: 35%; width: 30%; height: 30%; border-radius: 50%; background: rgba(20, 30, 20, .28); pointer-events: none; z-index: 3; }
+.sq.tgt.cap::after { left: 4%; top: 4%; width: 92%; height: 92%; box-sizing: border-box; background: none; border: .9cqw solid rgba(20, 30, 20, .3); }
 :root[data-legal="0"] .sq.tgt::after { display: none; }
 .pc { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10.4cqw; line-height: 1; cursor: grab; z-index: 2; font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'DejaVu Sans', 'Apple Symbols', sans-serif; }
 .pc.w { color: #fdfdfd; -webkit-text-stroke: .9cqw #151515; paint-order: stroke fill; text-shadow: 0 .4cqw .6cqw rgba(0, 0, 0, .3); }
@@ -317,3 +317,35 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 .pc { transition: transform .12s ease; } .sq:hover .pc { transform: scale(1.04); }
 html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* ===== In-game phone layout: full-width board, move strip, player rows, bottom controls ===== */
+.mstrip, .gbar { display: none; }
+.cp2 { display: inline-block; width: 17px; height: 17px; margin-right: -5px; background: center/contain no-repeat; }
+.wcol { display: flex; flex-direction: column; gap: 3px; min-width: 0; } .wcol .caps { margin-left: 0; min-height: 17px; align-items: center; } .wcol .md { margin-left: 10px; }
+@media (max-width: 899px) {
+  body.ingame .rail { display: none; }
+  body.ingame .app { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+  body.ingame #main { padding: 0 0 8px; }
+  body.ingame .play { display: flex; flex-direction: column; gap: 0; }
+  .mstrip { display: flex; align-items: center; gap: 8px; overflow-x: auto; white-space: nowrap; padding: 10px 14px; min-height: 48px; scrollbar-width: none; color: var(--mutb); font: 600 17px var(--font-h); } .mstrip::-webkit-scrollbar { display: none; }
+  .mstrip .sn { color: var(--mutb); opacity: .8; font-weight: 500; } .mstrip .sm { padding: 3px 7px; border-radius: 5px; color: var(--fgb); cursor: pointer; } .mstrip .sm.cur { background: var(--row); box-shadow: inset 0 -2px 0 var(--accent2); }
+  body.ingame .stage { width: 100%; max-width: none; gap: 0; }
+  body.ingame .pbar { padding: 10px 14px; min-height: 76px; }
+  body.ingame .bwrap #boardHost, body.ingame .board { border-radius: 0; }
+  body.ingame .av { width: 52px; height: 52px; border-radius: 6px; font-size: 18px; }
+  body.ingame .who { gap: 12px; } body.ingame .nm b { font-size: 19px; max-width: 200px; }
+  body.ingame .clk { min-width: 108px; padding: 14px 12px; font: 700 26px var(--font-h); text-align: right; border-radius: 6px; }
+  body.ingame .panel { padding: 0 14px; } 
+  body.ingame .gcard > .rowb, body.ingame .gcard > .goal, body.ingame .gcard > .moves, body.ingame .gcard > .nav, body.ingame .gcard > .gacts, body.ingame .gcard > .note { display: none; }
+  body.ingame .gcard { background: none; box-shadow: none; padding: 0; }
+  body.ingame .gcard > .chat { display: none; } body.chatopen.ingame .gcard > .chat { display: flex; position: fixed; left: 0; right: 0; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); max-height: 55vh; background: var(--row); z-index: 70; padding: 12px 14px; flex-direction: column; box-shadow: 0 -4px 18px rgba(0,0,0,.35); animation: slideUp .25s ease both; border-radius: 14px 14px 0 0; }
+  body.ingame .result { margin-top: 14px; }
+  .gbar { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--rail); padding: 0 max(0px, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) max(0px, env(safe-area-inset-left, 0px)); box-shadow: 0 -2px 0 rgba(0,0,0,.3); }
+  body:not(.ingame) .gbar { display: none; }
+  body.ingame .gbar { display: grid; }
+  .gbar > button { background: none; border: 0; color: var(--fg1); font: 700 13px var(--font-b); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 11px 0 10px; cursor: pointer; transition: background-color .15s, transform .1s; } .gbar > button:active { background: rgba(0,0,0,.2); transform: scale(.96); } .gbar > button:disabled { opacity: .35; cursor: default; }
+  .gbar svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .gmenu { position: absolute; left: 12px; bottom: calc(100% + 10px); width: min(300px, 80vw); background: color-mix(in srgb, var(--row) 92%, black); border-radius: 18px; padding: 8px 6px; box-shadow: 0 10px 34px rgba(0,0,0,.5); animation: popIn .2s cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom left; display: flex; flex-direction: column; }
+  .gmenu .mi { display: flex; align-items: center; gap: 18px; background: none; border: 0; color: var(--fg); font: 700 20px var(--font-h); padding: 14px 16px; text-align: left; cursor: pointer; border-radius: 12px; } .gmenu .mi:active { background: rgba(255,255,255,.08); } .gmenu .mi.red { color: #ff8577; }
+  .gmenu .mi svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+}
