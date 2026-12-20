@@ -109,7 +109,7 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
         '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
@@ -157,7 +157,7 @@ const Play = {
       h += '<div class="card"><div class="rowb"><h3>Quick match</h3></div>' + this.tcButtons(this.tc, 'tc') +
         '<div class="custom"><label>Custom <input id="cm" type="number" min="1" max="90" value="' + Math.round(this.tc.base / 60) + '"> min <input id="ci" type="number" min="0" max="60" value="' + this.tc.inc + '"> sec</label><button class="btn sm" data-act="customTc">Set</button></div>' +
         '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
-        '<p class="note">Online matches are played against computer opponents, and each one is marked <span class="botb">BOT</span>. To play a real person, use the Friend tab.</p></div>';
+        '<p class="note">Online matches are played against computer opponents, and each one is marked . To play a real person, use the Friend tab.</p></div>';
     } else if (this.tab === 'friend') {
       h += Social.panelHTML();
     } else {
@@ -231,7 +231,7 @@ const Play = {
   },
   botChat() {
     const s = this.sess, list = s.chat || [];
-    return '<div class="chat"><div class="chatlog" id="chatlog">' + list.map(m => '<div class="cm' + (m.me ? ' me' : '') + '"><b>' + esc(m.n) + '</b>' + (m.bot ? ' <span class="botb">BOT</span>' : '') + ' ' + esc(m.t) + '</div>').join('') + '</div>' +
+    return '<div class="chat"><div class="chatlog" id="chatlog">' + list.map(m => '<div class="cm' + (m.me ? ' me' : '') + '"><b>' + esc(m.n) + '</b>' + (m.bot ? ' ' : '') + ' ' + esc(m.t) + '</div>').join('') + '</div>' +
       '<div class="quick">' + ['gl hf', 'good move', 'oops', 'gg'].map(t => '<button class="btn sm" data-act="quick" data-t="' + t + '">' + t + '</button>').join('') + '</div></div>';
   },
   /* ---------- session lifecycle ---------- */
