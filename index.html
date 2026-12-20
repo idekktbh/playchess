@@ -2115,7 +2115,7 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
         '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
@@ -2163,7 +2163,7 @@ const Play = {
       h += '<div class="card"><div class="rowb"><h3>Quick match</h3></div>' + this.tcButtons(this.tc, 'tc') +
         '<div class="custom"><label>Custom <input id="cm" type="number" min="1" max="90" value="' + Math.round(this.tc.base / 60) + '"> min <input id="ci" type="number" min="0" max="60" value="' + this.tc.inc + '"> sec</label><button class="btn sm" data-act="customTc">Set</button></div>' +
         '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
-        '<p class="note">Online matches are played against computer opponents, and each one is marked <span class="botb">BOT</span>. To play a real person, use the Friend tab.</p></div>';
+        '<p class="note">Online matches are played against computer opponents, and each one is marked . To play a real person, use the Friend tab.</p></div>';
     } else if (this.tab === 'friend') {
       h += Social.panelHTML();
     } else {
@@ -2237,7 +2237,7 @@ const Play = {
   },
   botChat() {
     const s = this.sess, list = s.chat || [];
-    return '<div class="chat"><div class="chatlog" id="chatlog">' + list.map(m => '<div class="cm' + (m.me ? ' me' : '') + '"><b>' + esc(m.n) + '</b>' + (m.bot ? ' <span class="botb">BOT</span>' : '') + ' ' + esc(m.t) + '</div>').join('') + '</div>' +
+    return '<div class="chat"><div class="chatlog" id="chatlog">' + list.map(m => '<div class="cm' + (m.me ? ' me' : '') + '"><b>' + esc(m.n) + '</b>' + (m.bot ? ' ' : '') + ' ' + esc(m.t) + '</div>').join('') + '</div>' +
       '<div class="quick">' + ['gl hf', 'good move', 'oops', 'gg'].map(t => '<button class="btn sm" data-act="quick" data-t="' + t + '">' + t + '</button>').join('') + '</div></div>';
   },
   /* ---------- session lifecycle ---------- */
@@ -2926,7 +2926,7 @@ const PlayMenu = {
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Play') + '<div class="hero">' + I.piece + '</div>' +
       '<label class="tcsel">' + I.bolt + '<span id="tclab">' + tcLabel(Play.tc) + '</span><select id="tcsel" aria-label="Time control">' + opts + '</select>' + I.chev + '</label>' +
       '<button class="btn primary huge" data-act="findGame">Start Game</button>' +
-      '<p class="fine">Online games are played against computer opponents. Each one is marked <span class="botb">BOT</span>.</p>' +
+      '' +
       row('friend', I.friend, 'Play a Friend') + row('bots', I.bot, 'Play Bots') + row('local', I.two, 'Local 1v1') +
       '<button class="morebtn" data-act="moreRows" aria-expanded="false"><b>More</b>' + I.chev + '</button>' +
       '<div class="morerows" hidden>' + row('analysis', I.analysis, 'Analysis Board') + row('watch', I.eye, 'Watch a Game') + '</div></div>';
@@ -2985,7 +2985,7 @@ const Watch = {
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Watch', 'home') + '' +
       '<div class="card"><h3>Watch a player live</h3><p class="mut">Enter a player ID. If they are in a game right now, you can follow it move by move.</p><div class="cform"><input id="wid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off"><button class="btn primary" data-act="watchId">Watch</button></div></div>' +
       '<div class="card"><h3>Find a player\u2019s games</h3><p class="mut">Enter a player ID to see their finished games and watch them back.</p><div class="cform"><input id="gid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Watch.gid || '') + '"><button class="btn primary" data-act="findGames">Search</button></div>' + Watch.foundHTML() + '</div>' +
-      '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked <span class="botb">BOT</span>.</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
+      '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked .</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
       '<div class="card"><div class="rowb"><h3>Replay your games</h3><a class="lnk" href="#me">All games</a></div>' + (rows || '<p class="mut">Finished games show up here so you can watch them back.</p>') + '</div></div>';
   }
 };
@@ -3010,7 +3010,7 @@ const Profile = {
   row(g, compact) {
     const i = HISTORY.indexOf(g), x = this.info(g), kind = ({ bot: 'Online', friend: 'Friend', computer: 'Computer', free: 'Local' })[g.kind] || 'Game';
     const label = ({ win: 'Win', loss: 'Loss', draw: 'Draw', white: '1-0', black: '0-1' })[x.res];
-    return '<div class="lrow"><span class="pill ' + (x.res === 'white' || x.res === 'black' ? 'draw' : x.res) + '">' + label + '</span><div class="gi"><b>' + esc(x.opp) + '</b>' + (x.bot ? ' <span class="botb">BOT</span>' : '') + '<span class="mut">' + kind + ' \u00b7 ' + esc(tcLabel(g.tc)) + ' \u00b7 ' + g.moves.length + ' moves \u00b7 ' + ago(g.at) + '</span></div>' +
+    return '<div class="lrow"><span class="pill ' + (x.res === 'white' || x.res === 'black' ? 'draw' : x.res) + '">' + label + '</span><div class="gi"><b>' + esc(x.opp) + '</b>' + (x.bot ? ' ' : '') + '<span class="mut">' + kind + ' \u00b7 ' + esc(tcLabel(g.tc)) + ' \u00b7 ' + g.moves.length + ' moves \u00b7 ' + ago(g.at) + '</span></div>' +
       '<div class="gacts"><button class="btn sm primary" data-act="replay" data-i="' + i + '">Watch</button>' + (compact ? '' : '<button class="btn sm" data-act="greview" data-i="' + i + '">Review</button><button class="btn sm ghost" data-act="gdel" data-i="' + i + '" aria-label="Delete game">\u2715</button>') + '</div></div>';
   },
   filtered() {
