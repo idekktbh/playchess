@@ -111,7 +111,7 @@ const Play = {
       const p = this.playerInfo(c);
       $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
-        '</div>' + this.captured(c, pos) + '</div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
+        '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
     fill('#pTop', topColor); fill('#pBot', bottomColor);
     this.markTurn();
@@ -128,6 +128,14 @@ const Play = {
   tickClocks() {
     const s = this.sess; if (!s) return;
     if (s.flagCheck && !s.status.over) s.flagCheck();
+    if (s.idleCheck && !s.status.over) s.idleCheck();
+    const im = s.idleMover ? s.idleMover() : null;
+    for (const e of $$('.idl[data-c]')) {
+      let t = '', warn = false;
+      if (im && e.dataset.c === im) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
+      if (e.textContent !== t) e.textContent = t;
+      e.classList.toggle('warn', warn);
+    }
     for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
     this.markTurn();
   },

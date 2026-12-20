@@ -22,7 +22,7 @@ document.addEventListener('keydown', e => {
   if (curRoute === 'game' && Play.sess) Acts.nav({ dataset: { v } });
   else if (curRoute === 'analysis') Acts.anav({ dataset: { v } });
 });
-setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over && Play.sess.flagCheck) Play.sess.flagCheck(); }, 100);
+setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over) { if (Play.sess.flagCheck) Play.sess.flagCheck(); if (Play.sess.idleCheck && !Play.sess.status.over) Play.sess.idleCheck(); } }, 100);
 
 (function init() {
   applyLook();

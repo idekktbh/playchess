@@ -419,6 +419,12 @@ html { scroll-behavior: smooth; }
 .ghead { display: none; }
 @media (max-width: 899px) { body.ingame .ghead { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; height: 46px; padding: 0 4px; } .ghead button { background: none; border: 0; color: var(--fgb); height: 44px; display: grid; place-items: center; cursor: pointer; } .ghead button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .ghead img { height: 24px; width: auto; justify-self: center; } }
 
+/* inactivity countdown under the player name */
+.crow { display: flex; align-items: center; flex-wrap: wrap; min-height: 17px; }
+.idl { font: 600 12px var(--font-h); font-variant-numeric: tabular-nums; color: var(--mut); white-space: nowrap; } .caps:not(:empty) ~ .idl, .md ~ .idl { margin-left: 10px; }
+.idl:empty { display: none; } .idl.warn { color: var(--bad); }
+body.ingame .idl { font-size: 13px; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1681,7 +1687,8 @@ function pgnResultText(res, myColor) {
   if (res === '1/2-1/2') return 'draw';
   return (res === '1-0') === (myColor === 'w') ? 'win' : 'loss';
 }
-const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', agreement: 'agreement', aborted: 'abort' };
+const IDLE_MS = 60000; // online games: the player to move has this long to move before they resign
+const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', inactivity: 'inactivity', agreement: 'agreement', aborted: 'abort' };
 
 class Session {
   constructor(o) {
@@ -1694,7 +1701,7 @@ class Session {
     this.pos = fromFEN(this.startFen); this.moves = []; this.keys = [posKey(this.pos)];
     const base = this.tc ? this.tc.base * 1000 : 0; this.clock = { w: base, b: base };
     this.turnStart = 0; this.running = false; this.status = { over: false }; this.view = null; this.drawOffer = null;
-    this.startedAt = Date.now(); this.lastMove = null; this.result = null;
+    this.startedAt = Date.now(); this.lastMove = null; this.result = null; this.idleAt = Date.now();
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit(ev, d) { for (const f of [...this.listeners]) f(ev, d); }
@@ -1714,7 +1721,7 @@ class Session {
     make(this.pos, plain);
     this.keys.push(posKey(this.pos));
     this.moves.push({ san, uci: uci(m), fen: toFEN(this.pos), by: mover, cap: m.c || null, mv: plain });
-    this.lastMove = { f: m.f, t: m.t };
+    this.lastMove = { f: m.f, t: m.t }; this.idleAt = now;
     if (this.tc && this.moves.length >= 2) { this.running = true; this.turnStart = now; }
     if (!quiet) {
       const chk = inCheck(this.pos);
@@ -1742,7 +1749,16 @@ class Session {
     if (!hasMatingMaterial(this.pos, other)) this.finish('1/2-1/2', 'timeout'); else this.finish(c === 'w' ? '0-1' : '1-0', 'timeout');
     return true;
   }
-  resign(color) { this.finish(color === 'w' ? '0-1' : '1-0', 'resignation'); }
+  resign(color, why) { this.finish(color === 'w' ? '0-1' : '1-0', why || 'resignation'); }
+  /* inactivity: quick-match and friend games only. Whoever is to move has IDLE_MS to move, then they resign. */
+  idleMover() {
+    if (this.status.over) return null;
+    if (this.kind === 'bot') return this.pos.turn === this.myColor ? this.pos.turn : null;
+    if (this.kind === 'friend') return this.doc && this.doc.status === 'playing' && this.doc.guest ? this.pos.turn : null;
+    return null;
+  }
+  idleLeft() { return Math.max(0, IDLE_MS - (Date.now() - this.idleAt)); }
+  idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
   userMove(m) { return this.applyMove(m); }
@@ -1794,7 +1810,7 @@ class BotSession extends Session {
     const m = legal(this.pos).find(x => uci(x) === res.uci);
     if (m) this.applyMove(m);
   }
-  resign(c) { this.tok++; super.resign(c); }
+  resign(c, w) { this.tok++; super.resign(c, w); }
   abort() { this.tok++; super.abort(); }
   finish(a, b) { this.tok++; this.thinking = false; super.finish(a, b); }
   async offerDraw() {
@@ -1869,6 +1885,7 @@ class FriendSession extends Session {
   }
   sync(d) {
     this.doc = d; this.opp = d.guest;
+    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); }
     const remote = d.moves || [];
     if (this.kind === 'friend' && remote.length < this.moves.length && !this.resyncT) { this.resyncT = setTimeout(() => { this.resyncT = null; if ((this.doc.moves || []).length < this.moves.length) this.write({ moves: this.moves.map(x => x.uci), clock: this.clock ? { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } : null }); }, 1200); }
     if (remote.length > this.moves.length) {
@@ -1892,6 +1909,25 @@ class FriendSession extends Session {
   endRemote(res, why) { this.finish(res, why); this.write({ status: 'over', result: res, why }); }
   resign() { this.endRemote(this.myColor === 'w' ? '0-1' : '1-0', 'resignation'); }
   abort() { this.endRemote('*', 'aborted'); }
+  idleCheck() {
+    const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false;
+    const loser = c === 'w' ? '0-1' : '1-0';
+    if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
+    // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
+    if (Date.now() - this.idleAt > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    return false;
+  }
+  async idleOpp(c, loser) {
+    this.idleBusy = true;
+    try {
+      const s = await this.ref.get(); if (!s.exists) throw new Error('gone');
+      const d = s.data(), n = (d.moves || []).length;
+      if (d.status === 'over' || n > this.moves.length) { this.sync(d); return; }
+      if (n < this.moves.length || this.pos.turn !== c || this.status.over) { this.idleRetry = Date.now() + 4000; return; }
+      this.endRemote(loser, 'inactivity');
+    } catch (e) { this.idleRetry = Date.now() + 4000; }
+    finally { this.idleBusy = false; }
+  }
   flagCheck() {
     const was = this.status.over, r = super.flagCheck();
     if (r && !was) this.write({ status: 'over', result: this.status.res, why: 'timeout', clock: { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } });
@@ -2081,7 +2117,7 @@ const Play = {
       const p = this.playerInfo(c);
       $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '<span class="botb" title="Computer opponent">BOT</span>' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
-        '</div>' + this.captured(c, pos) + '</div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
+        '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
     fill('#pTop', topColor); fill('#pBot', bottomColor);
     this.markTurn();
@@ -2098,6 +2134,14 @@ const Play = {
   tickClocks() {
     const s = this.sess; if (!s) return;
     if (s.flagCheck && !s.status.over) s.flagCheck();
+    if (s.idleCheck && !s.status.over) s.idleCheck();
+    const im = s.idleMover ? s.idleMover() : null;
+    for (const e of $$('.idl[data-c]')) {
+      let t = '', warn = false;
+      if (im && e.dataset.c === im) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
+      if (e.textContent !== t) e.textContent = t;
+      e.classList.toggle('warn', warn);
+    }
     for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
     this.markTurn();
   },
@@ -3133,7 +3177,7 @@ document.addEventListener('keydown', e => {
   if (curRoute === 'game' && Play.sess) Acts.nav({ dataset: { v } });
   else if (curRoute === 'analysis') Acts.anav({ dataset: { v } });
 });
-setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over && Play.sess.flagCheck) Play.sess.flagCheck(); }, 100);
+setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over) { if (Play.sess.flagCheck) Play.sess.flagCheck(); if (Play.sess.idleCheck && !Play.sess.status.over) Play.sess.idleCheck(); } }, 100);
 
 (function init() {
   applyLook();

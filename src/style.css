@@ -399,3 +399,9 @@ html { scroll-behavior: smooth; }
 
 .ghead { display: none; }
 @media (max-width: 899px) { body.ingame .ghead { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; height: 46px; padding: 0 4px; } .ghead button { background: none; border: 0; color: var(--fgb); height: 44px; display: grid; place-items: center; cursor: pointer; } .ghead button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .ghead img { height: 24px; width: auto; justify-self: center; } }
+
+/* inactivity countdown under the player name */
+.crow { display: flex; align-items: center; flex-wrap: wrap; min-height: 17px; }
+.idl { font: 600 12px var(--font-h); font-variant-numeric: tabular-nums; color: var(--mut); white-space: nowrap; } .caps:not(:empty) ~ .idl, .md ~ .idl { margin-left: 10px; }
+.idl:empty { display: none; } .idl.warn { color: var(--bad); }
+body.ingame .idl { font-size: 13px; }

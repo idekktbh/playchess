@@ -14,7 +14,8 @@ function pgnResultText(res, myColor) {
   if (res === '1/2-1/2') return 'draw';
   return (res === '1-0') === (myColor === 'w') ? 'win' : 'loss';
 }
-const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', agreement: 'agreement', aborted: 'abort' };
+const IDLE_MS = 60000; // online games: the player to move has this long to move before they resign
+const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', inactivity: 'inactivity', agreement: 'agreement', aborted: 'abort' };
 
 class Session {
   constructor(o) {
@@ -27,7 +28,7 @@ class Session {
     this.pos = fromFEN(this.startFen); this.moves = []; this.keys = [posKey(this.pos)];
     const base = this.tc ? this.tc.base * 1000 : 0; this.clock = { w: base, b: base };
     this.turnStart = 0; this.running = false; this.status = { over: false }; this.view = null; this.drawOffer = null;
-    this.startedAt = Date.now(); this.lastMove = null; this.result = null;
+    this.startedAt = Date.now(); this.lastMove = null; this.result = null; this.idleAt = Date.now();
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit(ev, d) { for (const f of [...this.listeners]) f(ev, d); }
@@ -47,7 +48,7 @@ class Session {
     make(this.pos, plain);
     this.keys.push(posKey(this.pos));
     this.moves.push({ san, uci: uci(m), fen: toFEN(this.pos), by: mover, cap: m.c || null, mv: plain });
-    this.lastMove = { f: m.f, t: m.t };
+    this.lastMove = { f: m.f, t: m.t }; this.idleAt = now;
     if (this.tc && this.moves.length >= 2) { this.running = true; this.turnStart = now; }
     if (!quiet) {
       const chk = inCheck(this.pos);
@@ -75,7 +76,16 @@ class Session {
     if (!hasMatingMaterial(this.pos, other)) this.finish('1/2-1/2', 'timeout'); else this.finish(c === 'w' ? '0-1' : '1-0', 'timeout');
     return true;
   }
-  resign(color) { this.finish(color === 'w' ? '0-1' : '1-0', 'resignation'); }
+  resign(color, why) { this.finish(color === 'w' ? '0-1' : '1-0', why || 'resignation'); }
+  /* inactivity: quick-match and friend games only. Whoever is to move has IDLE_MS to move, then they resign. */
+  idleMover() {
+    if (this.status.over) return null;
+    if (this.kind === 'bot') return this.pos.turn === this.myColor ? this.pos.turn : null;
+    if (this.kind === 'friend') return this.doc && this.doc.status === 'playing' && this.doc.guest ? this.pos.turn : null;
+    return null;
+  }
+  idleLeft() { return Math.max(0, IDLE_MS - (Date.now() - this.idleAt)); }
+  idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
   userMove(m) { return this.applyMove(m); }
@@ -127,7 +137,7 @@ class BotSession extends Session {
     const m = legal(this.pos).find(x => uci(x) === res.uci);
     if (m) this.applyMove(m);
   }
-  resign(c) { this.tok++; super.resign(c); }
+  resign(c, w) { this.tok++; super.resign(c, w); }
   abort() { this.tok++; super.abort(); }
   finish(a, b) { this.tok++; this.thinking = false; super.finish(a, b); }
   async offerDraw() {
@@ -202,6 +212,7 @@ class FriendSession extends Session {
   }
   sync(d) {
     this.doc = d; this.opp = d.guest;
+    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); }
     const remote = d.moves || [];
     if (this.kind === 'friend' && remote.length < this.moves.length && !this.resyncT) { this.resyncT = setTimeout(() => { this.resyncT = null; if ((this.doc.moves || []).length < this.moves.length) this.write({ moves: this.moves.map(x => x.uci), clock: this.clock ? { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } : null }); }, 1200); }
     if (remote.length > this.moves.length) {
@@ -225,6 +236,25 @@ class FriendSession extends Session {
   endRemote(res, why) { this.finish(res, why); this.write({ status: 'over', result: res, why }); }
   resign() { this.endRemote(this.myColor === 'w' ? '0-1' : '1-0', 'resignation'); }
   abort() { this.endRemote('*', 'aborted'); }
+  idleCheck() {
+    const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false;
+    const loser = c === 'w' ? '0-1' : '1-0';
+    if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
+    // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
+    if (Date.now() - this.idleAt > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    return false;
+  }
+  async idleOpp(c, loser) {
+    this.idleBusy = true;
+    try {
+      const s = await this.ref.get(); if (!s.exists) throw new Error('gone');
+      const d = s.data(), n = (d.moves || []).length;
+      if (d.status === 'over' || n > this.moves.length) { this.sync(d); return; }
+      if (n < this.moves.length || this.pos.turn !== c || this.status.over) { this.idleRetry = Date.now() + 4000; return; }
+      this.endRemote(loser, 'inactivity');
+    } catch (e) { this.idleRetry = Date.now() + 4000; }
+    finally { this.idleBusy = false; }
+  }
   flagCheck() {
     const was = this.status.over, r = super.flagCheck();
     if (r && !was) this.write({ status: 'over', result: this.status.res, why: 'timeout', clock: { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } });
