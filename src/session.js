@@ -181,7 +181,7 @@ function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; f
 class FriendSession extends Session {
   constructor(code, d, net) {
     const hostW = d.hostColor === 'w';
-    const players = { w: { name: hostW ? d.hostName : d.guestName, rating: 0, uid: hostW ? d.host : d.guest, cid: hostW ? d.hostCid : d.guestCid }, b: { name: hostW ? d.guestName : d.hostName, rating: 0, uid: hostW ? d.guest : d.host, cid: hostW ? d.guestCid : d.hostCid } };
+    const players = { w: { name: hostW ? d.hostName : d.guestName, cc: hostW ? d.hostCC : d.guestCC, rating: 0, uid: hostW ? d.host : d.guest, cid: hostW ? d.hostCid : d.guestCid }, b: { name: hostW ? d.guestName : d.hostName, cc: hostW ? d.guestCC : d.hostCC, rating: 0, uid: hostW ? d.guest : d.host, cid: hostW ? d.guestCid : d.hostCid } };
     super({ kind: 'friend', tc: d.tc, myColor: (d.hostCid ? CID === d.hostCid : net.uid === d.host) ? d.hostColor : (d.hostColor === 'w' ? 'b' : 'w'), players, rated: false });
     this.code = code; this.net = net; this.ref = net.db.doc('games/' + code); this.q = Promise.resolve(); this.unsub = null; this.chatUnsub = null; this.chat = []; this.doc = d;
   }
@@ -276,7 +276,7 @@ async function createFriendGame(tc, colorPref, lobby) {
   const net = await getNet(); if (!net) throw new Error('offline');
   const code = newCode();
   const hostColor = colorPref === 'r' ? (Math.random() < .5 ? 'w' : 'b') : colorPref;
-  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostColor, guest: null, guestName: '', tc, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
+  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostCC: ccInfo(tc), hostColor, guest: null, guestName: '', tc, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
   await net.db.doc('games/' + code).set(d);
   return { code, d, net };
 }
@@ -291,8 +291,8 @@ async function joinFriendGame(code) {
   let d = s.data();
   if (d.hostCid === CID || d.guestCid === CID) return { code, d, net };
   if (d.guest) throw new Error('That game already has two players.');
-  await ref.update({ guest: net.uid, guestCid: CID, guestName: P.name, status: 'playing', started: Date.now() });
-  d = Object.assign({}, d, { guest: net.uid, guestCid: CID, guestName: P.name, status: 'playing' });
+  await ref.update({ guest: net.uid, guestCid: CID, guestName: P.name, guestCC: ccInfo(d.tc), status: 'playing', started: Date.now() });
+  d = Object.assign({}, d, { guest: net.uid, guestCid: CID, guestName: P.name, guestCC: ccInfo(d.tc), status: 'playing' });
   return { code, d, net };
 }
 

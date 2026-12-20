@@ -89,9 +89,10 @@ const Profile = {
   },
   render() {
     const st = P.stats, tot = st.w + st.l + st.d, chip = (grp, v, l, cur) => '<button class="fchip' + (cur === v ? ' on' : '') + '" data-act="gfilter" data-g="' + grp + '" data-v="' + v + '">' + l + '</button>';
-    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead"><span class="av xl" style="--h:' + P.hue + '">' + esc(P.name.slice(0, 2)) + '</span><div><h1>' + esc(P.name) + '</h1><p class="mut">Joined ' + new Date(P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) + '</p></div></div>' +
+    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead"><span class="av xl" style="--h:' + P.hue + '">' + esc(P.name.slice(0, 2)) + '</span><div><h1>' + esc(P.name) + (P.cc && P.cc.verified ? ' <span class="ccv big" title="Verified chess.com account">' + CC_BADGE + '</span>' : '') + '</h1><p class="mut">Joined ' + new Date(P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) + '</p></div></div>' +
       '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
       '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
+      CC.card() +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
       '<input id="gsearch" class="inp" placeholder="Search by player ID" value="' + esc(this.q) + '" autocomplete="off">' +

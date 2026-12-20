@@ -405,3 +405,35 @@ html { scroll-behavior: smooth; }
 .idl { font: 600 12px var(--font-h); font-variant-numeric: tabular-nums; color: var(--mut); white-space: nowrap; } .caps:not(:empty) ~ .idl, .md ~ .idl { margin-left: 10px; }
 .idl:empty { display: none; } .idl.warn { color: var(--bad); }
 body.ingame .idl { font-size: 13px; }
+
+/* ===== game-over screen ===== */
+.govr { position: fixed; inset: 0; z-index: 90; background: var(--bg); overflow-y: auto; animation: fadeIn .22s ease both; }
+.ovcard { min-height: 100%; display: flex; flex-direction: column; max-width: 520px; margin: 0 auto; }
+.ovtop { padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-left, 0px)) 26px max(16px, env(safe-area-inset-right, 0px)); text-align: center; color: #fff;
+  background: linear-gradient(180deg, rgba(20, 18, 28, .42) 0%, rgba(42, 43, 37, .55) 70%, var(--bg) 100%), conic-gradient(var(--dark) 25%, var(--light) 0 50%, var(--dark) 0 75%, var(--light) 0) 0 0 / 120px 120px; }
+.ovicons { display: grid; grid-template-columns: 44px 44px 1fr 44px; align-items: center; margin-bottom: 8px; }
+.ovicons button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: #fff; cursor: pointer; border-radius: 8px; } .ovicons button:active { background: rgba(0,0,0,.25); } .ovicons svg { width: 28px; height: 28px; }
+.ovtop h2 { margin: 0; font: 800 clamp(34px, 11vw, 52px)/1.05 var(--font-h); text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.ovhow { margin: 6px 0 0; font: 700 clamp(20px, 6vw, 26px) var(--font-h); } .ovvs { margin: 14px 0 0; font: 700 clamp(20px, 6vw, 26px) var(--font-h); display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ovbody { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 4px max(16px, env(safe-area-inset-left, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
+.ovbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .ovbtns .btn { padding: 18px 8px; font: 700 clamp(20px, 6vw, 26px) var(--font-h); border-radius: 10px; }
+.ovtiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: auto; padding-top: 10px; position: relative; }
+.ovt { background: var(--row); box-shadow: 0 3px 0 var(--row-dk); border-radius: 10px; padding: 14px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.ovn { display: flex; align-items: center; gap: 8px; } .ovn b { font: 800 30px var(--font-h); font-variant-numeric: tabular-nums; } .ovt > span { font: 700 clamp(15px, 4.4vw, 20px) var(--font-h); }
+.ovn .qb.flat { width: 34px; height: 34px; font-size: 17px; }
+.q-t-brilliant { color: #2fc9c2; } .q-t-great { color: #7aa7cc; } .q-t-best { color: #81b64c; }
+.ovprog { position: absolute; left: 0; right: 0; bottom: -9px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .ovprog i { display: block; height: 100%; background: var(--accent2); transition: width .2s; }
+.ovrev { display: flex; align-items: center; justify-content: center; gap: 12px; font: 800 28px var(--font-h); padding: 16px; border-radius: 10px; margin-top: 6px; } .ovrev svg { width: 30px; height: 30px; fill: none; }
+@media (min-width: 900px) { .govr { background: rgba(8, 10, 8, .72); display: grid; place-items: center; padding: 24px; } .ovcard { min-height: 0; width: 480px; background: var(--bg); border-radius: 14px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); } .ovtiles { margin-top: 6px; } }
+/* review sheet: collapse arrow, skills, new game */
+.rvmore { display: grid; place-items: center; background: none; border: 0; color: var(--mutb); cursor: pointer; height: 28px; } .rvmore svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; } .rvmore.open svg { transform: rotate(180deg); }
+.q-skill { background: #2f8fe5; } .rvr .sk { color: #2f8fe5; } .rvnew { width: 100%; margin-top: 12px; }
+.rhead .ib { background: none; box-shadow: none; display: grid; place-items: center; color: var(--mutb); }
+
+/* chess.com connection */
+.ccv { display: inline-flex; align-items: center; vertical-align: middle; flex: none; } .ccv.big svg { width: 24px; height: 24px; }
+.ccr { font: 600 14px var(--font-h); color: var(--mut); font-variant-numeric: tabular-nums; margin-left: 1px; } body.ingame .ccr { font-size: 16px; } body.ingame .ccv svg { width: 20px; height: 20px; }
+.ccme { display: flex; flex-direction: column; } .ccme b { font: 700 20px var(--font-h); }
+.cccode { font-size: 24px; letter-spacing: .08em; text-align: center; word-break: break-all; }
+.card .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.nm .ccv, .nm .ccr, .nm .botb, .nm .dots { flex: none; }

@@ -86,7 +86,7 @@ const Play = {
   playerInfo(c) {
     const s = this.sess;
     if (s) return s.players[c];
-    return c === this.myCol() ? { name: P.name, hue: P.hue } : { name: 'Opponent', hue: 220, empty: true };
+    return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccInfo(null) } : { name: 'Opponent', hue: 220, empty: true };
   },
   myCol() { return this.sess ? this.sess.myColor : 'w'; },
   avatar(p) { const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2); return '<span class="av' + (p.empty ? ' empty' : '') + '" style="--h:' + (p.hue || 200) + '">' + esc(ini) + '</span>'; },
@@ -109,7 +109,7 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + (p.bot ? '' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + ccTag(p.cc) + (p.bot ? '' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
         '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
@@ -225,6 +225,7 @@ const Play = {
   },
   /* ---------- session lifecycle ---------- */
   attach(s) {
+    this.closeOver(); if (Analysis.srcId && Analysis.srcId !== s.id) { Analysis.token++; Analysis.running = false; Analysis.srcId = null; Analysis.onProg = Analysis.onDone = null; }
     this.sess = s; this.result = null; this.nextCode = null; this.rematchSent = null;
     this.flip = s.myColor === 'b'; this.searching = false; this.waiting = null;
     s.on((ev, d) => this.onSess(s, ev, d));
@@ -248,6 +249,34 @@ const Play = {
     if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
     o === 'win' ? Snd.win() : Snd.end();
     if ($('#boardHost')) this.refresh();
+    if (s.status.why !== 'aborted' && (s.kind === 'bot' || s.kind === 'friend' || s.kind === 'computer')) setTimeout(() => { if (this.sess === s && curRoute === 'game' && s.status.over) this.showOver(s); }, 650);
+  },
+  /* ---------- game-over screen: result, rematch / new game, your Brilliant / Great / Best counts ---------- */
+  showOver(s) {
+    this.ovFor = s.id; Analysis.onProg = () => this.ovTiles(); Analysis.onDone = () => this.ovTiles();
+    if (Analysis.srcId !== s.id) { Analysis.loadSession(s); Analysis.srcId = s.id; }
+    if (!Analysis.evals && !Analysis.running && s.moves.length) Analysis.review(true);
+    this.ovRender();
+  },
+  closeOver() { const o = $('#govr'); if (o) o.remove(); this.ovFor = null; },
+  ovRender() {
+    const s = this.sess; if (!s || this.ovFor !== s.id || !s.status.over) return; let o = $('#govr');
+    if (!o) { o = document.createElement('div'); o.id = 'govr'; o.className = 'govr'; document.body.appendChild(o); }
+    const res = s.status.res, how = WHY[s.status.why] || s.status.why, cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    const title = res === '1/2-1/2' ? 'Draw' : res === '1-0' ? 'White Wins' : 'Black Wins', opp = s.players[s.myColor === 'w' ? 'b' : 'w'];
+    const lbl = s.tc ? 'New ' + tcLabel(s.tc) : 'New game', sent = s.kind === 'friend' && this.rematchSent === s.code;
+    const ico = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+    o.innerHTML = '<div class="ovcard"><div class="ovtop"><div class="ovicons"><button data-act="oshare" aria-label="Copy game">' + ico('<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>') + '</button><button data-act="osound" aria-label="Sound">' + ico(S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>') + '</button><span></span><button data-act="oclose" aria-label="Close">' + ico('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
+      '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p></div>' +
+      '<div class="ovbody"><div class="ovbtns"><button class="btn" data-act="orematch"' + (sent ? ' disabled' : '') + '>' + (sent ? 'Request sent' : 'Rematch') + '</button><button class="btn" data-act="onew">' + esc(lbl) + '</button></div>' +
+      '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>';
+    this.ovTiles();
+  },
+  ovTiles() {
+    const t = $('#ovtiles'), s = this.sess; if (!t || !s) return;
+    const c = Analysis.srcId === s.id && Analysis.cnt ? Analysis.cnt[s.myColor] : null, busy = Analysis.srcId === s.id && Analysis.running;
+    const val = q => c ? c[q] : (busy || (!s.moves.length ? false : true) ? '\u2026' : 0);
+    t.innerHTML = ['brilliant', 'great', 'best'].map(q => '<div class="ovt q-t-' + q + '"><div class="ovn">' + qIcon(q, 34) + '<b>' + val(q) + '</b></div><span>' + QLAB[q] + '</span></div>').join('') + (!c && busy ? '<div class="ovprog"><i style="width:' + (Analysis.prog || 0) + '%"></i></div>' : '');
   },
   async tryResume() {
     if (this.sess || this.waiting || this.searching) return;
@@ -295,7 +324,7 @@ Acts.findGame = () => {
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const bot = makeBot(), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue };
+    const bot = makeBot(), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
     Play.attach(new BotSession({ kind: 'bot', tc, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
@@ -305,7 +334,7 @@ Acts.startComputer = () => {
   const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
   const dr = DRILLS.find(d => d.id === Play.cDrill);
   const bot = { name: 'Computer \u00b7 ' + lv.name, level: dr ? { depth: 4, ms: 900, noise: 0 } : botLevel(lv.rating), bot: true, hue: 210 };
-  const me = { name: P.name, hue: P.hue };
+  const me = { name: P.name, hue: P.hue, cc: ccInfo(dr ? null : tc) };
   const col = dr ? 'w' : color;
   const players = col === 'w' ? { w: me, b: bot } : { w: bot, b: me };
   Play.attach(new BotSession({ kind: 'computer', tc: dr ? null : tc, myColor: col, players, bot, startFen: dr ? dr.fen : START_FEN, goal: dr ? dr.goal : null }));
@@ -337,7 +366,7 @@ Acts.acceptDraw = () => Play.sess.acceptDraw();
 Acts.declineDraw = () => Play.sess.declineDraw();
 Acts.undo = () => { if (!Play.sess.undo()) toast('Nothing to take back'); };
 Acts.newgame = () => { const s = Play.sess; if (s && s.close) s.close(); Play.sess = null; Play.result = null; Play.flip = false; Play.render(); };
-Acts.review = () => { Analysis.loadSession(Play.sess); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
+Acts.review = () => { Play.closeOver(); if (Analysis.srcId !== Play.sess.id) Analysis.loadSession(Play.sess); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
 Acts.rematch = async () => {
   const s = Play.sess;
   if (s.kind === 'free') { Play.startLocal(); return; }
@@ -352,6 +381,12 @@ Acts.rematch = async () => {
   Play.attach(new BotSession({ kind: s.kind, tc: s.tc, myColor: color, players, bot, startFen: s.startFen, goal: s.goal }));
 };
 
+Acts.oclose = () => Play.closeOver();
+Acts.oshare = () => Acts.mshare();
+Acts.osound = () => { S.sound = !S.sound; saveS(); if (S.sound) Snd.ok(); Play.ovRender(); };
+Acts.oreview = () => Acts.review();
+Acts.orematch = async () => { const s = Play.sess; if (s.kind === 'friend') { await Acts.rematch(); Play.ovRender(); } else { Play.closeOver(); Acts.rematch(); } };
+Acts.onew = () => { const s = Play.sess; Play.closeOver(); if (s.kind === 'bot' && s.tc) { Play.tc = { base: s.tc.base, inc: s.tc.inc }; Acts.newgame(); Acts.findGame(); } else Acts.newgame(); };
 Acts.gopts = () => { Play.menuOpen = !Play.menuOpen; Play.renderGbar(); };
 const closeMenu = () => { Play.menuOpen = false; Play.renderGbar(); };
 Acts.mflip = () => { closeMenu(); Acts.flip(); };

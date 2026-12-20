@@ -5,7 +5,7 @@ let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
-  curRoute = name; document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
+  curRoute = name; Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
   const tab = /^(home|play|friend|bots|game|local)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
   ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
@@ -29,3 +29,4 @@ setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.se
   window.addEventListener('hashchange', route);
   route();
 })();
+if (typeof CC !== 'undefined' && CC.site && P.cc) setTimeout(() => CC.refresh(true), 2500);

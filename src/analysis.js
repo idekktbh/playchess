@@ -9,13 +9,13 @@ const Analysis = {
     this.show(); this.panel();
     this.timer = setInterval(() => { if (this.ply >= this.data.moves.length) { this.stopPlay(); this.panel(); return; } this.ply++; Snd.move(); this.show(); this.panel(); }, 1000);
   },
-  loadSession(s) { this.setGame(s.startFen, s.moves.map(m => m.mv ? ({ f: m.mv.f, t: m.mv.t, p: m.mv.p, c: m.mv.c, pr: m.mv.pr, fl: m.mv.fl }) : null), s.players.w.name + ' vs ' + s.players.b.name, s.status.res, s.myColor); },
+  loadSession(s) { this.setGame(s.startFen, s.moves.map(m => m.mv ? ({ f: m.mv.f, t: m.mv.t, p: m.mv.p, c: m.mv.c, pr: m.mv.pr, fl: m.mv.fl }) : null), s.players.w.name + ' vs ' + s.players.b.name, s.status.res, s.myColor); this.srcId = s.id; },
   loadRecord(r) { const p = fromFEN(r.start || START_FEN); const mv = []; for (const u of r.moves) { const m = legal(p).find(x => uci(x) === u); if (!m) break; mv.push(m); make(p, m); } this.setGame(r.start || START_FEN, mv, r.w + ' vs ' + r.b, r.res, r.my); },
   loadMoves(moves, fen, title) { this.setGame(fen, moves, title, '*', 'w'); },
   setGame(fen, moves, title, res, my) {
     const p = fromFEN(fen), list = [];
     for (const m of moves) { const lm = legal(p); const mm = lm.find(x => x.f === m.f && x.t === m.t && x.pr === m.pr); if (!mm) break; const san = sanOf(p, mm, lm); make(p, mm); list.push({ san, m: { f: mm.f, t: mm.t, p: mm.p, c: mm.c, pr: mm.pr, fl: mm.fl }, fen: toFEN(p), by: mm.p === mm.p.toUpperCase() ? 'w' : 'b' }); }
-    this.reviewMode = false; this.cls = null; this.cnt = null; this.adv = null; this.data = { start: fen, moves: list, res, my: my || 'w' }; this.ply = 0; this.evals = null; this.acc = null; this.title = title || 'Analysis board'; this.token++; this.running = false; this.pv = null;
+    this.reviewMode = false; this.cls = null; this.cnt = null; this.adv = null; this.data = { start: fen, moves: list, res, my: my || 'w' }; this.ply = 0; this.evals = null; this.acc = null; this.title = title || 'Analysis board'; this.token++; this.running = false; this.pv = null; this.srcId = null;
     this.lastAcc = null;
   },
   posAt(n) { return n === 0 ? fromFEN(this.data.start) : fromFEN(this.data.moves[n - 1].fen); },

@@ -15,18 +15,19 @@ function isSac(pos, m, th) {
     return lossIfCap - capVal >= (th || 200);
   } catch (e) { return false; }
 }
+QSYM.skill = '\u2605';
 function qIcon(q, sz) { return '<i class="qb q-' + q + ' flat" style="' + (sz ? 'width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * .5) + 'px' : '') + '">' + (QSYM[q] || '') + '</i>'; }
 
 Object.assign(Analysis, {
   reviewMode: false, menuOpen: false, sheet: false,
   async review() {
     const d = this.data, N = d.moves.length; if (!N || this.running) return;
-    this.running = true; const tok = ++this.token; this.prog = 0; this.reviewMode = false; this.sheetUpdate();
+    this.running = true; const tok = ++this.token; this.prog = 0; this.reviewMode = false; if (curRoute === 'analysis') this.sheetUpdate();
     const rows = [];
     for (let i = 0; i < N; i++) {
       const pos = this.posAt(i), r = await EngAnalysis.best(toFEN(pos), { depth: 3, ms: 650, full: true, all: true });
       if (tok !== this.token) return;
-      rows.push(r); this.prog = Math.round((i + 1) / (N + 1) * 100); this.progUI();
+      rows.push(r); this.prog = Math.round((i + 1) / (N + 1) * 100); this.progUI(); if (this.onProg) this.onProg();
     }
     const last = this.posAt(N); let lastCp;
     if (legal(clonePos(last)).length === 0) lastCp = inCheck(clonePos(last)) ? (last.turn === 'w' ? -30000 : 30000) : 0;
@@ -58,7 +59,8 @@ Object.assign(Analysis, {
     const rate = a => Math.round((100 + 2400 * Math.pow(Math.max(0, a - 20) / 80, 2.5)) / 50) * 50;
     this.rating = { w: rate(this.acc.w), b: rate(this.acc.b) };
     this.cnt = cnt; this.cls = cls; this.evals = ev; this.running = false;
-    this.sheetUpdate(); this.panel(); this.show();
+    if (curRoute === 'analysis' && this.board && $('#boardHost')) { this.sheetUpdate(); this.panel(); this.show(); } else this.sheetUpdate();
+    if (this.onDone) this.onDone();
   },
   /* ----- layout ----- */
   render() {
@@ -125,9 +127,9 @@ Object.assign(Analysis, {
     const accBox = (c, v) => '<div class="rvacc ' + c + '">' + (has ? v.toFixed(1) : '\u2013') + '</div>';
     const row = q => '<div class="rvr"><span class="l">' + QLAB[q] + '</span><span class="n q-' + q + '">' + (has ? this.cnt.w[q] : 0) + '</span>' + qIcon(q, 26) + '<span class="n q-' + q + '">' + (has ? this.cnt.b[q] : 0) + '</span></div>';
     const adv = k => '<div class="rvr"><span class="l">' + k + '</span><span class="n">' + (has ? this.advIcon(this.adv.w[k]) : '') + '</span><span></span><span class="n">' + (has ? this.advIcon(this.adv.b[k]) : '') + '</span></div>';
-    s.innerHTML = '<div class="rhead"><button class="ib" data-act="aclose" aria-label="Close">\u2715</button><h2>Game Review</h2><span></span></div><div class="rbody">' + (has ? this.graph() : '') +
+    s.innerHTML = '<div class="rhead"><button class="ib" data-act="aclose" aria-label="Close">\u2715</button><h2>Game Review</h2><button class="ib" data-act="aset" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button></div><div class="rbody">' + (has ? this.graph() : '') +
       '<div class="rvgrid"><div class="rvr head"><span class="l">Players</span>' + av('w', wn) + '<span></span>' + av('b', bn) + '</div><div class="rvr"><span class="l">Accuracy</span>' + accBox('w', has ? this.acc.w : 0) + '<span></span>' + accBox('b', has ? this.acc.b : 0) + '</div>' +
-      '<div class="rvr"><span class="l">Skills</span><span class="n sk">' + (has ? '+' + (this.cnt.w.brilliant + this.cnt.w.great) : '') + '</span>' + qIcon('best', 26) + '<span class="n sk">' + (has ? '+' + (this.cnt.b.brilliant + this.cnt.b.great) : '') + '</span></div><div class="rvsep"></div>' + QORDER.filter(q => q !== 'good' && q !== 'inacc').map(row).join('') + row('inacc') + row('good') + '<div class="rvr"><span class="l">Game Rating<small class="mut"> estimate</small></span><span class="rvrate w">' + (has ? this.rating.w : '\u2013') + '</span><span></span><span class="rvrate b">' + (has ? this.rating.b : '\u2013') + '</span></div>' + '<div class="rvsep"></div><h4 class="rvh">Advanced stats</h4>' + adv('Opening') + adv('Tactics') + adv('Strategy') + '</div></div>' +
+      '<div class="rvr"><span class="l">Skills</span><span class="n sk">' + (has ? '+' + (this.cnt.w.brilliant + this.cnt.w.great) : '') + '</span>' + qIcon('skill', 26) + '<span class="n sk">' + (has ? '+' + (this.cnt.b.brilliant + this.cnt.b.great) : '') + '</span></div><div class="rvsep"></div>' + QORDER.filter(q => q !== 'good' && q !== 'inacc').map(row).join('') + '<button class="rvmore' + (this.moreRows ? ' open' : '') + '" data-act="arows" aria-label="' + (this.moreRows ? 'Show fewer' : 'Show more') + '"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' + (this.moreRows ? row('inacc') + row('good') : '') + '<div class="rvr"><span class="l">Game Rating<small class="mut"> estimate</small></span><span class="rvrate w">' + (has ? this.rating.w : '\u2013') + '</span><span></span><span class="rvrate b">' + (has ? this.rating.b : '\u2013') + '</span></div>' + '<div class="rvsep"></div><h4 class="rvh">Advanced Stats</h4>' + adv('Opening') + adv('Tactics') + adv('Strategy') + '<button class="btn big rvnew" data-act="anew">New Game</button></div></div>' +
       '<div class="rfoot">' + (this.running ? '<div class="prog big"><i id="rvprog" style="width:' + (this.prog || 0) + '%"></i></div><p class="mut c">Analysing\u2026 ' + (this.prog || 0) + '%</p>' : '<button class="btn primary big" data-act="astart"' + (has ? '' : ' disabled') + '>Start Review</button>') + '</div>';
   },
   advIcon(t) { return t === 'star' ? qIcon('best', 22) : t === 'check' ? qIcon('good', 22) : t === 'dot' ? '<i class="qb q-inacc flat" style="width:22px;height:22px;font-size:11px">!</i>' : '<span class="mut">\u2013</span>'; },
@@ -140,6 +142,9 @@ Object.assign(Analysis, {
 });
 Acts.aopen = () => { Analysis.menuOpen = false; Analysis.openSheet(); Analysis.gbar(); };
 Acts.aclose = () => Analysis.closeSheet();
+Acts.aset = () => { Analysis.closeSheet(); location.hash = 'options'; };
+Acts.arows = () => { Analysis.moreRows = !Analysis.moreRows; Analysis.sheetUpdate(); };
+Acts.anew = () => { Analysis.closeSheet(); location.hash = 'play'; };
 Acts.astart = () => Analysis.startReview();
 Acts.amenu = () => { Analysis.menuOpen = !Analysis.menuOpen; Analysis.gbar(); };
 Acts.astar = () => { if (!Analysis.evals || !Analysis.reviewMode) { Analysis.openSheet(); return; } Analysis.showBest = !Analysis.showBest; if (!Analysis.showBest) Analysis.board.setArrows([]); else Analysis.live(); };
