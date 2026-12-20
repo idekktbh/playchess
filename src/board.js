@@ -121,7 +121,7 @@ class Board {
         const sqEl = $('.sq[data-i="' + i + '"] .pc', this.grid);
         if (sqEl) {
           const r = sqEl.getBoundingClientRect(); const ghost = sqEl.cloneNode(true);
-          ghost.className += ' ghost'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+          ghost.className += ' dragghost'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
           ghost.style.setProperty('--gs', r.width + 'px');
           document.body.appendChild(ghost);
           drag = { from: i, ghost, orig: sqEl, w: r.width, h: r.height, sx: e.clientX, sy: e.clientY, moved: false };

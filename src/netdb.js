@@ -4,7 +4,7 @@ const RemoteDB = (() => {
   const POLL = 1400;
   async function call(body) {
     const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) { const e = new Error('db ' + r.status); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
+    if (!r.ok) { let t = ''; try { t = (await r.json()).error || ''; } catch (x) { } RemoteDB.err = r.status + (t ? ' ' + t : ''); const e = new Error('db ' + r.status + ' ' + t); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
     return r.json();
   }
   const snapOf = (id, d) => ({ id, exists: !!d, data: () => d ? JSON.parse(JSON.stringify(d)) : undefined, metadata: { fromCache: false } });
@@ -57,8 +57,8 @@ const RemoteDB = (() => {
   function uid() { try { let u = localStorage.getItem('pc.uid'); if (!u) { u = 'w' + rid() + rid(); localStorage.setItem('pc.uid', u); } return u; } catch (e) { return window.__uid || (window.__uid = 'w' + rid()); } }
   async function open() {
     if (!/^https?:$/.test(location.protocol)) return null;
-    let r; try { r = await call({ op: 'ping' }); if (!r || !r.ok) return null; } catch (e) { return null; }
+    let r; try { r = await call({ op: 'ping' }); if (!r || !r.ok) return null; } catch (e) { if (!RemoteDB.err) RemoteDB.err = String(e.message || e); return null; }
     return { db: { doc, collection: coll }, uid: uid(), remote: true, store: r.store };
   }
-  return { open };
+  return { open, err: '' };
 })();

@@ -1,7 +1,7 @@
 'use strict';
 /* playchess database endpoint. One POST route, tiny document store:
      documents live in a hash per collection:  pc:c:<collection path>  field=<doc id>  value=<json>          */
-const { run, configured } = require('./_store');
+const { run, configured, names } = require('./_store');
 const ROOTS = new Set(['users', 'ids', 'games', 'challenges']);
 const TTL = 3 * 86400;
 const PATH = /^[A-Za-z0-9_-]{1,40}(\/[A-Za-z0-9_-]{1,40}){0,3}$/;
@@ -13,7 +13,13 @@ const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 function matches(d, filters) { return (filters || []).every(f => { const v = d[f[0]]; return f[1] === '==' ? v === f[2] : true; }); }
 
 module.exports = async (req, res) => {
-  if (req.method !== 'POST') return bad(res, 405, 'POST only');
+  if (req.method === 'GET') {
+    /* open /api/db in a browser to check the setup */
+    let live = null; if (configured) { try { await run([['GET', 'pc:health']]); live = true; } catch (e) { live = String(e.message || e).slice(0, 160); } }
+    res.statusCode = 200; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store');
+    return res.end(JSON.stringify({ ok: true, store: configured ? 'kv' : 'memory', variables: names, database_reachable: live, hint: configured ? (live === true ? 'Everything is set up.' : 'A database is connected but did not answer. Check the Upstash database is active.') : 'No database variables found. In Vercel: Storage, create an Upstash Redis database, connect it to this project, then Redeploy.' }, null, 2));
+  }
+  if (req.method !== 'POST') return bad(res, 405, 'GET or POST only');
   let b = req.body;
   if (typeof b === 'string') b = parse(b);
   if (!b || typeof b !== 'object') return bad(res, 400, 'bad body');
@@ -55,5 +61,5 @@ module.exports = async (req, res) => {
       return ok(res, {});
     }
     return bad(res, 400, 'bad op');
-  } catch (e) { return bad(res, 500, 'store error'); }
+  } catch (e) { return bad(res, 500, 'store error: ' + String(e.message || e).slice(0, 160)); }
 };

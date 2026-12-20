@@ -120,10 +120,10 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 :root[data-pieces="disc"] .pc { font-size: 0; }
 :root[data-pieces="disc"] .pc::after { content: attr(data-t); display: grid; place-items: center; width: 80%; aspect-ratio: 1; border-radius: 50%; font: 700 5.4cqw var(--font-h); -webkit-text-stroke: 0; text-shadow: none; box-shadow: 0 .3cqw .8cqw rgba(0, 0, 0, .3); }
 :root[data-pieces="disc"] .pc.w::after { background: #f7f7f4; color: #20242a; border: .5cqw solid #20242a; } :root[data-pieces="disc"] .pc.b::after { background: #25292f; color: #f2f2ee; border: .5cqw solid #f2f2ee; }
-.ghost { position: fixed; z-index: 999; pointer-events: none; display: grid; place-items: center; font-size: calc(var(--gs) * .84); line-height: 1; font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'DejaVu Sans', sans-serif; --gs: 60px; transform: scale(1.12); }
-.ghost.w { color: #fdfdfd; -webkit-text-stroke: calc(var(--gs) * .07) #151515; paint-order: stroke fill; } .ghost.b { color: #1b1c1f; -webkit-text-stroke: calc(var(--gs) * .04) #f2f2f2; paint-order: stroke fill; }
-:root[data-pieces="disc"] .ghost { font-size: 0; } :root[data-pieces="disc"] .ghost::after { content: attr(data-t); display: grid; place-items: center; width: 80%; aspect-ratio: 1; border-radius: 50%; font: 700 calc(var(--gs) * .43) var(--font-h); -webkit-text-stroke: 0; }
-:root[data-pieces="disc"] .ghost.w::after { background: #f7f7f4; color: #20242a; border: 3px solid #20242a; } :root[data-pieces="disc"] .ghost.b::after { background: #25292f; color: #f2f2ee; border: 3px solid #f2f2ee; }
+.dragghost { position: fixed; z-index: 999; pointer-events: none; display: grid; place-items: center; font-size: calc(var(--gs) * .84); line-height: 1; font-family: 'Noto Sans Symbols 2', 'Segoe UI Symbol', 'DejaVu Sans', sans-serif; --gs: 60px; transform: scale(1.12); }
+.dragghost.w { color: #fdfdfd; -webkit-text-stroke: calc(var(--gs) * .07) #151515; paint-order: stroke fill; } .dragghost.b { color: #1b1c1f; -webkit-text-stroke: calc(var(--gs) * .04) #f2f2f2; paint-order: stroke fill; }
+:root[data-pieces="disc"] .dragghost { font-size: 0; } :root[data-pieces="disc"] .dragghost::after { content: attr(data-t); display: grid; place-items: center; width: 80%; aspect-ratio: 1; border-radius: 50%; font: 700 calc(var(--gs) * .43) var(--font-h); -webkit-text-stroke: 0; }
+:root[data-pieces="disc"] .dragghost.w::after { background: #f7f7f4; color: #20242a; border: 3px solid #20242a; } :root[data-pieces="disc"] .dragghost.b::after { background: #25292f; color: #f2f2ee; border: 3px solid #f2f2ee; }
 .co { position: absolute; font: 700 1.9cqw/1 var(--font-b); font-style: normal; pointer-events: none; z-index: 1; opacity: .9; } .co.r { left: .8cqw; top: .7cqw; } .co.f { right: .8cqw; bottom: .6cqw; }
 .sq.l .co { color: var(--dark); } .sq.d .co { color: var(--light); } :root[data-coords="0"] .co { display: none; }
 .arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; }
@@ -1565,7 +1565,7 @@ class Board {
         const sqEl = $('.sq[data-i="' + i + '"] .pc', this.grid);
         if (sqEl) {
           const r = sqEl.getBoundingClientRect(); const ghost = sqEl.cloneNode(true);
-          ghost.className += ' ghost'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
+          ghost.className += ' dragghost'; ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px';
           ghost.style.setProperty('--gs', r.width + 'px');
           document.body.appendChild(ghost);
           drag = { from: i, ghost, orig: sqEl, w: r.width, h: r.height, sx: e.clientX, sy: e.clientY, moved: false };
@@ -1606,7 +1606,7 @@ const RemoteDB = (() => {
   const POLL = 1400;
   async function call(body) {
     const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    if (!r.ok) { const e = new Error('db ' + r.status); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
+    if (!r.ok) { let t = ''; try { t = (await r.json()).error || ''; } catch (x) { } RemoteDB.err = r.status + (t ? ' ' + t : ''); const e = new Error('db ' + r.status + ' ' + t); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
     return r.json();
   }
   const snapOf = (id, d) => ({ id, exists: !!d, data: () => d ? JSON.parse(JSON.stringify(d)) : undefined, metadata: { fromCache: false } });
@@ -1659,10 +1659,10 @@ const RemoteDB = (() => {
   function uid() { try { let u = localStorage.getItem('pc.uid'); if (!u) { u = 'w' + rid() + rid(); localStorage.setItem('pc.uid', u); } return u; } catch (e) { return window.__uid || (window.__uid = 'w' + rid()); } }
   async function open() {
     if (!/^https?:$/.test(location.protocol)) return null;
-    let r; try { r = await call({ op: 'ping' }); if (!r || !r.ok) return null; } catch (e) { return null; }
+    let r; try { r = await call({ op: 'ping' }); if (!r || !r.ok) return null; } catch (e) { if (!RemoteDB.err) RemoteDB.err = String(e.message || e); return null; }
     return { db: { doc, collection: coll }, uid: uid(), remote: true, store: r.store };
   }
-  return { open };
+  return { open, err: '' };
 })();
 
 'use strict';
@@ -2510,7 +2510,7 @@ const Social = {
     }).join('');
   },
   panelHTML() {
-    if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server. Check your connection and reload.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
+    if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server' + (RemoteDB.err ? ' (' + esc(RemoteDB.err) + ')' : '') + '. If you just deployed, open /api/db on this site to check the setup.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
     if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
     let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
     if (this.outgoing) {

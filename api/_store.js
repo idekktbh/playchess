@@ -1,8 +1,10 @@
 'use strict';
 /* Tiny command layer: talks to Upstash/Vercel KV (Redis over REST) when configured, otherwise keeps data in memory
    inside the running function (fine for a quick test, resets when the function goes cold). */
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+/* Vercel's Upstash/KV integration can add a custom prefix to the variable names, so look for any of them */
+const envKey = re => Object.keys(process.env).filter(k => re.test(k) && process.env[k]).sort((a, b) => a.length - b.length)[0];
+const URL_KEY = envKey(/(^|_)(KV_REST_API_URL|UPSTASH_REDIS_REST_URL)$/) || envKey(/REST_API_URL$|REDIS_REST_URL$/), TOKEN_KEY = envKey(/(^|_)(KV_REST_API_TOKEN|UPSTASH_REDIS_REST_TOKEN)$/) || envKey(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
+const URL_ = URL_KEY ? process.env[URL_KEY] : '', TOKEN = TOKEN_KEY ? process.env[TOKEN_KEY] : '';
 const mem = global.__pcmem || (global.__pcmem = { h: new Map(), s: new Map(), exp: new Map() });
 function alive(k) { const e = mem.exp.get(k); if (e && e < Date.now()) { mem.h.delete(k); mem.s.delete(k); mem.exp.delete(k); return false; } return true; }
 function local(c) {
@@ -23,8 +25,8 @@ function local(c) {
 }
 async function run(cmds) {
   if (!URL_ || !TOKEN) return cmds.map(local);
-  const r = await fetch(URL_.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
-  if (!r.ok) throw new Error('store ' + r.status);
-  const j = await r.json(); return j.map(x => { if (x.error) throw new Error(x.error); return x.result; });
+  const r = await fetch(URL_.replace(/\/$/, '') + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds.map(c => c.map(String))) });
+  if (!r.ok) throw new Error('store ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  const j = await r.json(); return j.map(x => { if (x.error) throw new Error(x.error); const v = x.result; return v && typeof v === 'object' && !Array.isArray(v) ? [].concat(...Object.entries(v)) : v; });
 }
-module.exports = { run, configured: !!(URL_ && TOKEN) };
+module.exports = { run, configured: !!(URL_ && TOKEN), names: { url: URL_KEY || null, token: TOKEN_KEY || null } };
