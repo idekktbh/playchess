@@ -1,18 +1,18 @@
 'use strict';
 /* ===== Game review: move classification, review sheet, phone layout for the analysis board ===== */
-const QLAB = { brilliant: 'Brilliant', great: 'Great', best: 'Best', good: 'Good', inacc: 'Inaccuracy', mistake: 'Mistake', miss: 'Miss', blunder: 'Blunder' };
-const QORDER = ['brilliant', 'great', 'best', 'good', 'inacc', 'mistake', 'miss', 'blunder'];
-const QTXT = { brilliant: 'a brilliant move', great: 'a great move', best: 'the best move', good: 'a good move', inacc: 'an inaccuracy', mistake: 'a mistake', miss: 'a miss', blunder: 'a blunder' };
+const QLAB = { brilliant: 'Brilliant', great: 'Great', tricky: 'Tricky', best: 'Best', good: 'Good', inacc: 'Inaccuracy', mistake: 'Mistake', miss: 'Miss', blunder: 'Blunder' };
+const QORDER = ['brilliant', 'great', 'tricky', 'best', 'good', 'inacc', 'mistake', 'miss', 'blunder'];
+const QTXT = { brilliant: 'a brilliant move', great: 'a great move', tricky: 'a tricky move', best: 'the best move', good: 'a good move', inacc: 'an inaccuracy', mistake: 'a mistake', miss: 'a miss', blunder: 'a blunder' };
 const clipCp = x => Math.max(-1000, Math.min(1000, x));
 const winPct = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
-function isSac(pos, m) {
+function isSac(pos, m, th) {
   try {
     const pt = m.p.toUpperCase(); if (pt === 'K' || VAL[pt] < 300) return false;
     const mover = pos.turn, p = clonePos(pos); make(p, { f: m.f, t: m.t, p: m.p, c: m.c, pr: m.pr, fl: m.fl });
     const caps = legal(clonePos(p)).filter(x => x.t === m.t && x.c); if (!caps.length) return false;
     const minAtt = Math.min.apply(null, caps.map(x => VAL[x.p.toUpperCase()]));
     const lossIfCap = attacked(p, m.t, mover) ? VAL[pt] - minAtt : VAL[pt], capVal = m.c ? VAL[m.c.toUpperCase()] : 0;
-    return lossIfCap - capVal >= 200;
+    return lossIfCap - capVal >= (th || 200);
   } catch (e) { return false; }
 }
 function qIcon(q, sz) { return '<i class="qb q-' + q + ' flat" style="' + (sz ? 'width:' + sz + 'px;height:' + sz + 'px;font-size:' + Math.round(sz * .5) + 'px' : '') + '">' + (QSYM[q] || '') + '</i>'; }
@@ -44,6 +44,7 @@ Object.assign(Analysis, {
       if (loss <= 40 && pl >= -80 && bestSc < 650 && isSac(pos, mv.m)) q = 'brilliant';
       else if (loss <= 12) q = (only >= 180 && bestSc > -900 && all.length > 2) ? 'great' : 'best';
       else if (loss <= 45) q = 'good'; else if (loss <= 110) q = 'inacc'; else if (loss <= 240) q = 'mistake'; else q = 'blunder';
+      if ((q === 'best' || q === 'good') && loss <= 20 && isSac(pos, mv.m, 100)) q = 'tricky';
       if ((q === 'mistake' || q === 'blunder' || q === 'inacc') && loss >= 100 && bestSc >= 200 && prev && (prev === 'mistake' || prev === 'blunder' || prev === 'miss')) q = 'miss';
       cls.push(q); ev[i + 1].q = q; cnt[by][q]++;
       const acc = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * Math.max(0, winPct(bestSc) - winPct(pl))) - 3.1669));
@@ -54,6 +55,8 @@ Object.assign(Analysis, {
     this.acc = { w: sum.w[1] ? Math.round(sum.w[0] / sum.w[1] * 10) / 10 : 100, b: sum.b[1] ? Math.round(sum.b[0] / sum.b[1] * 10) / 10 : 100 };
     const tier = a => a[1] ? (a[0] / a[1] >= 92 ? 'star' : a[0] / a[1] >= 75 ? 'check' : 'dot') : null;
     this.adv = { w: { Opening: tier(adv.w.o), Tactics: tier(adv.w.t), Strategy: tier(adv.w.s) }, b: { Opening: tier(adv.b.o), Tactics: tier(adv.b.t), Strategy: tier(adv.b.s) } };
+    const rate = a => Math.round((100 + 2400 * Math.pow(Math.max(0, a - 20) / 80, 2.5)) / 50) * 50;
+    this.rating = { w: rate(this.acc.w), b: rate(this.acc.b) };
     this.cnt = cnt; this.cls = cls; this.evals = ev; this.running = false;
     this.sheetUpdate(); this.panel(); this.show();
   },
@@ -61,7 +64,7 @@ Object.assign(Analysis, {
   render() {
     if (!this.data) this.setGame(START_FEN, [], 'Analysis board', '*', 'w');
     document.body.classList.add('ingame');
-    $('#main').innerHTML = '<div class="play ana"><div class="mstrip" id="mstrip"></div><section class="stage"><div class="bwrap evw"><div class="evalbar" id="evbar" aria-label="Evaluation"><i id="evfill"></i><span id="evtxt">0.0</span></div><div id="boardHost"></div></div><div class="coach" id="coach"></div></section><aside class="panel" id="panel"></aside></div>' +
+    $('#main').innerHTML = '<div class="play ana">' + ghead() + '<div class="mstrip" id="mstrip"></div><section class="stage"><div class="bwrap evw"><div class="evalbar" id="evbar" aria-label="Evaluation"><i id="evfill"></i><span id="evtxt">0.0</span></div><div id="boardHost"></div></div><div class="coach" id="coach"></div></section><aside class="panel" id="panel"></aside></div>' +
       '<nav class="gbar" id="gbar" aria-label="Board controls"></nav><div class="rsheet" id="rsheet" hidden></div>';
     this.board = new Board($('#boardHost'), { onMove: m => this.userMove(m) }); this.flip = this.flip || false; this.sheet = false; this.menuOpen = false;
     this.show(); this.panel();
@@ -124,7 +127,7 @@ Object.assign(Analysis, {
     const adv = k => '<div class="rvr"><span class="l">' + k + '</span><span class="n">' + (has ? this.advIcon(this.adv.w[k]) : '') + '</span><span></span><span class="n">' + (has ? this.advIcon(this.adv.b[k]) : '') + '</span></div>';
     s.innerHTML = '<div class="rhead"><button class="ib" data-act="aclose" aria-label="Close">\u2715</button><h2>Game Review</h2><span></span></div><div class="rbody">' + (has ? this.graph() : '') +
       '<div class="rvgrid"><div class="rvr head"><span class="l">Players</span>' + av('w', wn) + '<span></span>' + av('b', bn) + '</div><div class="rvr"><span class="l">Accuracy</span>' + accBox('w', has ? this.acc.w : 0) + '<span></span>' + accBox('b', has ? this.acc.b : 0) + '</div>' +
-      '<div class="rvsep"></div>' + QORDER.filter(q => q !== 'good' && q !== 'inacc').map(row).join('') + row('inacc') + row('good') + '<div class="rvsep"></div><h4 class="rvh">Advanced stats</h4>' + adv('Opening') + adv('Tactics') + adv('Strategy') + '</div></div>' +
+      '<div class="rvr"><span class="l">Skills</span><span class="n sk">' + (has ? '+' + (this.cnt.w.brilliant + this.cnt.w.great) : '') + '</span>' + qIcon('best', 26) + '<span class="n sk">' + (has ? '+' + (this.cnt.b.brilliant + this.cnt.b.great) : '') + '</span></div><div class="rvsep"></div>' + QORDER.filter(q => q !== 'good' && q !== 'inacc').map(row).join('') + row('inacc') + row('good') + '<div class="rvr"><span class="l">Game Rating<small class="mut"> estimate</small></span><span class="rvrate w">' + (has ? this.rating.w : '\u2013') + '</span><span></span><span class="rvrate b">' + (has ? this.rating.b : '\u2013') + '</span></div>' + '<div class="rvsep"></div><h4 class="rvh">Advanced stats</h4>' + adv('Opening') + adv('Tactics') + adv('Strategy') + '</div></div>' +
       '<div class="rfoot">' + (this.running ? '<div class="prog big"><i id="rvprog" style="width:' + (this.prog || 0) + '%"></i></div><p class="mut c">Analysing\u2026 ' + (this.prog || 0) + '%</p>' : '<button class="btn primary big" data-act="astart"' + (has ? '' : ' disabled') + '>Start Review</button>') + '</div>';
   },
   advIcon(t) { return t === 'star' ? qIcon('best', 22) : t === 'check' ? qIcon('good', 22) : t === 'dot' ? '<i class="qb q-inacc flat" style="width:22px;height:22px;font-size:11px">!</i>' : '<span class="mut">\u2013</span>'; },

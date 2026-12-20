@@ -13,6 +13,7 @@ const DRILLS = [
   { id: 'lucena', name: 'Lucena position', fen: '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1', goal: 'Build a bridge with your rook and promote the pawn.' }
 ];
 
+function ghead() { return '<div class="ghead"><button data-act="gback" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><img data-logo src="' + ASSET.logoLong + '" alt="playchess"><span></span></div>'; }
 const Play = {
   tab: 'online', tc: { base: 300, inc: 0 }, fcol: 'r', local: { tc: 0, flip: true },
   cLevel: 3, cColor: 'r', cTc: 0, cDrill: 'std', sess: null, board: null, flip: false, searching: false, waiting: null, result: null,
@@ -21,7 +22,7 @@ const Play = {
     Social.init();
     if (this.sess) {
       document.body.classList.add('ingame');
-      $('#main').innerHTML = '<div class="play"><div class="mstrip" id="mstrip"></div><section class="stage"><div class="pbar" id="pTop"></div><div class="bwrap"><div id="boardHost"></div></div><div class="pbar" id="pBot"></div></section><aside class="panel" id="panel"></aside></div><nav class="gbar" id="gbar" aria-label="Game controls"></nav>';
+      $('#main').innerHTML = '<div class="play">'+ghead()+'<div class="mstrip" id="mstrip"></div><section class="stage"><div class="pbar" id="pTop"></div><div class="bwrap"><div id="boardHost"></div></div><div class="pbar" id="pBot"></div></section><aside class="panel" id="panel"></aside></div><nav class="gbar" id="gbar" aria-label="Game controls"></nav>';
       this.board = new Board($('#boardHost'), { onMove: m => this.userMove(m) });
       this.refresh();
     } else if (this.searching) {
@@ -73,6 +74,10 @@ const Play = {
       else if (s.canAbort()) h += it('mabort', 'Abort', 'red', '<path d="M6 6l12 12M18 6L6 18"/>');
       else { h += it('mdraw', 'Draw', '', '<path d="M3 12l5-5 4 4 4-4 5 5-9 7z"/>'); h += it('mresign', 'Resign', 'red', '<path d="M6 3v18M6 4h12l-3 4 3 4H6"/>'); }
       if (s.kind === 'computer') h += it('mundo', 'Take back', '', '<path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10"/>');
+    }
+    if (over && s.kind !== 'watch') {
+      const lbl = s.tc ? 'New ' + (s.tc.base >= 60 ? Math.round(s.tc.base / 60) + (s.tc.inc ? ' | ' + s.tc.inc : ' min') : s.tc.base + ' sec') : 'New game';
+      h = '<div class="gmenu" id="gmenu">' + it('mnew', lbl, '', '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>') + it('mrematch', s.kind === 'arena' ? 'Another game' : 'Rematch', '', '<path d="M4 12a8 8 0 018-8h5l-2-2M20 12a8 8 0 01-8 8H7l2 2"/>') + it('mreview', 'Game Review', '', '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + it('mshare', 'Share Game', '', '<circle cx="6" cy="12" r="2.5"/><circle cx="17" cy="6" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6"/>') + it('msettings', 'Settings', '', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>');
     }
     h += it('mflip', 'Flip Board', '', '<path d="M7 4v16M7 4L3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/>');
     h += it('msound', S.sound ? 'Disable Sounds' : 'Enable Sounds', '', S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>');
@@ -372,6 +377,10 @@ Acts.mflip = () => { closeMenu(); Acts.flip(); };
 Acts.mdraw = () => { closeMenu(); Acts.draw(); };
 Acts.mabort = () => { closeMenu(); Acts.abort(); };
 Acts.mnew = () => { closeMenu(); Acts.newgame(); };
+Acts.mrematch = () => { closeMenu(); Acts.rematch(); };
+Acts.mreview = () => { closeMenu(); Acts.review(); };
+Acts.msettings = () => { closeMenu(); location.hash = 'options'; };
+Acts.mshare = () => { closeMenu(); const t = Play.sess.pgn(); try { navigator.clipboard.writeText(t).then(() => toast('Game copied'), () => toast('Could not copy the game')); } catch (e) { toast('Could not copy the game'); } };
 Acts.mundo = () => { closeMenu(); Acts.undo(); };
 Acts.msound = () => { S.sound = !S.sound; saveS(); closeMenu(); if (S.sound) Snd.ok(); toast(S.sound ? 'Sounds on' : 'Sounds off'); };
 Acts.mresign = el => {
@@ -381,3 +390,5 @@ Acts.mresign = el => {
 };
 Acts.gchat = () => { document.body.classList.toggle('chatopen'); const i = $('#chatin'); if (i && document.body.classList.contains('chatopen')) i.focus(); };
 document.addEventListener('click', e => { if (Play.menuOpen && !e.target.closest('#gbar')) closeMenu(); });
+
+Acts.gback = () => { const s = Play.sess; if (s && !s.status.over && (s.kind === 'bot' || s.kind === 'computer' || s.kind === 'friend')) { toast('Use Options to resign or abort first'); return; } location.hash = 'home'; };

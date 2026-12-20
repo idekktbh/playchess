@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Board widget: render, click/drag input, arrows, promotion ===== */
-const QSYM = { brilliant: '!!', great: '!', best: '\u2605', good: '\u2713', inacc: '?!', mistake: '?', miss: '\u2715', blunder: '??' };
+const QSYM = { brilliant: '!!', great: '!', tricky: '!?', best: '\u2605', good: '\u2713', inacc: '?!', mistake: '?', miss: '\u2715', blunder: '??' };
 const GLYPH = { K: '\u265A', Q: '\u265B', R: '\u265C', B: '\u265D', N: '\u265E', P: '\u265F' };
 function pieceHTML(pc) {
   const t = pc.toUpperCase(), w = pc === t;

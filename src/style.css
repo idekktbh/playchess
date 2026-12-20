@@ -392,3 +392,10 @@ html { scroll-behavior: smooth; }
 @media (max-width: 899px) { .ana .moves, .ana .panel .nav, .ana .panel label.chk { display: none; } }
 
 .card.warn { border: 1px solid #e0a63a; } .steps { margin: 6px 0 0 18px; padding: 0; display: grid; gap: 4px; color: var(--mut); } .tpv .oprev, .tpv #pvb { width: 100%; }
+
+.q-tricky { background: #9b6bd1; } .rvr .n.q-tricky, .mv.q-tricky { color: #b48be3; background: none; } .mstrip .sm.q-tricky { color: #b48be3; }
+.rvr .sk { color: #81b64c; } .rvr .l small { display: block; font-weight: 500; font-size: 11px; }
+.rvrate { text-align: center; padding: 6px 0; border-radius: 6px; font: 800 20px var(--font-h); font-variant-numeric: tabular-nums; } .rvrate.w { background: #fff; color: #1a1a1a; } .rvrate.b { background: #4a4a4a; color: #fff; }
+
+.ghead { display: none; }
+@media (max-width: 899px) { body.ingame .ghead { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; height: 46px; padding: 0 4px; } .ghead button { background: none; border: 0; color: var(--fgb); height: 44px; display: grid; place-items: center; cursor: pointer; } .ghead button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .ghead img { height: 24px; width: auto; justify-self: center; } }

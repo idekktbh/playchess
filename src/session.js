@@ -82,7 +82,7 @@ class Session {
   pgn(extra) {
     const d = new Date(); const dt = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
     const res = this.status.over && this.status.res !== '*' ? this.status.res : '*';
-    const h = [['Event', this.kind === 'friend' ? 'Friendly game' : this.kind === 'bot' ? 'Online game' : this.kind === 'free' ? 'Local game' : 'Computer game'], ['Site', 'Gambit Hall'], ['Date', dt],
+    const h = [['Event', this.kind === 'friend' ? 'Friendly game' : this.kind === 'bot' ? 'Online game' : this.kind === 'free' ? 'Local game' : 'Computer game'], ['Site', 'playchess'], ['Date', dt],
     ['White', this.players.w.name], ['Black', this.players.b.name], ['Result', res]];
     if (this.tc) h.push(['TimeControl', this.tc.base + (this.tc.inc ? '+' + this.tc.inc : '')]);
     if (this.startFen !== START_FEN) { h.push(['SetUp', '1']); h.push(['FEN', this.startFen]); }
