@@ -44,7 +44,7 @@ const Watch = {
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Watch', 'home') + '' +
       '<div class="card"><h3>Watch a player live</h3><p class="mut">Enter a player ID. If they are in a game right now, you can follow it move by move.</p><div class="cform"><input id="wid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off"><button class="btn primary" data-act="watchId">Watch</button></div></div>' +
       '<div class="card"><h3>Find a player\u2019s games</h3><p class="mut">Enter a player ID to see their finished games and watch them back.</p><div class="cform"><input id="gid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Watch.gid || '') + '"><button class="btn primary" data-act="findGames">Search</button></div>' + Watch.foundHTML() + '</div>' +
-      '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked <span class="botb">BOT</span>.</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
+      '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked .</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
       '<div class="card"><div class="rowb"><h3>Replay your games</h3><a class="lnk" href="#me">All games</a></div>' + (rows || '<p class="mut">Finished games show up here so you can watch them back.</p>') + '</div></div>';
   }
 };
@@ -69,7 +69,7 @@ const Profile = {
   row(g, compact) {
     const i = HISTORY.indexOf(g), x = this.info(g), kind = ({ bot: 'Online', friend: 'Friend', computer: 'Computer', free: 'Local' })[g.kind] || 'Game';
     const label = ({ win: 'Win', loss: 'Loss', draw: 'Draw', white: '1-0', black: '0-1' })[x.res];
-    return '<div class="lrow"><span class="pill ' + (x.res === 'white' || x.res === 'black' ? 'draw' : x.res) + '">' + label + '</span><div class="gi"><b>' + esc(x.opp) + '</b>' + (x.bot ? ' <span class="botb">BOT</span>' : '') + '<span class="mut">' + kind + ' \u00b7 ' + esc(tcLabel(g.tc)) + ' \u00b7 ' + g.moves.length + ' moves \u00b7 ' + ago(g.at) + '</span></div>' +
+    return '<div class="lrow"><span class="pill ' + (x.res === 'white' || x.res === 'black' ? 'draw' : x.res) + '">' + label + '</span><div class="gi"><b>' + esc(x.opp) + '</b>' + (x.bot ? ' ' : '') + '<span class="mut">' + kind + ' \u00b7 ' + esc(tcLabel(g.tc)) + ' \u00b7 ' + g.moves.length + ' moves \u00b7 ' + ago(g.at) + '</span></div>' +
       '<div class="gacts"><button class="btn sm primary" data-act="replay" data-i="' + i + '">Watch</button>' + (compact ? '' : '<button class="btn sm" data-act="greview" data-i="' + i + '">Review</button><button class="btn sm ghost" data-act="gdel" data-i="' + i + '" aria-label="Delete game">\u2715</button>') + '</div></div>';
   },
   filtered() {
