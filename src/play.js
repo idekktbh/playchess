@@ -56,8 +56,8 @@ const Play = {
   renderStrip() {
     const s = this.sess, st = $('#mstrip'); if (!s || !st) return; const cur = s.shownPly(), start = fromFEN(s.startFen); let n = start.full, h = '', first = start.turn === 'b';
     if (first) h += '<span class="sn">' + n + '.</span><span class="sm gap">\u2026</span>';
-    s.moves.forEach((m, i) => { const w = (i + (first ? 1 : 0)) % 2 === 0; if (w) h += '<span class="sn">' + (n + Math.floor((i + (first ? 1 : 0)) / 2)) + '.</span>'; h += '<span class="sm' + (cur === i + 1 ? ' cur' : '') + '" data-act="goto" data-p="' + (i + 1) + '">' + esc(m.san) + '</span>'; });
-    st.innerHTML = h || '<span class="sn">Moves appear here</span>'; const c = st.querySelector('.cur'); if (c) c.scrollIntoView({ inline: 'center', block: 'nearest' }); else st.scrollLeft = st.scrollWidth;
+    s.moves.forEach((m, i) => { const w = (i + (first ? 1 : 0)) % 2 === 0; if (w) h += '<span class="sn">' + (n + Math.floor((i + (first ? 1 : 0)) / 2)) + '.</span>'; h += '<span class="sm' + (cur === i + 1 ? ' cur' : '') + '" data-act="goto" data-p="' + (i + 1) + '">' + FIG(m.san) + '</span>'; });
+    st.innerHTML = h || '<span class="sn">Moves appear here</span>'; const c = st.querySelector('.cur'); if (c) st.scrollLeft = c.offsetLeft - st.clientWidth / 2 + c.offsetWidth / 2; else st.scrollLeft = st.scrollWidth;
     this.renderGbar();
   },
   renderGbar() {
@@ -237,7 +237,7 @@ const Play = {
     else if (ev === 'think' || ev === 'draw' || ev === 'undo') { if ($('#boardHost')) this.refresh(); }
     else if (ev === 'chat') { const c = $('#chatlog'); if (c) { this.renderPanelKeepInput(); } }
     else if (ev === 'next') { this.nextCode = d; if ($('#panel')) this.renderPanel(); toast('Your friend started a rematch.'); }
-    else if (ev === 'neterr') { toast('Could not sync with the other player. Both players need Contributor access to this page.', 5000); }
+    else if (ev === 'neterr') { if (!Play.netWarn || Date.now() - Play.netWarn > 8000) { Play.netWarn = Date.now(); toast(window.claude ? 'Could not sync with the other player. Both players need access to this page.' : 'Connection to the game server dropped. Retrying\u2026', 4500); } }
   },
   renderPanelKeepInput() {
     const i = $('#chatin'); if (i) this.chatDraft = i.value; const had = document.activeElement === i;
@@ -341,7 +341,7 @@ Acts.acceptDraw = () => Play.sess.acceptDraw();
 Acts.declineDraw = () => Play.sess.declineDraw();
 Acts.undo = () => { if (!Play.sess.undo()) toast('Nothing to take back'); };
 Acts.newgame = () => { const s = Play.sess; if (s && s.close) s.close(); Play.sess = null; Play.result = null; Play.flip = false; Play.render(); };
-Acts.review = () => { Analysis.loadSession(Play.sess); location.hash = 'analysis'; };
+Acts.review = () => { Analysis.loadSession(Play.sess); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
 Acts.rematch = async () => {
   const s = Play.sess;
   if (s.kind === 'free') { Play.startLocal(); return; }

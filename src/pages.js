@@ -56,7 +56,7 @@ Acts.replayFound = el => { const g = Watch.found.list[+el.dataset.i]; Analysis.l
 Acts.watchId = () => Social.watchPlayer($('#wid').value);
 Acts.arena = () => Play.startArena();
 Acts.replay = el => { Analysis.loadRecord(HISTORY[+el.dataset.i]); Analysis.autostart = true; location.hash = 'analysis'; };
-Acts.greview = el => { Analysis.loadRecord(HISTORY[+el.dataset.i]); location.hash = 'analysis'; };
+Acts.greview = el => { Analysis.loadRecord(HISTORY[+el.dataset.i]); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
 Acts.gdel = el => { HISTORY.splice(+el.dataset.i, 1); saveHistory(); Profile.renderList(); };
 
 const Profile = {
@@ -123,40 +123,66 @@ function fileToPng(file, size) {
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url;
   });
 }
+const BOARDS = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61']];
+const TTABS = [['presets', 'Presets'], ['board', 'Board'], ['pieces', 'Pieces'], ['background', 'Background'], ['logo', 'Logo'], ['buttons', 'Buttons']];
+function activePreset() {
+  const C = S.colors;
+  for (const k of Object.keys(PRESETS)) { const p = PRESETS[k]; if (p.bg === C.bg && p.c1 === C.c1 && p.c2 === C.c2 && p.c3 === C.c3 && p.board === S.board && (p.logo || '') === (S.logo || '')) return k; }
+  return 'custom';
+}
 const Theme = {
-  render() {
-    const T = S.colors, boards = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61']];
-    const fields = [['bg', 'Background'], ['c1', 'Tab bar and inputs'], ['c2', 'Panels'], ['c3', 'Buttons'], ['logo', 'Logo colour']];
-    let slots = '';
-    for (const c of ['w', 'b']) for (const t of ['K', 'Q', 'R', 'B', 'N', 'P']) {
-      const k = c + t, has = PIMGS[k] && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(PIMGS[k]);
-      slots += '<div class="slot"><div class="thumb' + (c === 'b' ? ' dk' : '') + '"' + (has ? ' style="background-image:url(' + PIMGS[k] + ')"' : '') + '>' + (has ? '' : '<span class="pc ' + c + '" style="position:static">' + GLYPH[t] + '\uFE0E</span>') + '</div><span class="sn">' + (c === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[t] + '</span>' +
-        '<div class="gacts"><label class="btn sm">Upload<input type="file" accept="image/*" data-k="' + k + '" hidden></label>' + (has ? '<button class="btn sm ghost" data-act="pclear" data-k="' + k + '" aria-label="Remove image">\u2715</button>' : '') + '</div></div>';
+  tab: 'presets',
+  colorRow(k, label, val, ph) {
+    return '<div class="hexrow"><label for="hx_' + k + '">' + label + '</label><input type="color" class="colin" data-k="' + k + '" value="' + esc(val || '#9b4fc8') + '" aria-label="' + label + ' colour"><input id="hx_' + k + '" class="inp hexin" data-k="' + k + '" value="' + esc(val || '') + '" placeholder="' + (ph || '') + '" maxlength="7" autocomplete="off" spellcheck="false"></div>';
+  },
+  chips(key, list, cur) { return '<div class="chips">' + list.map(c => '<button class="cchip' + (cur && c.toLowerCase() === cur.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" data-act="setcol" data-k="' + key + '" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>'; },
+  body() {
+    const T = S.colors, tab = this.tab, ap = activePreset();
+    if (tab === 'presets') return '<div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k], bd = BOARDS.find(x => x[0] === p.board) || BOARDS[0]; return '<button class="sw' + (ap === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div><p class="note">A preset sets the app colours, the board and the logo colour together. Change any of them afterwards in the other tabs.</p>';
+    if (tab === 'board') return '<div class="bsw">' + BOARDS.map(b => '<button class="bs' + (S.board === b[0] ? ' on' : '') + '" data-act="board" data-v="' + b[0] + '" aria-label="' + b[1] + ' board"><span class="mini"><i style="background:' + b[2] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[2] + '"></i></span>' + b[1] + '</button>').join('') + '</div>';
+    if (tab === 'pieces') {
+      let slots = '';
+      if (S.pieces === 'custom') for (const c of ['w', 'b']) for (const t of ['K', 'Q', 'R', 'B', 'N', 'P']) {
+        const k = c + t, has = PIMGS[k] && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(PIMGS[k]);
+        slots += '<div class="slot"><div class="thumb' + (c === 'b' ? ' dk' : '') + '"' + (has ? ' style="background-image:url(' + PIMGS[k] + ')"' : '') + '>' + (has ? '' : '<span class="pc ' + c + '" style="position:static">' + GLYPH[t] + '\uFE0E</span>') + '</div><span class="sn">' + (c === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[t] + '</span>' +
+          '<div class="gacts"><label class="btn sm">Upload<input type="file" accept="image/*" data-k="' + k + '" hidden></label>' + (has ? '<button class="btn sm ghost" data-act="pclear" data-k="' + k + '" aria-label="Remove image">\u2715</button>' : '') + '</div></div>';
+      }
+      return '<div class="seg">' + [['flat', 'Default'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
+        (S.pieces === 'custom' ? '<p class="mut">Upload a different image for each piece. A piece without an image shows a simple placeholder. Images stay on this device.</p><div class="slots">' + slots + '</div><button class="btn" data-act="pclearall">Remove all images</button>' : '');
     }
-    $('#main').innerHTML = '<div class="page">' + subHead('Theme', 'more') + '<div class="themegrid"><div class="themecol">' +
-      '<div class="card"><h3>Colour presets</h3><div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k]; return '<button class="sw' + (S.preset === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c1 + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div></div>' +
-      '<div class="card"><h3>Custom colours</h3><p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + fields.map(f => '<div class="hexrow"><label for="hx_' + f[0] + '">' + f[1] + '</label><input type="color" class="colin" data-k="' + f[0] + '" value="' + esc(T[f[0]] || S.logo || '#9b4fc8') + '" aria-label="' + f[1] + ' colour"><input id="hx_' + f[0] + '" class="inp hexin" data-k="' + f[0] + '" value="' + esc(T[f[0]] || S.logo || '') + '" placeholder="original" maxlength="7" autocomplete="off" spellcheck="false"></div>').join('') + '<div class="gacts"><button class="btn sm" data-act="logomatch">Logo matches buttons</button><button class="btn sm" data-act="logoreset">Original logo</button></div><button class="btn" data-act="preset" data-k="violet">Reset to default</button></div>' +
-      '<div class="card"><h3>Board</h3><div class="bsw">' + boards.map(b => '<button class="bs' + (S.board === b[0] ? ' on' : '') + '" data-act="board" data-v="' + b[0] + '" aria-label="' + b[1] + ' board"><span class="mini"><i style="background:' + b[2] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[2] + '"></i></span>' + b[1] + '</button>').join('') + '</div><div id="tprev" class="oprev"></div></div></div>' +
-      '<div class="themecol"><div class="card"><h3>Pieces</h3><div class="seg">' + [['flat', 'Flat'], ['classic', 'Text'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
-      '<p class="mut">Upload a different image for each piece. Any piece without an image keeps the classic look. Images stay on this device.</p><div class="slots">' + slots + '</div><button class="btn" data-act="pclearall">Remove all images</button></div></div></div></div>';
+    if (tab === 'background') return '<p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + this.colorRow('bg', 'Background', T.bg) + this.colorRow('c2', 'Panels', T.c2) + this.colorRow('c1', 'Tab bar and inputs', T.c1);
+    if (tab === 'logo') return '<div class="logoprev"><img data-logo src="' + esc(ASSET.logoLong) + '" alt="playchess logo"></div><p class="mut">Only the purple parts of the logo change colour.</p>' + this.colorRow('logo', 'Logo colour', S.logo, 'original') +
+      this.chips('logo', ['#8149af', '#81b64c', '#4f8cff', '#c2587a', '#c28a4f', '#e8a33d', '#d9534f', '#111111', '#f2f2f2'], S.logo) +
+      '<div class="gacts"><button class="btn sm" data-act="logomatch">Same as buttons</button><button class="btn sm" data-act="logoreset">Original colour</button></div>';
+    if (tab === 'buttons') return '<div class="btnprev"><button class="btn primary">Play</button><button class="btn">Cancel</button></div>' + this.colorRow('c3', 'Button colour', T.c3) +
+      this.chips('c3', ['#8149af', '#81b64c', '#4f8cff', '#c2587a', '#b9854f', '#e8a33d', '#d9534f', '#2fb5a6', '#b8b8b8'], T.c3);
+    return '';
+  },
+  render() {
+    $('#main').innerHTML = '<div class="page theme">' + subHead('Theme', 'more') + '<div class="card tpv"><div id="tprev" class="oprev"></div></div>' +
+      '<div class="thtabs" role="tablist">' + TTABS.map(t => '<button role="tab" class="' + (this.tab === t[0] ? 'on' : '') + '" data-act="ttab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+      '<div class="card thbody" id="thbody">' + this.body() + '</div></div>';
     this.preview();
   },
-  preview() { const h = $('#tprev'); if (!h) return; h.innerHTML = '<div id="pvb"></div>'; const b = new Board($('#pvb')); b.set({ pos: fromFEN('r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4'), last: { f: nameSq('g1'), t: nameSq('f3') } }); }
+  refreshBody() { const h = $('#thbody'); if (h) h.innerHTML = this.body(); const t = $('.thtabs'); if (t) $$('button', t).forEach(b => b.classList.toggle('on', b.dataset.v === this.tab)); },
+  preview() { const h = $('#tprev'); if (!h) return; h.innerHTML = '<div id="pvb"></div>'; const b = new Board($('#pvb')); b.set({ pos: fromFEN('r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 6'), last: { f: nameSq('d2'), t: nameSq('d3') } }); }
 };
-Acts.preset = el => { const p = PRESETS[el.dataset.k]; S.preset = el.dataset.k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; saveS(); Theme.render(); };
-Acts.logomatch = () => { S.logo = S.colors.c3; saveS(); Theme.render(); };
-Acts.logoreset = () => { S.logo = ''; saveS(); Theme.render(); };
-Acts.board = el => { S.board = el.dataset.v; saveS(); Theme.render(); };
-Acts.pieces = el => { S.pieces = el.dataset.v; saveS(); Theme.render(); };
+Acts.ttab = el => { Theme.tab = el.dataset.v; Theme.refreshBody(); };
+Acts.setcol = el => { const k = el.dataset.k, v = el.dataset.v; if (k === 'logo') S.logo = v; else { S.colors[k] = v; } saveS(); Theme.refreshBody(); };
+Acts.preset = el => { const p = PRESETS[el.dataset.k]; S.preset = el.dataset.k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); Theme.render(); };
+Acts.logomatch = () => { S.logo = S.colors.c3; saveS(); Theme.refreshBody(); };
+Acts.logoreset = () => { S.logo = ''; saveS(); Theme.refreshBody(); };
+Acts.board = el => { S.board = el.dataset.v; saveS(); Theme.refreshBody(); };
+Acts.pieces = el => { S.pieces = el.dataset.v; saveS(); Theme.refreshBody(); Theme.preview(); };
 Acts.pclear = el => { delete PIMGS[el.dataset.k]; savePimgs(); Theme.render(); };
 Acts.pclearall = () => { PIMGS = {}; savePimgs(); if (S.pieces === 'custom') { S.pieces = 'flat'; saveS(); } Theme.render(); };
 document.addEventListener('input', e => {
   const t = e.target; if (!t.classList || !t.dataset || !t.dataset.k) return;
   if (t.classList.contains('hexin') || t.classList.contains('colin')) {
     const rgb = parseHex(t.value); if (!rgb) { t.classList.toggle('bad', t.classList.contains('hexin')); return; }
-    t.classList.remove('bad'); const hex = toHex(rgb); if (t.dataset.k === 'logo') S.logo = hex; else { S.colors[t.dataset.k] = hex; S.preset = 'custom'; } saveS();
+    t.classList.remove('bad'); const hex = toHex(rgb); if (t.dataset.k === 'logo') S.logo = hex; else { S.colors[t.dataset.k] = hex; S.preset = 'custom'; } saveS(); if (Theme.tab === 'presets') {}
     const other = t.classList.contains('hexin') ? $('.colin[data-k="' + t.dataset.k + '"]') : $('.hexin[data-k="' + t.dataset.k + '"]'); if (other) other.value = hex;
-    if (t.dataset.k !== 'logo') $$('.sw.on').forEach(b => b.classList.remove('on'));
+    $$('.cchip.on').forEach(b => b.classList.remove('on'));
   }
 });
 document.addEventListener('change', async e => {

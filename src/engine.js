@@ -337,7 +337,12 @@ function bestMove(p0, o) {
       if (Math.abs(bestScore) > MATE - 100) break;
     } catch (e) { if (e !== ABORT) throw e; break; }
   }
-  return { move: best, score: bestScore, depth: reached };
+  let all = null;
+  if (o.all && reached) {
+    deadline = Date.now() + (o.ms || 1500) * 1.6;
+    try { all = ms.map(m => { const u = make(p, m); const sc = -search(p, Math.max(0, reached - 1), -INF, INF, 1); unmake(p, m, u); return { u: uci(m), sc }; }); } catch (e) { if (e !== ABORT) throw e; all = null; }
+  }
+  return { move: best, score: bestScore, depth: reached, all };
 }
 
 /* ---------- mate solver for puzzles ---------- */

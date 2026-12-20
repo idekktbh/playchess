@@ -17,7 +17,7 @@ const Social = {
       this.ready = true; this.busy = false; this.offline = false;
       this.subscribe(); this.refreshUI();
       if (!this.hb) {
-        this.hb = setInterval(() => { if (this.id) db.doc('users/' + this.id).update({ name: P.name }).catch(() => { }); }, 90000);
+        this.hb = setInterval(() => { if (this.id) db.doc('users/' + this.id).set({ uid: net.uid, name: P.name, seen: Date.now(), playing: this.playingCode || null }).catch(() => { }); }, net.remote ? 20000 : 90000);
         setInterval(() => this.renderIncoming(), 10000);
       }
     } catch (e) { this.busy = false; this.offline = true; this.refreshUI(); }
@@ -60,7 +60,7 @@ const Social = {
       return { id: u.id, name: u.name, list };
     } catch (e) { toast('Could not load that player\u2019s games.'); return null; }
   },
-  setPlaying(code) { if (this.ready) this.net.db.doc('users/' + this.id).update({ playing: code || null }).catch(() => { }); },
+  setPlaying(code) { this.playingCode = code || null; if (this.ready) this.net.db.doc('users/' + this.id).set({ uid: this.net.uid, name: P.name, seen: Date.now(), playing: code || null }).catch(() => { }); },
   subscribe() {
     const db = this.net.db, id = this.id, live = d => Date.now() - (d.at || 0) < 120000;
     this.subs.push(db.collection('challenges').where('to', '==', id).onSnapshot(s => {
@@ -147,7 +147,7 @@ const Social = {
   panelHTML() {
     if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server. Check your connection and reload.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
     if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
-    let h = (this.net && this.net.store === 'memory' ? '<div class="card"><p class="note">Game server storage is not set up yet, so games can reset after a few idle minutes. Add Upstash Redis in the Vercel project (Storage tab) and redeploy.</p></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
+    let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
     if (this.outgoing) {
       h += '<div class="card center"><div class="spin"></div><h3>Waiting for ID ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {

@@ -15,7 +15,7 @@ const Analysis = {
   setGame(fen, moves, title, res, my) {
     const p = fromFEN(fen), list = [];
     for (const m of moves) { const lm = legal(p); const mm = lm.find(x => x.f === m.f && x.t === m.t && x.pr === m.pr); if (!mm) break; const san = sanOf(p, mm, lm); make(p, mm); list.push({ san, m: { f: mm.f, t: mm.t, p: mm.p, c: mm.c, pr: mm.pr, fl: mm.fl }, fen: toFEN(p), by: mm.p === mm.p.toUpperCase() ? 'w' : 'b' }); }
-    this.data = { start: fen, moves: list, res, my: my || 'w' }; this.ply = 0; this.evals = null; this.acc = null; this.title = title || 'Analysis board'; this.token++; this.running = false; this.pv = null;
+    this.reviewMode = false; this.cls = null; this.cnt = null; this.adv = null; this.data = { start: fen, moves: list, res, my: my || 'w' }; this.ply = 0; this.evals = null; this.acc = null; this.title = title || 'Analysis board'; this.token++; this.running = false; this.pv = null;
     this.lastAcc = null;
   },
   posAt(n) { return n === 0 ? fromFEN(this.data.start) : fromFEN(this.data.moves[n - 1].fen); },
@@ -124,7 +124,7 @@ const Analysis = {
   }
 };
 Acts.aplay = () => Analysis.togglePlay();
-Acts.aply = el => { Analysis.stopPlay(); Analysis.ply = +el.dataset.p; Analysis.show(); Analysis.panel(); };
+Acts.aply_old = el => { Analysis.stopPlay(); Analysis.ply = +el.dataset.p; Analysis.show(); Analysis.panel(); };
 Acts.anav = el => { Analysis.stopPlay(); const n = Analysis.data.moves.length, v = el.dataset.v; Analysis.ply = v === 'first' ? 0 : v === 'prev' ? Math.max(0, Analysis.ply - 1) : v === 'next' ? Math.min(n, Analysis.ply + 1) : n; Snd.low(); Analysis.show(); Analysis.panel(); };
 Acts.aflip = () => { Analysis.flip = !Analysis.flip; Analysis.show(); };
 Acts.runReview = () => Analysis.review();

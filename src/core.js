@@ -17,11 +17,12 @@ const store = {
 
 /* ---------- colour helpers & themes ---------- */
 const PRESETS = {
-  violet: { name: 'Violet (default)', bg: '#2a2b25', c1: '#32332d', c2: '#3b3c35', c3: '#8149af' },
-  green: { name: 'Classic green', bg: '#312e2b', c1: '#21201d', c2: '#262522', c3: '#81b64c' },
-  midnight: { name: 'Midnight', bg: '#101a2e', c1: '#17233f', c2: '#1d2c4d', c3: '#4f8cff' },
-  sunset: { name: 'Sunset', bg: '#d9622b', c1: '#8c2f39', c2: '#a23e48', c3: '#f2a541' },
-  mono: { name: 'Graphite', bg: '#2a2a2a', c1: '#1c1c1c', c2: '#333333', c3: '#b8b8b8' }
+  violet: { name: 'Violet', bg: '#2a2b25', c1: '#32332d', c2: '#3b3c35', c3: '#8149af', board: 'violet', logo: '' },
+  green: { name: 'Classic green', bg: '#312e2b', c1: '#21201d', c2: '#262522', c3: '#81b64c', board: 'green', logo: '#81b64c' },
+  midnight: { name: 'Midnight', bg: '#101a2e', c1: '#17233f', c2: '#1d2c4d', c3: '#4f8cff', board: 'slate', logo: '#4f8cff' },
+  rose: { name: 'Rose', bg: '#2b2226', c1: '#231b1f', c2: '#33282d', c3: '#c2587a', board: 'rose', logo: '#c2587a' },
+  walnut: { name: 'Walnut', bg: '#2d2620', c1: '#241e19', c2: '#382f27', c3: '#b9854f', board: 'walnut', logo: '#c28a4f' },
+  mono: { name: 'Graphite', bg: '#2a2a2a', c1: '#1c1c1c', c2: '#333333', c3: '#b8b8b8', board: 'ink', logo: '#b8b8b8' }
 };
 function parseHex(h) {
   h = String(h || '').trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(x => x + x).join('');
@@ -42,8 +43,9 @@ function applyTheme() {
 }
 
 /* ---------- settings ---------- */
-const S = Object.assign({ preset: 'violet', colors: Object.assign({}, PRESETS.violet), board: 'violet', pieces: 'flat', sound: true, legal: true, coords: true, autoQueen: false, anim: true, logo: '', v: 3 }, store.get('opts', {}));
-if (S.v < 3) { S.v = 3; if (S.pieces === 'classic') S.pieces = 'flat'; }
+const S = Object.assign({ preset: 'violet', colors: Object.assign({}, PRESETS.violet), board: 'violet', pieces: 'flat', sound: true, legal: true, coords: true, autoQueen: false, anim: true, logo: '', v: 4 }, store.get('opts', {}));
+if (S.v < 4) { S.v = 4; if (S.pieces === 'classic') S.pieces = 'flat'; if (S.preset === 'sunset') { S.preset = 'violet'; S.colors = Object.assign({}, PRESETS.violet); S.board = 'violet'; S.logo = ''; } }
+if (S.pieces === 'classic') S.pieces = 'flat';
 if (!S.colors || typeof S.colors !== 'object') S.colors = Object.assign({}, PRESETS.violet);
 let PIMGS = store.get('pimgs', {});
 function flatCss() { return Object.keys(FLAT).map(k => ':root[data-pieces="flat"] .pc[data-k="' + k + '"]{font-size:0;background:url("' + FLAT[k] + '") center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n'); }
@@ -60,7 +62,7 @@ function hsl2rgb(h, s, l) { if (!s) return [l * 255, l * 255, l * 255]; const q 
 function applyLogo() {
   const imgs = $$('img[data-logo]'); if (!imgs.length) return;
   if (!LOGO.orig) LOGO.orig = imgs[0].getAttribute('src');
-  const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = (t ? toHex(t) : '') + (light ? 'L' : 'D');
+  const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = 'v2' + (t ? toHex(t) : '') + (light ? 'L' : 'D');
   const put = u => imgs.forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
   if (!t && !light) return put(LOGO.orig);
   if (LOGO.cache[key]) return put(LOGO.cache[key]);
@@ -68,10 +70,16 @@ function applyLogo() {
     try {
       const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, T = t ? rgb2hsl(t[0], t[1], t[2]) : null, R = [.768, .59, .6];
+      const ss = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
       for (let i = 0; i < p.length; i += 4) {
-        if (p[i + 3] < 8) continue; const [h, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]);
-        if (s > .25 && T) { const o = hsl2rgb((T[0] + (h - R[0]) + 1) % 1, Math.max(0, Math.min(1, s * (T[1] / R[1]))), Math.max(.04, Math.min(.96, l + (T[2] - R[2])))); p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; }
-        else if (s <= .25 && l > .8 && light) { p[i] = 28; p[i + 1] = 27; p[i + 2] = 33; }
+        if (p[i + 3] < 8) continue;
+        const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]), chroma = (mx - mn) / 255, w = ss(.1, .3, chroma);
+        if (w > 0 && T) {
+          /* only coloured (purple) pixels move; white pixels are never touched, so no speckle */
+          const [h, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]);
+          const o = hsl2rgb((T[0] + (h - R[0]) + 1) % 1, Math.max(0, Math.min(1, s * (T[1] / R[1]))), Math.max(0, Math.min(1, l + (T[2] - R[2]))));
+          p[i] = p[i] * (1 - w) + o[0] * w; p[i + 1] = p[i + 1] * (1 - w) + o[1] * w; p[i + 2] = p[i + 2] * (1 - w) + o[2] * w;
+        } else if (w === 0 && light && mn > 204) { p[i] = 28; p[i + 1] = 27; p[i + 2] = 33; }
       }
       x.putImageData(d, 0, 0); LOGO.cache[key] = cv.toDataURL('image/png'); put(LOGO.cache[key]);
     } catch (e) { put(LOGO.orig); }
@@ -134,11 +142,31 @@ function tone(f, d, type, vol, delay) {
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
   } catch (e) { }
 }
+const SFXBUF = {};
+function sfx(name, vol) {
+  if (!S.sound) return false;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const play = buf => { const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = vol || 1; s.buffer = buf; s.connect(g); g.connect(AC.destination); s.start(); };
+    if (SFXBUF[name]) { play(SFXBUF[name]); return true; }
+    if (SFXBUF[name] === false || !SFX[name]) return false;
+    const bin = atob(SFX[name].split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const done = b => { SFXBUF[name] = b; play(b); };
+    const p = AC.decodeAudioData(u8.buffer, done, () => { SFXBUF[name] = false; });
+    if (p && p.catch) p.catch(() => { SFXBUF[name] = false; });
+    return true;
+  } catch (e) { return false; }
+}
+function preloadSfx() { if (!S.sound) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); for (const n of Object.keys(SFX)) { if (SFXBUF[n] !== undefined) continue; const bin = atob(SFX[n].split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); SFXBUF[n] = null; const ok = b => { SFXBUF[n] = b; }, no = () => { SFXBUF[n] = false; }; const p = AC.decodeAudioData(u8.buffer, ok, no); if (p && p.catch) p.catch(no); } } catch (e) { } }
+document.addEventListener('pointerdown', function once() { preloadSfx(); document.removeEventListener('pointerdown', once); }, { passive: true });
 const Snd = {
-  move() { tone(380, .06, 'triangle', .18); tone(190, .08, 'sine', .12); },
-  cap() { tone(240, .1, 'square', .1); tone(120, .14, 'triangle', .18); },
-  check() { tone(660, .1, 'triangle', .14); tone(880, .12, 'triangle', .12, .08); },
-  castle() { Snd.move(); setTimeout(Snd.move, 90); },
+  move() { if (!sfx('move')) { tone(380, .06, 'triangle', .18); tone(190, .08, 'sine', .12); } },
+  opp() { if (!sfx('opp')) Snd.move(); },
+  cap() { if (!sfx('capture')) { tone(240, .1, 'square', .1); tone(120, .14, 'triangle', .18); } },
+  check() { if (!sfx('check')) { tone(660, .1, 'triangle', .14); tone(880, .12, 'triangle', .12, .08); } },
+  castle() { if (!sfx('castle')) { Snd.move(); setTimeout(Snd.move, 90); } },
+  promote() { if (!sfx('promote')) Snd.cap(); },
   start() { tone(520, .1, 'sine', .14); tone(780, .14, 'sine', .14, .1); },
   end() { tone(520, .16, 'sine', .15); tone(390, .16, 'sine', .15, .16); tone(260, .3, 'sine', .15, .32); },
   win() { tone(520, .12, 'sine', .15); tone(660, .12, 'sine', .15, .12); tone(880, .24, 'sine', .15, .24); },
@@ -146,19 +174,22 @@ const Snd = {
   ok() { tone(700, .08, 'sine', .12); tone(1000, .1, 'sine', .12, .07); },
   bad() { tone(200, .18, 'sawtooth', .08); }
 };
+/* figurine notation: N -> knight symbol etc. */
+const FIGS = { K: '\u2654', Q: '\u2655', R: '\u2656', B: '\u2657', N: '\u2658' };
+function FIG(san) { const f = FIGS[san[0]]; return f ? '<span class="fg">' + f + '\uFE0E</span>' + esc(san.slice(1)) : esc(san); }
 
 /* ---------- engine bridge (web worker with main-thread fallback) ---------- */
 class EngineBridge {
   constructor() { this.id = 0; this.pending = new Map(); this.w = null; this.init(); }
   init() {
     try {
-      const src = $('#engine-src').textContent + '\nonmessage=function(e){var d=e.data;var p=fromFEN(d.fen);var r=bestMove(p,d.o);postMessage({id:d.id,uci:(r&&r.move)?uci(r.move):null,score:r?r.score:0,depth:r?r.depth:0});};';
+      const src = $('#engine-src').textContent + '\nonmessage=function(e){var d=e.data;var p=fromFEN(d.fen);var r=bestMove(p,d.o);postMessage({id:d.id,uci:(r&&r.move)?uci(r.move):null,score:r?r.score:0,depth:r?r.depth:0,all:r?r.all:null});};';
       this.w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
       this.w.onmessage = e => { const p = this.pending.get(e.data.id); if (p) { this.pending.delete(e.data.id); p.res(e.data); } };
       this.w.onerror = () => { this.w = null; const all = [...this.pending.values()]; this.pending.clear(); for (const p of all) this.local(p); };
     } catch (e) { this.w = null; }
   }
-  local(p) { setTimeout(() => { const r = bestMove(fromFEN(p.fen), p.o); p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0 }); }, 20); }
+  local(p) { setTimeout(() => { const r = bestMove(fromFEN(p.fen), p.o); p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0, all: r ? r.all : null }); }, 20); }
   best(fen, o) {
     return new Promise(res => {
       const id = ++this.id, p = { fen, o: o || {}, res };

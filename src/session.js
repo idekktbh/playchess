@@ -51,7 +51,8 @@ class Session {
     if (this.tc && this.moves.length >= 2) { this.running = true; this.turnStart = now; }
     if (!quiet) {
       const chk = inCheck(this.pos);
-      if (chk) Snd.check(); else if (m.fl === 3 || m.fl === 4) Snd.castle(); else if (m.c) Snd.cap(); else Snd.move();
+      const mine = this.kind === 'local' || this.kind === 'free' || this.kind === 'arena' || this.kind === 'watch' || mover === this.myColor;
+      if (chk) Snd.check(); else if (m.fl === 3 || m.fl === 4) Snd.castle(); else if (m.pr) Snd.promote(); else if (m.c) Snd.cap(); else if (mine) Snd.move(); else Snd.opp();
     }
     const st = gameStatus(this.pos, this.keys);
     this.emit('move', { san, m: plain, mover });
@@ -184,12 +185,25 @@ class FriendSession extends Session {
   }
   close() { if (this.unsub) this.unsub(); if (this.chatUnsub) this.chatUnsub(); this.unsub = this.chatUnsub = null; }
   write(data) {
-    this.q = this.q.then(() => this.ref.update(data)).catch(e => { this.emit('neterr', e); });
+    this.pend = Object.assign(this.pend || {}, data);
+    const go = async () => {
+      const payload = this.pend; this.pend = null; if (!payload) return;
+      for (let i = 0; i < 4; i++) {
+        try {
+          try { await this.ref.update(payload); }
+          catch (e) { /* the game document is gone (e.g. server restarted): every client holds the full game, so write it back */ await this.ref.set(Object.assign({}, this.doc, payload)); }
+          this.doc = Object.assign({}, this.doc, payload); this.netBad = false; return;
+        } catch (e) { await sleep(500 * (i + 1)); }
+      }
+      this.emit('neterr', new Error('write'));
+    };
+    this.q = this.q.then(go);
     return this.q;
   }
   sync(d) {
     this.doc = d; this.opp = d.guest;
     const remote = d.moves || [];
+    if (this.kind === 'friend' && remote.length < this.moves.length && !this.resyncT) { this.resyncT = setTimeout(() => { this.resyncT = null; if ((this.doc.moves || []).length < this.moves.length) this.write({ moves: this.moves.map(x => x.uci), clock: this.clock ? { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } : null }); }, 1200); }
     if (remote.length > this.moves.length) {
       for (let i = this.moves.length; i < remote.length; i++) {
         const m = legal(this.pos).find(x => uci(x) === remote[i]); if (!m) break;

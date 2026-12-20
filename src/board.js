@@ -1,5 +1,6 @@
 'use strict';
 /* ===== Board widget: render, click/drag input, arrows, promotion ===== */
+const QSYM = { brilliant: '!!', great: '!', best: '\u2605', good: '\u2713', inacc: '?!', mistake: '?', miss: '\u2715', blunder: '??' };
 const GLYPH = { K: '\u265A', Q: '\u265B', R: '\u265C', B: '\u265D', N: '\u265E', P: '\u265F' };
 function pieceHTML(pc) {
   const t = pc.toUpperCase(), w = pc === t;
@@ -21,6 +22,7 @@ class Board {
     if ('flip' in o) this.flip = o.flip;
     if ('interactive' in o) { this.interactive = o.interactive; this.lm = this.interactive ? legal(clonePos(this.pos)) : []; }
     if ('hint' in o) this.hint = o.hint;
+    if ('badge' in o) this.badge = o.badge;
     this.sel = -1; this.targets = []; this.promoEl.hidden = true;
     if (o.clearArrows !== false) { this.arrows = []; this.marks.clear(); }
     this.render(o.anim);
@@ -48,6 +50,7 @@ class Board {
       if ((v & 7) === 0) h += '<i class="co r">' + (8 - (s >> 3)) + '</i>';
       if (v >= 56) h += '<i class="co f">' + FILES[s & 7] + '</i>';
       if (p.b[s]) h += pieceHTML(p.b[s]);
+      if (this.badge && this.badge.sq === s) h += '<i class="qb q-' + this.badge.q + '">' + (QSYM[this.badge.q] || '') + '</i>';
       h += '</div>';
     }
     g.innerHTML = h;
