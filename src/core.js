@@ -63,8 +63,10 @@ function applyLogo() {
   const imgs = $$('img[data-logo]'); if (!imgs.length) return;
   if (!LOGO.orig) LOGO.orig = imgs[0].getAttribute('src');
   const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = 'v2' + (t ? toHex(t) : '') + (light ? 'L' : 'D');
-  const put = u => imgs.forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
+  /* look the images up again when applying: the recolour finishes after the page may have drawn new ones (e.g. right after a refresh) */
+  const put = u => $$('img[data-logo]').forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
   if (!t && !light) return put(LOGO.orig);
+  if (!LOGO.cache[key]) { const sv = store.get('logo2', null); if (sv && sv.k === key && sv.u) LOGO.cache[key] = sv.u; } // last recolour is kept, so a refresh shows it straight away
   if (LOGO.cache[key]) return put(LOGO.cache[key]);
   const im = new Image(); im.onload = () => {
     try {
@@ -81,7 +83,7 @@ function applyLogo() {
           p[i] = p[i] * (1 - w) + o[0] * w; p[i + 1] = p[i + 1] * (1 - w) + o[1] * w; p[i + 2] = p[i + 2] * (1 - w) + o[2] * w;
         } else if (w === 0 && light && mn > 204) { p[i] = 28; p[i + 1] = 27; p[i + 2] = 33; }
       }
-      x.putImageData(d, 0, 0); LOGO.cache[key] = cv.toDataURL('image/png'); put(LOGO.cache[key]);
+      x.putImageData(d, 0, 0); LOGO.cache[key] = cv.toDataURL('image/png'); put(LOGO.cache[key]); try { store.set('logo2', { k: key, u: LOGO.cache[key] }); } catch (e) { }
     } catch (e) { put(LOGO.orig); }
   }; im.src = LOGO.orig;
 }

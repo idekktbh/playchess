@@ -8,7 +8,7 @@ function route() {
   curRoute = name; document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
   const tab = /^(home|play|friend|bots|game|local)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
-  ROUTES[name].render(); window.scrollTo(0, 0);
+  ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
 }
 document.addEventListener('click', e => {
