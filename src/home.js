@@ -51,7 +51,7 @@ const PlayMenu = {
     const row = (href, icon, t, act) => '<' + (act ? 'button data-act="' + act + '"' : 'a href="#' + href + '"') + ' class="rowbtn">' + icon + '<b>' + t + '</b></' + (act ? 'button' : 'a') + '>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Play') + '<div class="hero">' + I.piece + '</div>' +
       '<label class="tcsel">' + I.bolt + '<span id="tclab">' + tcLabel(Play.tc) + '</span><select id="tcsel" aria-label="Time control">' + opts + '</select>' + I.chev + '</label>' +
-      '<button class="btn primary huge" data-act="findGame">Start Game</button>' +
+      '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
       '' +
       row('friend', I.friend, 'Play a Friend') + row('bots', I.bot, 'Play Bots') + row('local', I.two, 'Local 1v1') +
       '<button class="morebtn" data-act="moreRows" aria-expanded="false"><b>More</b>' + I.chev + '</button>' +
