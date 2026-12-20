@@ -82,14 +82,15 @@ const Social = {
         try {
           const d = (await this.net.db.doc('games/' + c.code).get()).data();
           this.net.db.doc('challenges/' + c.key).delete().catch(() => { });
-          if (d) Play.startFriend(c.code, d, this.net);
+          if (d) { Play.rematchSent = null; Play.startFriend(c.code, d, this.net); }
         } catch (e) { toast('Could not start the game.'); }
       } else if (c.status === 'declined') {
-        this.consumed.add(c.key + c.at); toast('ID ' + c.to + ' declined your challenge.'); this.net.db.doc('challenges/' + c.key).delete().catch(() => { });
+        this.consumed.add(c.key + c.at); this.rematchDone(); toast('ID ' + c.to + ' declined your ' + (c.rematch ? 'rematch request.' : 'challenge.')); this.net.db.doc('challenges/' + c.key).delete().catch(() => { });
       }
     }
     this.refreshUI();
   },
+  rematchDone() { if (Play.rematchSent) { Play.rematchSent = null; if (Play.sess && Play.sess.status.over && $('#panel')) Play.renderPanel(); } },
   async lookup(idStr, allowSelf) {
     idStr = String(idStr || '').trim();
     if (!/^\d{8}$/.test(idStr)) { toast('Player IDs are 8 digits.'); return null; }
@@ -107,10 +108,22 @@ const Social = {
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
+  /* Rematch with the player you just played: sent as an ordinary request they can accept or decline. */
+  async rematch(s) {
+    if (!this.ready) { toast('Not connected to the game server.'); return false; }
+    const opp = s.players[s.myColor === 'w' ? 'b' : 'w'];
+    try {
+      const q = await this.net.db.doc('ids/' + opp.uid).get();
+      if (!q.exists) { toast('Could not find your opponent.'); return false; }
+      const oid = q.data().id, key = oid + '_' + this.id;
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      toast('Rematch request sent'); return true;
+    } catch (e) { toast('Could not send the rematch request.'); return false; }
+  },
   async cancelOutgoing(timeout) {
     const o = this.outgoing; if (!o) return; this.outgoing = null; clearTimeout(this.outTimer);
     try { await this.net.db.doc('challenges/' + o.key).delete(); } catch (e) { }
-    if (timeout) toast('No answer. Challenge cancelled.'); this.refreshUI();
+    if (timeout) toast('No answer. Request cancelled.'); this.rematchDone(); this.refreshUI();
   },
   async acceptChallenge(key) {
     const c = this.chs.find(x => x.key === key); if (!c) return;
@@ -141,7 +154,7 @@ const Social = {
     const h = $('#incoming'); if (!h) return;
     h.innerHTML = this.chs.filter(c => Date.now() - c.at < 120000).map(c => {
       const side = c.color === 'r' ? 'random colours' : (c.color === 'w' ? 'plays White' : 'plays Black');
-      return '<div class="inc"><div><b>ID ' + esc(c.from) + '</b> challenges you</div><span class="mut">' + esc(tcLabel(c.tc)) + ' \u00b7 ' + side + '</span><div class="gacts"><button class="btn primary sm" data-act="accCh" data-k="' + esc(c.key) + '">Accept</button><button class="btn sm" data-act="decCh" data-k="' + esc(c.key) + '">Decline</button></div></div>';
+      return '<div class="inc"><div><b>ID ' + esc(c.from) + '</b> ' + (c.rematch ? 'wants a rematch' : 'challenges you') + '</div><span class="mut">' + esc(tcLabel(c.tc)) + ' \u00b7 ' + side + '</span><div class="gacts"><button class="btn primary sm" data-act="accCh" data-k="' + esc(c.key) + '">Accept</button><button class="btn sm" data-act="decCh" data-k="' + esc(c.key) + '">Decline</button></div></div>';
     }).join('');
   },
   panelHTML() {

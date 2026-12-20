@@ -188,12 +188,9 @@ class FriendSession extends Session {
   get oppColor() { return this.myColor === 'w' ? 'b' : 'w'; }
   open() {
     this.unsub = this.ref.onSnapshot(s => { if (s.exists) this.sync(s.data()); }, e => this.emit('neterr', e));
-    this.chatUnsub = this.net.db.collection('games/' + this.code + '/chat').orderBy('at', 'asc').limit(60).onSnapshot(s => {
-      this.chat = s.docs.map(x => x.data()); this.emit('chat');
-    }, () => { });
     this.sync(this.doc);
   }
-  close() { if (this.unsub) this.unsub(); if (this.chatUnsub) this.chatUnsub(); this.unsub = this.chatUnsub = null; }
+  close() { if (this.unsub) this.unsub(); this.unsub = null; }
   write(data) {
     this.pend = Object.assign(this.pend || {}, data);
     const go = async () => {
@@ -263,10 +260,6 @@ class FriendSession extends Session {
   offerDraw() { this.drawOffer = this.myColor; this.write({ drawOffer: this.myColor }); this.emit('draw'); }
   acceptDraw() { this.endRemote('1/2-1/2', 'agreement'); }
   declineDraw() { this.drawOffer = null; this.write({ drawOffer: null }); this.emit('draw'); }
-  say(text) {
-    text = String(text).slice(0, 200); if (!text.trim()) return;
-    this.net.db.collection('games/' + this.code + '/chat').add({ u: this.net.uid, c: CID, n: P.name, t: text, at: Date.now() }).catch(e => this.emit('neterr', e));
-  }
   async rematch() {
     const code = newCode(), d = this.doc;
     const nd = {
