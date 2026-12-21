@@ -68,8 +68,10 @@ module.exports = async (req, res) => {
       if (!NAME.test(u)) return err(res, 'Enter your chess.com username.');
       const code = await get('pa:code:' + purpose + ':' + u); if (!code) return err(res, 'That code has expired. Start again to get a new one.');
       const slow = (await run([['SET', 'pa:rl:' + u, '1', 'NX', 'PX', 2500]]))[0] !== 'OK'; if (slow) return err(res, 'One moment, then try again.', 429);
-      const r = await lookup(u, code); if (!r.body.ok) return out(res, r.status, r.body);
-      if (!r.body.verified) return out(res, 200, { ok: false, notFound: true, location: r.body.location, error: r.body.location ? 'chess.com shows your Location as \u201c' + r.body.location + '\u201d. It needs to contain ' + code + '. Save your profile and try again; chess.com can take a few minutes to update.' : 'chess.com shows an empty Location. Paste ' + code + ' into it, save, and try again. chess.com can take a few minutes to update.' });
+      const other = await get('pa:code:' + (purpose === 'reset' ? 'signup' : 'reset') + ':' + u);
+      let r = await lookup(u, code); if (!r.body.ok) return out(res, r.status, r.body);
+      if (!r.body.verified && other) { const r2 = await lookup(u, other); if (r2.body.ok && r2.body.verified) r = r2; }
+      if (!r.body.verified) return out(res, 200, { ok: false, notFound: true, location: r.body.location, error: r.body.location ? 'chess.com still shows your Location as \u201c' + r.body.location + '\u201d, not ' + code + '. If you already saved the new code, chess.com may be serving an old copy of your profile. It can take a while to refresh (chess.com says up to 12 hours). Your code stays the same, so you can come back and press Verify later.' : 'chess.com shows an empty Location. Paste ' + code + ' into it and save. If you already did, chess.com may be serving an old copy of your profile for a while (up to 12 hours). Your code stays the same, so you can press Verify again later.' });
       const ticket = rand(24); await put('pa:t:' + ticket, { u, p: purpose, d: r.body.display, cc: { avatar: r.body.avatar, ratings: r.body.ratings } }, 20 * 60000);
       return out(res, 200, { ok: true, ticket, username: r.body.username });
     }

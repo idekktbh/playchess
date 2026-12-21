@@ -64,12 +64,14 @@ Acc.init();
 
 /* ===== Log in / Create account / Forgot password ===== */
 const Auth = {
-  st: { mode: 'login', step: 1, user: '', code: '', ticket: '', err: '', busy: false },
+  st: (() => { try { const j = JSON.parse(localStorage.getItem('pc.auth') || 'null'); if (j && j.step === 2 && j.user && j.code && Date.now() - j.at < 20 * 3600000) return { mode: j.mode, step: 2, user: j.user, code: j.code, ticket: '', err: '', busy: false }; } catch (e) { } return { mode: 'login', step: 1, user: '', code: '', ticket: '', err: '', busy: false }; })(),
+  keep() { try { const s = this.st; s.step === 2 ? localStorage.setItem('pc.auth', JSON.stringify({ mode: s.mode, step: 2, user: s.user, code: s.code, at: Date.now() })) : localStorage.removeItem('pc.auth'); } catch (e) { } },
   go(mode) { this.st = { mode, step: 1, user: this.st.user || '', code: '', ticket: '', err: '', busy: false }; this.render(); },
   render() {
     const s = this.st, m = s.mode, h = t => '<div class="page narrow auth">' + subHead(m === 'login' ? 'Log in' : m === 'signup' ? 'Create account' : 'Forgot password', 'home') + t + '</div>';
     if (!Acc.site) { $('#main').innerHTML = h('<div class="card"><p class="mut">Accounts work on the playchess website. They are not available in the Claude preview.</p></div>'); return; }
     if (Acc.me) { $('#main').innerHTML = h('<div class="card"><p>You are logged in as <b>' + esc(Acc.me.u) + '</b>.</p><a class="btn primary" href="#me">Go to your profile</a></div>'); return; }
+    this.keep();
     const err = s.err ? '<p class="aerr" role="alert">' + esc(s.err) + '</p>' : '', busy = s.busy ? ' disabled' : '';
     const fld = (id, lbl, type, ac, val, extra) => '<label class="lbl" for="' + id + '">' + lbl + '</label><input id="' + id + '" class="inp" type="' + type + '" autocomplete="' + ac + '" ' + (extra || '') + ' value="' + esc(val || '') + '">';
     let body;
@@ -85,7 +87,7 @@ const Auth = {
         '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="login">' + (m === 'signup' ? 'I already have an account' : 'Back to log in') + '</button></div></form>';
     } else if (s.step === 2) {
       body = '<form id="auform" class="card" novalidate><p>Add this code to your chess.com profile to prove <b>' + esc(s.user) + '</b> is yours:</p><div class="myid cccode" id="cccode">' + esc(s.code) + '</div><button type="button" class="btn" data-act="aucopy">Copy code</button>' +
-        '<ol class="steps"><li>On chess.com open <b>Settings</b>, then <b>Profile</b>.</li><li>Paste the code into the <b>Location</b> box and save.</li><li>Come back here and press Verify. You can remove the code afterwards.</li></ol>' + err +
+        '<ol class="steps"><li>On chess.com open <b>Settings</b>, then <b>Profile</b>.</li><li>Paste the code into the <b>Location</b> box and save.</li><li>Come back here and press Verify. You can remove the code afterwards.</li></ol><p class="note">chess.com sometimes shows changes late (it can take hours). If Verify cannot see the code yet, close this page and come back later. Your code stays the same.</p>' + err +
         '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Checking\u2026' : 'Verify') + '</button><div class="alinks"><button type="button" class="lnk" data-act="auback">Use another username</button></div></form>';
     } else {
       body = '<form id="auform" class="card" novalidate><p class="okp">' + CC_BADGE + ' <span><b>' + esc(s.user) + '</b> is verified.</span></p><p class="mut">' + (m === 'signup' ? 'Choose a password for your account.' : 'Choose a new password. You will be logged out everywhere else.') + '</p>' +
