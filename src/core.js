@@ -102,7 +102,7 @@ if (!P.nameSet) P.name = P.id;
 function saveP() { store.set('profile', P); }
 /* verified chess.com connection: shown next to the name in games. Playing here never changes the chess.com rating. */
 function ccCat(tc) { return !tc ? 'rapid' : tc.base < 180 ? 'bullet' : tc.base < 600 ? 'blitz' : 'rapid'; }
-function ccInfo(tc) { return P.cc && P.cc.verified ? { r: (P.cc.ratings || {})[ccCat(tc)] || null, v: 1 } : null; }
+function ccInfo(tc) { return P.cc && P.cc.verified ? { r: (P.cc.ratings || {})[ccCat(tc)] || null, v: 1, img: P.cc.img || null } : null; }
 const CC_BADGE = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.4l6.6 2.4v5.1c0 4.1-2.6 7.3-6.6 8.7-4-1.4-6.6-4.6-6.6-8.7V3.8z" fill="#5fae3a"/><path d="M6.7 10.1l2.2 2.2 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function ccTag(cc) { return cc && cc.v ? '<span class="ccv" title="Verified chess.com account">' + CC_BADGE + '</span>' + (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') : ''; }
 saveP();
@@ -230,3 +230,16 @@ const COMPUTER_LEVELS = [
   { n: 1, rating: 400, name: 'Beginner' }, { n: 2, rating: 700, name: 'Casual' }, { n: 3, rating: 1000, name: 'Club' }, { n: 4, rating: 1300, name: 'Regular' },
   { n: 5, rating: 1600, name: 'Strong' }, { n: 6, rating: 1900, name: 'Expert' }
 ];
+
+
+/* ---------- away detection: no touch, key or scroll anywhere on the page for AWAY_MS ---------- */
+const AWAY_MS = 120000;
+const Away = {
+  last: Date.now(),
+  touch() { this.last = Date.now(); },
+  is() { return Date.now() - this.last >= AWAY_MS; },
+  since() { return this.last + AWAY_MS; }
+};
+['pointerdown', 'pointermove', 'mousedown', 'touchstart', 'touchmove', 'keydown', 'wheel', 'scroll', 'click'].forEach(ev => window.addEventListener(ev, () => Away.touch(), { passive: true, capture: true }));
+window.addEventListener('focus', () => Away.touch());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Away.touch(); });

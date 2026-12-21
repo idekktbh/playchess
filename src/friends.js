@@ -9,9 +9,10 @@ const Social = {
     if (!net) { this.busy = false; this.offline = true; this.refreshUI(); return; }
     try {
       this.net = net; const db = net.db;
-      const mine = await db.doc('ids/' + net.uid).get();
       let id;
-      if (mine.exists) id = mine.data().id; else id = await this.claimId(P.id);
+      if (Acc.tok) await Acc.ready;
+      if (Acc.me) id = Acc.me.u; // an account's username replaces the numeric ID
+      else { const mine = await db.doc('ids/' + net.uid).get(); if (mine.exists) id = mine.data().id; else id = await this.claimId(P.id); }
       this.useId(id);
       await db.doc('users/' + id).set({ uid: net.uid, name: P.name, seen: Date.now(), playing: null });
       this.ready = true; this.busy = false; this.offline = false;
@@ -93,9 +94,10 @@ const Social = {
   rematchDone() { if (Play.rematchSent) { Play.rematchSent = null; if (Play.sess && Play.sess.status.over && $('#panel')) Play.renderPanel(); if (Play.ovRender) Play.ovRender(); } },
   async lookup(idStr, allowSelf) {
     idStr = String(idStr || '').trim();
-    if (!/^\d{8}$/.test(idStr)) { toast('Player IDs are 8 digits.'); return null; }
-    if (idStr === this.id && !allowSelf) { toast('That is your own ID.'); return null; }
-    try { const s = await this.net.db.doc('users/' + idStr).get(); if (!s.exists) { toast('No player found with ID ' + idStr + '.'); return null; } return Object.assign({ id: idStr }, s.data()); }
+    idStr = idStr.replace(/^@/, '').toLowerCase();
+    if (!/^\d{8}$/.test(idStr) && !/^[a-z0-9_-]{3,25}$/.test(idStr)) { toast('Enter a username or an 8-digit ID.'); return null; }
+    if (idStr === this.id && !allowSelf) { toast('That is your own username.'); return null; }
+    try { const s = await this.net.db.doc('users/' + idStr).get(); if (!s.exists) { toast('No player found called ' + idStr + '.'); return null; } return Object.assign({ id: idStr }, s.data()); }
     catch (e) { toast('Could not look that ID up.'); return null; }
   },
   async challenge(idStr) {
@@ -160,79 +162,21 @@ const Social = {
   panelHTML() {
     if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server' + (RemoteDB.err ? ' (' + esc(RemoteDB.err) + ')' : '') + '. If you just deployed, open /api/db on this site to check the setup.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
     if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
-    let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
+    let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>' + (Acc.me ? 'Your username' : 'Your player ID') + '</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid' + (Acc.me ? ' un' : '') + '" id="myid">' + esc(this.id) + '</div><p class="note">' + (Acc.me ? 'Friends can search, watch or challenge you with this username.' : 'Give this number to a friend, or <a class="lnk" href="#login">log in</a> to get a username. Change your ID any time from Profile.') + '</p></div>';
     if (this.outgoing) {
-      h += '<div class="card center"><div class="spin"></div><h3>Waiting for ID ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
+      h += '<div class="card center"><div class="spin"></div><h3>Waiting for ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
       h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
-        '</div><label class="lbl" for="chid">Their player ID</label><div class="cform"><input id="chid" class="inp code" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '</div><label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value=""' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
         '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>';
     }
     return h;
   }
 };
 Acts.retryNet = () => { Social.busy = false; Social.offline = false; Social.ready = false; Social.refreshUI(); Social.init(); };
-Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast('ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
+Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast(Acc.me ? 'Username copied' : 'ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
 Acts.sendCh = () => { const v = $('#chid').value; Play.chidDraft = v; Social.challenge(v); };
 Acts.cancelCh = () => Social.cancelOutgoing();
 Acts.accCh = el => Social.acceptChallenge(el.dataset.k);
 Acts.decCh = el => Social.declineChallenge(el.dataset.k);
-document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('idin')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); if (e.target.id === 'chid') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); Play.chidDraft = e.target.value; } });
-
-/* ===== chess.com connection: prove you own the account, then your username and rating show in your games ===== */
-const CC = {
-  site: !window.claude, // the lookup runs on the website's /api; the Claude artifact has no such route
-  async call(u, code) {
-    let j = null; try { const r = await fetch('/api/chesscom?u=' + encodeURIComponent(u) + (code ? '&code=' + encodeURIComponent(code) : ''), { cache: 'no-store' }); j = await r.json(); } catch (e) { }
-    return j || { ok: false, error: 'Could not reach the lookup service. Try again in a minute.' };
-  },
-  redraw() { if (curRoute === 'me') Profile.render(); },
-  start(raw) {
-    const user = String(raw || '').trim().toLowerCase().replace(/^.*chess\.com\/member\//, '').replace(/[\/?#].*$/, '');
-    if (!/^[a-z0-9_-]{3,25}$/.test(user)) { toast('Enter your chess.com username.'); return; }
-    const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 8; i++) c += a[Math.floor(Math.random() * a.length)];
-    P.ccPending = { user, code: 'playchess-' + c }; saveP(); this.redraw();
-  },
-  async verify() {
-    const p = P.ccPending; if (!p || this.busy) return; this.busy = true; toast('Checking your chess.com profile\u2026'); this.redraw();
-    const j = await this.call(p.user, p.code); this.busy = false;
-    if (!j.ok) { toast(j.error); this.redraw(); return; }
-    if (!j.verified) { toast('The code is not in your chess.com Location yet. Save your profile, wait a minute and try again.'); this.redraw(); return; }
-    P.cc = { user: j.username, avatar: j.avatar, ratings: j.ratings, verified: true, at: Date.now() }; P.ccPending = null; P.name = j.username; P.nameSet = true; saveP();
-    if (Social.ready) Social.net.db.doc('users/' + Social.id).update({ name: P.name }).catch(() => { });
-    toast('Verified. You are connected as ' + j.username + '.'); this.redraw();
-  },
-  async refresh(quiet) {
-    if (!P.cc || !P.cc.verified) return; const j = await this.call(P.cc.user);
-    if (j.ok) { P.cc.ratings = j.ratings; P.cc.at = Date.now(); saveP(); if (!quiet) toast('Ratings updated.'); } else if (!quiet) toast(j.error);
-    this.redraw();
-  },
-  cancel() { P.ccPending = null; saveP(); this.redraw(); },
-  disconnect() {
-    P.cc = null; P.ccPending = null; P.nameSet = false; P.name = P.id; saveP();
-    if (Social.ready) Social.net.db.doc('users/' + Social.id).update({ name: P.name }).catch(() => { });
-    toast('Disconnected from chess.com.'); this.redraw();
-  },
-  card() {
-    const h = t => '<div class="card"><div class="rowb"><h3>Chess.com</h3>' + (P.cc ? '<span class="ccv big" title="Verified">' + CC_BADGE + '</span>' : '') + '</div>' + t + '</div>';
-    if (!this.site) return h('<p class="note">Connecting a chess.com account works on the website version of playchess, not inside the Claude preview.</p>');
-    if (P.cc && P.cc.verified) {
-      const r = P.cc.ratings || {}, box = (k, l) => '<div><b>' + (r[k] || '\u2013') + '</b><span>' + l + '</span></div>';
-      return h('<div class="ccme"><b>' + esc(P.cc.user) + '</b><span class="mut">Verified chess.com account</span></div><div class="rec mini">' + box('bullet', 'Bullet') + box('blitz', 'Blitz') + box('rapid', 'Rapid') + '</div>' +
-        '<p class="note">Your username and rating show next to your name in games. Playing here never changes your chess.com rating.</p><div class="gacts"><button class="btn" data-act="ccrefresh">Refresh ratings</button><button class="btn danger" data-act="ccdisc">Disconnect</button></div>');
-    }
-    if (P.ccPending) {
-      const p = P.ccPending;
-      return h('<p>To prove <b>' + esc(p.user) + '</b> is yours, add this code to your chess.com profile:</p><div class="myid cccode" id="cccode">' + esc(p.code) + '</div><button class="btn" data-act="cccopy">Copy code</button>' +
-        '<ol class="steps"><li>On chess.com open <b>Settings</b>, then <b>Profile</b>.</li><li>Paste the code into the <b>Location</b> box and save.</li><li>Come back here and tap Verify. You can remove the code afterwards.</li></ol>' +
-        '<div class="gacts"><button class="btn primary" data-act="ccverify"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'Checking\u2026' : 'Verify') + '</button><button class="btn ghost" data-act="cccancel">Cancel</button></div>');
-    }
-    return h('<p class="note">Link your chess.com account to show your username and rating in games and get a verified badge. You prove it is yours by putting a short code in your chess.com profile. We never ask for your chess.com password.</p><input id="ccuser" class="inp" placeholder="Your chess.com username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" data-act="ccstart">Connect</button>');
-  }
-};
-Acts.ccstart = () => CC.start($('#ccuser') && $('#ccuser').value);
-Acts.ccverify = () => CC.verify();
-Acts.cccancel = () => CC.cancel();
-Acts.ccrefresh = () => CC.refresh();
-Acts.ccdisc = () => CC.disconnect();
-Acts.cccopy = () => { const c = P.ccPending && P.ccPending.code; if (!c) return; (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('Code copied'), () => { const el = $('#cccode'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast('Press and hold the code to copy it'); }); };
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('idin')) e.target.value = e.target.value.replace(/[^A-Za-z0-9_@-]/g, '').slice(0, 26); if (e.target.id === 'chid') { e.target.value = e.target.value.replace(/[^A-Za-z0-9_@-]/g, '').slice(0, 26); Play.chidDraft = e.target.value; } });

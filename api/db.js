@@ -9,6 +9,16 @@ const split = p => { const i = p.lastIndexOf('/'); return { coll: i < 0 ? '' : p
 const ck = c => 'pc:c:' + c;
 function bad(res, code, msg) { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ error: msg })); }
 function ok(res, data) { res.statusCode = 200; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(Object.assign({ ok: true, store: configured ? 'kv' : 'memory' }, data))); }
+/* A name that belongs to a playchess account can only be written by that account's logged-in session. */
+async function guard(path, b) {
+  if (!configured || !['set', 'update', 'delete'].includes(b.op)) return true;
+  const seg = path.split('/'); if (seg[0] !== 'users' || seg.length < 2 || /^\d{8}$/.test(seg[1])) return true;
+  let acc; try { acc = (await run([['GET', 'pa:u:' + seg[1].toLowerCase()]]))[0]; } catch (e) { return true; }
+  if (!acc || acc === 'null') return true;
+  const tok = String(b.tok || ''); if (!/^[a-f0-9]{48}$/.test(tok)) return false;
+  const ss = (await run([['GET', 'pa:s:' + tok]]))[0]; const j = ss ? parse(ss) : null;
+  return !!j && j.u === seg[1].toLowerCase();
+}
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 function matches(d, filters) { return (filters || []).every(f => { const v = d[f[0]]; return f[1] === '==' ? v === f[2] : true; }); }
 
@@ -28,6 +38,7 @@ module.exports = async (req, res) => {
     if (op === 'ping') return ok(res, {});
     if (!PATH.test(path)) return bad(res, 400, 'bad path');
     if (!ROOTS.has(path.split('/')[0])) return bad(res, 403, 'unknown collection');
+    if (!(await guard(path, b))) return bad(res, 403, 'That name belongs to an account. Log in to use it.');
     if (op === 'query') {
       const r = (await run([['HGETALL', ck(path)]]))[0] || [], docs = [];
       for (let i = 0; i < r.length; i += 2) { const d = parse(r[i + 1]); if (d && matches(d, b.filters)) docs.push({ id: r[i], data: d }); }

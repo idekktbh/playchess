@@ -1,7 +1,7 @@
 // Builds the static site into the repo root (index.html, manifest, vercel.json). Run: npm run make
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SRC = f => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
-const files = ['pieces-flat.js', 'sounds.js', 'core.js', 'board.js', 'netdb.js', 'session.js', 'play.js', 'friends.js', 'analysis.js', 'review.js', 'home.js', 'pages.js', 'main.js'];
+const files = ['pieces-flat.js', 'sounds.js', 'core.js', 'board.js', 'netdb.js', 'session.js', 'play.js', 'friends.js', 'account.js', 'analysis.js', 'review.js', 'home.js', 'pages.js', 'main.js'];
 const engine = SRC('engine.js').replace(/\nif \(typeof module[\s\S]*$/, '\n');
 const A = f => '/assets/' + f;
 const app = 'const ASSET = { get logoLong() { return document.querySelector(".rail .logo img").getAttribute("src"); } };\n' + files.map(SRC).join('\n');

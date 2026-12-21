@@ -3,7 +3,7 @@
 const RemoteDB = (() => {
   const POLL = 1400;
   async function call(body) {
-    const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ tok: (() => { try { return localStorage.getItem('pc.tok') || undefined; } catch (e) { return undefined; } })() }, body)) });
     if (!r.ok) { let t = ''; try { t = (await r.json()).error || ''; } catch (x) { } RemoteDB.err = r.status + (t ? ' ' + t : ''); const e = new Error('db ' + r.status + ' ' + t); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
     return r.json();
   }

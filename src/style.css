@@ -437,3 +437,34 @@ body.ingame .idl { font-size: 13px; }
 .cccode { font-size: 24px; letter-spacing: .08em; text-align: center; word-break: break-all; }
 .card .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .nm .ccv, .nm .ccr, .nm .botb, .nm .dots { flex: none; }
+
+/* ---------- v14: tile count follows what was earned; breathing room between stacked blocks ---------- */
+.ovtiles.n0 { padding-top: 0; min-height: 0; }
+.ovtiles.n1 { grid-template-columns: minmax(0, 200px); justify-content: center; }
+.ovtiles.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(.page:not(.home):not(.theme)) > * + * { margin-top: 14px; }
+:where(.page.theme) > * + * { margin-top: 14px; }
+.mlist + .msec, .msec + .msec { margin-top: 18px; }
+
+/* ---------- away / offline avatar: red with a wifi symbol ---------- */
+.av { position: relative; overflow: hidden; }
+.av .ini { pointer-events: none; } .av .avimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.av .wf { display: none; width: 62%; height: 62%; }
+.av.gone { background: #d63a3a !important; color: #fff; }
+.av.gone .wf { display: block; } .av.gone .ini, .av.gone .avimg { display: none; }
+
+/* ---------- accounts ---------- */
+.topbar .tright { display: flex; align-items: center; gap: 8px; } .topbar .avlink { display: flex; text-decoration: none; }
+.loginbtn { padding: 9px 16px; white-space: nowrap; }
+.auth .card { gap: 12px; } .auth .lbl { margin-bottom: -6px; }
+.aerr { color: var(--bad); font-weight: 600; margin: 0; } .alinks { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lnk { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: var(--accent2); cursor: pointer; text-decoration: none; }
+.okp { display: flex; align-items: center; gap: 8px; margin: 0; } .okp svg { flex: none; width: 22px; height: 22px; }
+.acn { text-align: center; margin: 0; }
+.phead .av.xl .ini { font-size: 24px; } .cform .inp { min-width: 0; }
+.avlink .av, .phead .av { overflow: hidden; }
+.myid.un { letter-spacing: 0; font-size: clamp(20px, 6.4vw, 28px); overflow-wrap: anywhere; text-align: center; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.topbar .loginbtn { min-height: 38px; font-size: 14px; border-radius: 8px; }
+.gacts a.btn { flex: 1; }
+.inp.idin, #chid { letter-spacing: 0; text-transform: none; text-align: left; font-family: inherit; font-size: 16px; font-weight: 500; }

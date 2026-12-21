@@ -89,7 +89,12 @@ const Play = {
     return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccInfo(null) } : { name: 'Opponent', hue: 220, empty: true };
   },
   myCol() { return this.sess ? this.sess.myColor : 'w'; },
-  avatar(p) { const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2); return '<span class="av' + (p.empty ? ' empty' : '') + '" style="--h:' + (p.hue || 200) + '">' + esc(ini) + '</span>'; },
+  /* c = the colour this avatar sits on, so tickClocks can turn it red with a wifi symbol while that player is away */
+  avatar(p, c) {
+    const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2);
+    const wf = '<svg class="wf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.9a9.2 9.2 0 0 1 12.4 0"/><path d="M9.1 16.4a4.6 4.6 0 0 1 5.8 0"/><circle cx="12" cy="19.6" r=".6" fill="currentColor"/><path d="M3.5 3.5l17 17"/></svg>';
+    return '<span class="av' + (p.empty ? ' empty' : '') + '"' + (c ? ' data-c="' + c + '"' : '') + ' style="--h:' + (p.hue || 200) + '">' + ((p.img || (p.cc && p.cc.img)) ? '<img class="avimg" src="' + esc(p.img || p.cc.img) + '" alt="">' : '<span class="ini">' + esc(ini) + '</span>') + (c ? wf : '') + '</span>';
+  },
   captured(c, pos) {
     const init = { P: 8, N: 2, B: 2, R: 2, Q: 1 }, have = { w: { P: 0, N: 0, B: 0, R: 0, Q: 0 }, b: { P: 0, N: 0, B: 0, R: 0, Q: 0 } };
     for (const x of pos.b) if (x && x.toUpperCase() !== 'K') have[colorOf(x)][x.toUpperCase()]++;
@@ -109,7 +114,7 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + ccTag(p.cc) + (p.bot ? '' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p, c) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + ccTag(p.cc) + (p.bot ? '' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
         '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
@@ -132,10 +137,11 @@ const Play = {
     const im = s.idleMover ? s.idleMover() : null;
     for (const e of $$('.idl[data-c]')) {
       let t = '', warn = false;
-      if (im && e.dataset.c === im) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
+      if (im && e.dataset.c === im && isFinite(s.idleLeft())) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
       if (e.textContent !== t) e.textContent = t;
       e.classList.toggle('warn', warn);
     }
+    for (const e of $$('.av[data-c]')) { const g = !!(s.isGone && s.isGone(e.dataset.c)); if (e.classList.contains('gone') !== g) { e.classList.toggle('gone', g); e.title = g ? 'Away or offline' : ''; } }
     for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
     this.markTurn();
   },
@@ -274,9 +280,12 @@ const Play = {
   },
   ovTiles() {
     const t = $('#ovtiles'), s = this.sess; if (!t || !s) return;
-    const c = Analysis.srcId === s.id && Analysis.cnt ? Analysis.cnt[s.myColor] : null, busy = Analysis.srcId === s.id && Analysis.running;
-    const val = q => c ? c[q] : (busy || (!s.moves.length ? false : true) ? '\u2026' : 0);
-    t.innerHTML = ['brilliant', 'great', 'best'].map(q => '<div class="ovt q-t-' + q + '"><div class="ovn">' + qIcon(q, 34) + '<b>' + val(q) + '</b></div><span>' + QLAB[q] + '</span></div>').join('') + (!c && busy ? '<div class="ovprog"><i style="width:' + (Analysis.prog || 0) + '%"></i></div>' : '');
+    const mine = Analysis.srcId === s.id, c = mine && Analysis.cnt ? Analysis.cnt[s.myColor] : null, busy = mine && Analysis.running;
+    /* only show what the player actually earned: tiles with a count of 0 are left out */
+    const got = c ? ['brilliant', 'great', 'best'].filter(q => c[q] > 0) : [];
+    t.className = 'ovtiles n' + got.length;
+    t.innerHTML = got.map(q => '<div class="ovt q-t-' + q + '"><div class="ovn">' + qIcon(q, 34) + '<b>' + c[q] + '</b></div><span>' + QLAB[q] + '</span></div>').join('') +
+      (!c && busy ? '<div class="ovprog"><i style="width:' + (Analysis.prog || 0) + '%"></i></div>' : '');
   },
   async tryResume() {
     if (this.sess || this.waiting || this.searching) return;

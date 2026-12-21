@@ -77,14 +77,19 @@ class Session {
     return true;
   }
   resign(color, why) { this.finish(color === 'w' ? '0-1' : '1-0', why || 'resignation'); }
-  /* inactivity: quick-match and friend games only. Whoever is to move has IDLE_MS to move, then they resign. */
+  /* inactivity: quick-match and friend games only. A player who has not touched the page for AWAY_MS is "away"
+     (red avatar with a wifi symbol). If they are the one to move, IDLE_MS later they resign. */
   idleMover() {
     if (this.status.over) return null;
     if (this.kind === 'bot') return this.pos.turn === this.myColor ? this.pos.turn : null;
     if (this.kind === 'friend') return this.doc && this.doc.status === 'playing' && this.doc.guest ? this.pos.turn : null;
     return null;
   }
-  idleLeft() { return Math.max(0, IDLE_MS - (Date.now() - this.idleAt)); }
+  /* when did this player go away? null while they are present */
+  awayStart(c) { return (this.kind === 'bot' || this.kind === 'friend') && c === this.myColor && Away.is() ? Away.since() : null; }
+  isGone(c) { return !this.status.over && this.awayStart(c) != null; }
+  idleStart() { const c = this.idleMover(); if (!c) return null; const a = this.awayStart(c); return a == null ? null : Math.max(a, this.idleAt); }
+  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, IDLE_MS - (Date.now() - st)); }
   idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
@@ -209,7 +214,12 @@ class FriendSession extends Session {
   }
   sync(d) {
     this.doc = d; this.opp = d.guest;
-    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); }
+    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); this.oppBeat = Date.now(); }
+    if (this.kind === 'friend') {
+      const oc = this.myColor === 'w' ? 'b' : 'w', hb = d['hb' + oc] || 0, aw = !!d['away' + oc];
+      if (hb !== this.oppHb) { this.oppHb = hb; this.oppBeat = Date.now(); }
+      if (aw !== this.oppAway) { this.oppAway = aw; this.oppAwaySince = aw ? Date.now() : null; }
+    }
     const remote = d.moves || [];
     if (this.kind === 'friend' && remote.length < this.moves.length && !this.resyncT) { this.resyncT = setTimeout(() => { this.resyncT = null; if ((this.doc.moves || []).length < this.moves.length) this.write({ moves: this.moves.map(x => x.uci), clock: this.clock ? { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } : null }); }, 1200); }
     if (remote.length > this.moves.length) {
@@ -233,12 +243,32 @@ class FriendSession extends Session {
   endRemote(res, why) { this.finish(res, why); this.write({ status: 'over', result: res, why }); }
   resign() { this.endRemote(this.myColor === 'w' ? '0-1' : '1-0', 'resignation'); }
   abort() { this.endRemote('*', 'aborted'); }
+  /* presence: each side writes away/heartbeat fields into the game document; the other side reads them */
+  presTick() {
+    const now = Date.now();
+    if (this.lastTick && now - this.lastTick > 5000) this.oppBeat = now; // this tab was frozen: do not blame the opponent
+    this.lastTick = now;
+    const d = this.doc; if (!d || d.status !== 'playing' || !d.guest || this.status.over || !this.ref) return;
+    const me = this.myColor, away = Away.is();
+    if (away !== this.myAway || now - (this.hbAt || 0) >= 15000) {
+      this.myAway = away; this.hbAt = now; this.hbN = (this.hbN || 0) + 1;
+      const o = {}; o['away' + me] = away; o['hb' + me] = now;
+      try { Promise.resolve(this.ref.update(o)).catch(() => { }); } catch (e) { }
+    }
+  }
+  oppAwayStart() {
+    if (this.oppAway && this.oppAwaySince) return this.oppAwaySince;
+    if (this.oppHb && Date.now() - this.oppBeat > 45000) return this.oppBeat + 45000;
+    return null;
+  }
+  awayStart(c) { return c === this.myColor ? super.awayStart(c) : (this.kind === 'friend' && this.doc && this.doc.status === 'playing' ? this.oppAwayStart() : null); }
   idleCheck() {
+    this.presTick();
     const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false;
     const loser = c === 'w' ? '0-1' : '1-0';
     if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
     // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
-    if (Date.now() - this.idleAt > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    if (Date.now() - this.idleStart() > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
     return false;
   }
   async idleOpp(c, loser) {
@@ -248,6 +278,7 @@ class FriendSession extends Session {
       const d = s.data(), n = (d.moves || []).length;
       if (d.status === 'over' || n > this.moves.length) { this.sync(d); return; }
       if (n < this.moves.length || this.pos.turn !== c || this.status.over) { this.idleRetry = Date.now() + 4000; return; }
+      this.sync(d); if (this.idleLeft() > 0) { this.idleRetry = Date.now() + 4000; return; } // they came back
       this.endRemote(loser, 'inactivity');
     } catch (e) { this.idleRetry = Date.now() + 4000; }
     finally { this.idleBusy = false; }

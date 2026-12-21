@@ -457,6 +457,37 @@ body.ingame .idl { font-size: 13px; }
 .card .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .nm .ccv, .nm .ccr, .nm .botb, .nm .dots { flex: none; }
 
+/* ---------- v14: tile count follows what was earned; breathing room between stacked blocks ---------- */
+.ovtiles.n0 { padding-top: 0; min-height: 0; }
+.ovtiles.n1 { grid-template-columns: minmax(0, 200px); justify-content: center; }
+.ovtiles.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(.page:not(.home):not(.theme)) > * + * { margin-top: 14px; }
+:where(.page.theme) > * + * { margin-top: 14px; }
+.mlist + .msec, .msec + .msec { margin-top: 18px; }
+
+/* ---------- away / offline avatar: red with a wifi symbol ---------- */
+.av { position: relative; overflow: hidden; }
+.av .ini { pointer-events: none; } .av .avimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.av .wf { display: none; width: 62%; height: 62%; }
+.av.gone { background: #d63a3a !important; color: #fff; }
+.av.gone .wf { display: block; } .av.gone .ini, .av.gone .avimg { display: none; }
+
+/* ---------- accounts ---------- */
+.topbar .tright { display: flex; align-items: center; gap: 8px; } .topbar .avlink { display: flex; text-decoration: none; }
+.loginbtn { padding: 9px 16px; white-space: nowrap; }
+.auth .card { gap: 12px; } .auth .lbl { margin-bottom: -6px; }
+.aerr { color: var(--bad); font-weight: 600; margin: 0; } .alinks { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lnk { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 600; color: var(--accent2); cursor: pointer; text-decoration: none; }
+.okp { display: flex; align-items: center; gap: 8px; margin: 0; } .okp svg { flex: none; width: 22px; height: 22px; }
+.acn { text-align: center; margin: 0; }
+.phead .av.xl .ini { font-size: 24px; } .cform .inp { min-width: 0; }
+.avlink .av, .phead .av { overflow: hidden; }
+.myid.un { letter-spacing: 0; font-size: clamp(20px, 6.4vw, 28px); overflow-wrap: anywhere; text-align: center; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.topbar .loginbtn { min-height: 38px; font-size: 14px; border-radius: 8px; }
+.gacts a.btn { flex: 1; }
+.inp.idin, #chid { letter-spacing: 0; text-transform: none; text-align: left; font-family: inherit; font-size: 16px; font-weight: 500; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1358,7 +1389,7 @@ if (!P.nameSet) P.name = P.id;
 function saveP() { store.set('profile', P); }
 /* verified chess.com connection: shown next to the name in games. Playing here never changes the chess.com rating. */
 function ccCat(tc) { return !tc ? 'rapid' : tc.base < 180 ? 'bullet' : tc.base < 600 ? 'blitz' : 'rapid'; }
-function ccInfo(tc) { return P.cc && P.cc.verified ? { r: (P.cc.ratings || {})[ccCat(tc)] || null, v: 1 } : null; }
+function ccInfo(tc) { return P.cc && P.cc.verified ? { r: (P.cc.ratings || {})[ccCat(tc)] || null, v: 1, img: P.cc.img || null } : null; }
 const CC_BADGE = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.4l6.6 2.4v5.1c0 4.1-2.6 7.3-6.6 8.7-4-1.4-6.6-4.6-6.6-8.7V3.8z" fill="#5fae3a"/><path d="M6.7 10.1l2.2 2.2 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function ccTag(cc) { return cc && cc.v ? '<span class="ccv" title="Verified chess.com account">' + CC_BADGE + '</span>' + (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') : ''; }
 saveP();
@@ -1486,6 +1517,19 @@ const COMPUTER_LEVELS = [
   { n: 1, rating: 400, name: 'Beginner' }, { n: 2, rating: 700, name: 'Casual' }, { n: 3, rating: 1000, name: 'Club' }, { n: 4, rating: 1300, name: 'Regular' },
   { n: 5, rating: 1600, name: 'Strong' }, { n: 6, rating: 1900, name: 'Expert' }
 ];
+
+
+/* ---------- away detection: no touch, key or scroll anywhere on the page for AWAY_MS ---------- */
+const AWAY_MS = 120000;
+const Away = {
+  last: Date.now(),
+  touch() { this.last = Date.now(); },
+  is() { return Date.now() - this.last >= AWAY_MS; },
+  since() { return this.last + AWAY_MS; }
+};
+['pointerdown', 'pointermove', 'mousedown', 'touchstart', 'touchmove', 'keydown', 'wheel', 'scroll', 'click'].forEach(ev => window.addEventListener(ev, () => Away.touch(), { passive: true, capture: true }));
+window.addEventListener('focus', () => Away.touch());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) Away.touch(); });
 
 'use strict';
 /* ===== Board widget: render, click/drag input, arrows, promotion ===== */
@@ -1650,7 +1694,7 @@ class Board {
 const RemoteDB = (() => {
   const POLL = 1400;
   async function call(body) {
-    const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await fetch('/api/db', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ tok: (() => { try { return localStorage.getItem('pc.tok') || undefined; } catch (e) { return undefined; } })() }, body)) });
     if (!r.ok) { let t = ''; try { t = (await r.json()).error || ''; } catch (x) { } RemoteDB.err = r.status + (t ? ' ' + t : ''); const e = new Error('db ' + r.status + ' ' + t); e.code = r.status === 404 ? 'not_found' : 'http_' + r.status; throw e; }
     return r.json();
   }
@@ -1789,14 +1833,19 @@ class Session {
     return true;
   }
   resign(color, why) { this.finish(color === 'w' ? '0-1' : '1-0', why || 'resignation'); }
-  /* inactivity: quick-match and friend games only. Whoever is to move has IDLE_MS to move, then they resign. */
+  /* inactivity: quick-match and friend games only. A player who has not touched the page for AWAY_MS is "away"
+     (red avatar with a wifi symbol). If they are the one to move, IDLE_MS later they resign. */
   idleMover() {
     if (this.status.over) return null;
     if (this.kind === 'bot') return this.pos.turn === this.myColor ? this.pos.turn : null;
     if (this.kind === 'friend') return this.doc && this.doc.status === 'playing' && this.doc.guest ? this.pos.turn : null;
     return null;
   }
-  idleLeft() { return Math.max(0, IDLE_MS - (Date.now() - this.idleAt)); }
+  /* when did this player go away? null while they are present */
+  awayStart(c) { return (this.kind === 'bot' || this.kind === 'friend') && c === this.myColor && Away.is() ? Away.since() : null; }
+  isGone(c) { return !this.status.over && this.awayStart(c) != null; }
+  idleStart() { const c = this.idleMover(); if (!c) return null; const a = this.awayStart(c); return a == null ? null : Math.max(a, this.idleAt); }
+  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, IDLE_MS - (Date.now() - st)); }
   idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
@@ -1921,7 +1970,12 @@ class FriendSession extends Session {
   }
   sync(d) {
     this.doc = d; this.opp = d.guest;
-    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); }
+    if (d.status === 'playing' && !this.playFlag) { this.playFlag = true; this.idleAt = Date.now(); this.oppBeat = Date.now(); }
+    if (this.kind === 'friend') {
+      const oc = this.myColor === 'w' ? 'b' : 'w', hb = d['hb' + oc] || 0, aw = !!d['away' + oc];
+      if (hb !== this.oppHb) { this.oppHb = hb; this.oppBeat = Date.now(); }
+      if (aw !== this.oppAway) { this.oppAway = aw; this.oppAwaySince = aw ? Date.now() : null; }
+    }
     const remote = d.moves || [];
     if (this.kind === 'friend' && remote.length < this.moves.length && !this.resyncT) { this.resyncT = setTimeout(() => { this.resyncT = null; if ((this.doc.moves || []).length < this.moves.length) this.write({ moves: this.moves.map(x => x.uci), clock: this.clock ? { w: Math.round(this.clock.w), b: Math.round(this.clock.b) } : null }); }, 1200); }
     if (remote.length > this.moves.length) {
@@ -1945,12 +1999,32 @@ class FriendSession extends Session {
   endRemote(res, why) { this.finish(res, why); this.write({ status: 'over', result: res, why }); }
   resign() { this.endRemote(this.myColor === 'w' ? '0-1' : '1-0', 'resignation'); }
   abort() { this.endRemote('*', 'aborted'); }
+  /* presence: each side writes away/heartbeat fields into the game document; the other side reads them */
+  presTick() {
+    const now = Date.now();
+    if (this.lastTick && now - this.lastTick > 5000) this.oppBeat = now; // this tab was frozen: do not blame the opponent
+    this.lastTick = now;
+    const d = this.doc; if (!d || d.status !== 'playing' || !d.guest || this.status.over || !this.ref) return;
+    const me = this.myColor, away = Away.is();
+    if (away !== this.myAway || now - (this.hbAt || 0) >= 15000) {
+      this.myAway = away; this.hbAt = now; this.hbN = (this.hbN || 0) + 1;
+      const o = {}; o['away' + me] = away; o['hb' + me] = now;
+      try { Promise.resolve(this.ref.update(o)).catch(() => { }); } catch (e) { }
+    }
+  }
+  oppAwayStart() {
+    if (this.oppAway && this.oppAwaySince) return this.oppAwaySince;
+    if (this.oppHb && Date.now() - this.oppBeat > 45000) return this.oppBeat + 45000;
+    return null;
+  }
+  awayStart(c) { return c === this.myColor ? super.awayStart(c) : (this.kind === 'friend' && this.doc && this.doc.status === 'playing' ? this.oppAwayStart() : null); }
   idleCheck() {
+    this.presTick();
     const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false;
     const loser = c === 'w' ? '0-1' : '1-0';
     if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
     // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
-    if (Date.now() - this.idleAt > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    if (Date.now() - this.idleStart() > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
     return false;
   }
   async idleOpp(c, loser) {
@@ -1960,6 +2034,7 @@ class FriendSession extends Session {
       const d = s.data(), n = (d.moves || []).length;
       if (d.status === 'over' || n > this.moves.length) { this.sync(d); return; }
       if (n < this.moves.length || this.pos.turn !== c || this.status.over) { this.idleRetry = Date.now() + 4000; return; }
+      this.sync(d); if (this.idleLeft() > 0) { this.idleRetry = Date.now() + 4000; return; } // they came back
       this.endRemote(loser, 'inactivity');
     } catch (e) { this.idleRetry = Date.now() + 4000; }
     finally { this.idleBusy = false; }
@@ -2127,7 +2202,12 @@ const Play = {
     return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccInfo(null) } : { name: 'Opponent', hue: 220, empty: true };
   },
   myCol() { return this.sess ? this.sess.myColor : 'w'; },
-  avatar(p) { const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2); return '<span class="av' + (p.empty ? ' empty' : '') + '" style="--h:' + (p.hue || 200) + '">' + esc(ini) + '</span>'; },
+  /* c = the colour this avatar sits on, so tickClocks can turn it red with a wifi symbol while that player is away */
+  avatar(p, c) {
+    const ini = (p.name || '?').replace(/_Bot$/, '').slice(0, 2);
+    const wf = '<svg class="wf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.9a9.2 9.2 0 0 1 12.4 0"/><path d="M9.1 16.4a4.6 4.6 0 0 1 5.8 0"/><circle cx="12" cy="19.6" r=".6" fill="currentColor"/><path d="M3.5 3.5l17 17"/></svg>';
+    return '<span class="av' + (p.empty ? ' empty' : '') + '"' + (c ? ' data-c="' + c + '"' : '') + ' style="--h:' + (p.hue || 200) + '">' + ((p.img || (p.cc && p.cc.img)) ? '<img class="avimg" src="' + esc(p.img || p.cc.img) + '" alt="">' : '<span class="ini">' + esc(ini) + '</span>') + (c ? wf : '') + '</span>';
+  },
   captured(c, pos) {
     const init = { P: 8, N: 2, B: 2, R: 2, Q: 1 }, have = { w: { P: 0, N: 0, B: 0, R: 0, Q: 0 }, b: { P: 0, N: 0, B: 0, R: 0, Q: 0 } };
     for (const x of pos.b) if (x && x.toUpperCase() !== 'K') have[colorOf(x)][x.toUpperCase()]++;
@@ -2147,7 +2227,7 @@ const Play = {
     const pos = this.shownPos();
     const fill = (id, c) => {
       const p = this.playerInfo(c);
-      $(id).innerHTML = '<div class="who">' + this.avatar(p) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + ccTag(p.cc) + (p.bot ? '' : '') +
+      $(id).innerHTML = '<div class="who">' + this.avatar(p, c) + '<div class="wcol"><div class="nm"><b>' + esc(p.name) + '</b>' + ccTag(p.cc) + (p.bot ? '' : '') +
         (this.sess && this.sess.thinking && this.sess.botColor === c ? '<span class="dots"><i></i><i></i><i></i></span>' : '') +
         '</div><div class="crow">' + this.captured(c, pos) + (this.sess && (this.sess.kind === 'bot' || this.sess.kind === 'friend') ? '<span class="idl" data-c="' + c + '"></span>' : '') + '</div></div></div>' + (this.sess && this.sess.tc ? '<div class="clk" data-c="' + c + '">' + fmtClock(this.sess.remaining(c)) + '</div>' : '<div class="clk off"></div>');
     };
@@ -2170,10 +2250,11 @@ const Play = {
     const im = s.idleMover ? s.idleMover() : null;
     for (const e of $$('.idl[data-c]')) {
       let t = '', warn = false;
-      if (im && e.dataset.c === im) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
+      if (im && e.dataset.c === im && isFinite(s.idleLeft())) { const sec = Math.ceil(s.idleLeft() / 1000); t = 'Resigns in ' + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); warn = sec <= 15; }
       if (e.textContent !== t) e.textContent = t;
       e.classList.toggle('warn', warn);
     }
+    for (const e of $$('.av[data-c]')) { const g = !!(s.isGone && s.isGone(e.dataset.c)); if (e.classList.contains('gone') !== g) { e.classList.toggle('gone', g); e.title = g ? 'Away or offline' : ''; } }
     for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
     this.markTurn();
   },
@@ -2312,9 +2393,12 @@ const Play = {
   },
   ovTiles() {
     const t = $('#ovtiles'), s = this.sess; if (!t || !s) return;
-    const c = Analysis.srcId === s.id && Analysis.cnt ? Analysis.cnt[s.myColor] : null, busy = Analysis.srcId === s.id && Analysis.running;
-    const val = q => c ? c[q] : (busy || (!s.moves.length ? false : true) ? '\u2026' : 0);
-    t.innerHTML = ['brilliant', 'great', 'best'].map(q => '<div class="ovt q-t-' + q + '"><div class="ovn">' + qIcon(q, 34) + '<b>' + val(q) + '</b></div><span>' + QLAB[q] + '</span></div>').join('') + (!c && busy ? '<div class="ovprog"><i style="width:' + (Analysis.prog || 0) + '%"></i></div>' : '');
+    const mine = Analysis.srcId === s.id, c = mine && Analysis.cnt ? Analysis.cnt[s.myColor] : null, busy = mine && Analysis.running;
+    /* only show what the player actually earned: tiles with a count of 0 are left out */
+    const got = c ? ['brilliant', 'great', 'best'].filter(q => c[q] > 0) : [];
+    t.className = 'ovtiles n' + got.length;
+    t.innerHTML = got.map(q => '<div class="ovt q-t-' + q + '"><div class="ovn">' + qIcon(q, 34) + '<b>' + c[q] + '</b></div><span>' + QLAB[q] + '</span></div>').join('') +
+      (!c && busy ? '<div class="ovprog"><i style="width:' + (Analysis.prog || 0) + '%"></i></div>' : '');
   },
   async tryResume() {
     if (this.sess || this.waiting || this.searching) return;
@@ -2457,9 +2541,10 @@ const Social = {
     if (!net) { this.busy = false; this.offline = true; this.refreshUI(); return; }
     try {
       this.net = net; const db = net.db;
-      const mine = await db.doc('ids/' + net.uid).get();
       let id;
-      if (mine.exists) id = mine.data().id; else id = await this.claimId(P.id);
+      if (Acc.tok) await Acc.ready;
+      if (Acc.me) id = Acc.me.u; // an account's username replaces the numeric ID
+      else { const mine = await db.doc('ids/' + net.uid).get(); if (mine.exists) id = mine.data().id; else id = await this.claimId(P.id); }
       this.useId(id);
       await db.doc('users/' + id).set({ uid: net.uid, name: P.name, seen: Date.now(), playing: null });
       this.ready = true; this.busy = false; this.offline = false;
@@ -2541,9 +2626,10 @@ const Social = {
   rematchDone() { if (Play.rematchSent) { Play.rematchSent = null; if (Play.sess && Play.sess.status.over && $('#panel')) Play.renderPanel(); if (Play.ovRender) Play.ovRender(); } },
   async lookup(idStr, allowSelf) {
     idStr = String(idStr || '').trim();
-    if (!/^\d{8}$/.test(idStr)) { toast('Player IDs are 8 digits.'); return null; }
-    if (idStr === this.id && !allowSelf) { toast('That is your own ID.'); return null; }
-    try { const s = await this.net.db.doc('users/' + idStr).get(); if (!s.exists) { toast('No player found with ID ' + idStr + '.'); return null; } return Object.assign({ id: idStr }, s.data()); }
+    idStr = idStr.replace(/^@/, '').toLowerCase();
+    if (!/^\d{8}$/.test(idStr) && !/^[a-z0-9_-]{3,25}$/.test(idStr)) { toast('Enter a username or an 8-digit ID.'); return null; }
+    if (idStr === this.id && !allowSelf) { toast('That is your own username.'); return null; }
+    try { const s = await this.net.db.doc('users/' + idStr).get(); if (!s.exists) { toast('No player found called ' + idStr + '.'); return null; } return Object.assign({ id: idStr }, s.data()); }
     catch (e) { toast('Could not look that ID up.'); return null; }
   },
   async challenge(idStr) {
@@ -2608,82 +2694,163 @@ const Social = {
   panelHTML() {
     if (this.offline) return '<div class="card"><h3>Play a friend</h3><p class="mut">' + (window.claude ? 'Open this page from its own link while signed in (the preview inside a chat cannot reach the game database). Your friend needs the same link and Contributor access.' : 'Could not reach the game server' + (RemoteDB.err ? ' (' + esc(RemoteDB.err) + ')' : '') + '. If you just deployed, open /api/db on this site to check the setup.') + '</p><button class="btn" data-act="retryNet">Try again</button></div>';
     if (!this.ready) return '<div class="card center"><div class="spin"></div><p class="mut">Connecting\u2026</p></div>';
-    let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>Your player ID</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid" id="myid">' + esc(this.id) + '</div><p class="note">Give this number to a friend. Change it any time from Profile.</p></div>';
+    let h = (this.net && this.net.store === 'memory' ? '<div class="card warn"><h3>One more step for online games</h3><p class="mut">This site has no database yet, so challenges and moves can go missing between devices. Fix it once in Vercel:</p><ol class="steps"><li>Open the project, then <b>Storage</b></li><li>Create an <b>Upstash Redis</b> database and connect it to this project</li><li>Redeploy</li></ol></div>' : '') + '<div class="card"><div class="rowb"><h3>' + (Acc.me ? 'Your username' : 'Your player ID') + '</h3><button class="btn sm" data-act="copyId">Copy</button></div><div class="myid' + (Acc.me ? ' un' : '') + '" id="myid">' + esc(this.id) + '</div><p class="note">' + (Acc.me ? 'Friends can search, watch or challenge you with this username.' : 'Give this number to a friend, or <a class="lnk" href="#login">log in</a> to get a username. Change your ID any time from Profile.') + '</p></div>';
     if (this.outgoing) {
-      h += '<div class="card center"><div class="spin"></div><h3>Waiting for ID ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
+      h += '<div class="card center"><div class="spin"></div><h3>Waiting for ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
       h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
-        '</div><label class="lbl" for="chid">Their player ID</label><div class="cform"><input id="chid" class="inp code" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '</div><label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value=""' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
         '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>';
     }
     return h;
   }
 };
 Acts.retryNet = () => { Social.busy = false; Social.offline = false; Social.ready = false; Social.refreshUI(); Social.init(); };
-Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast('ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
+Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast(Acc.me ? 'Username copied' : 'ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
 Acts.sendCh = () => { const v = $('#chid').value; Play.chidDraft = v; Social.challenge(v); };
 Acts.cancelCh = () => Social.cancelOutgoing();
 Acts.accCh = el => Social.acceptChallenge(el.dataset.k);
 Acts.decCh = el => Social.declineChallenge(el.dataset.k);
-document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('idin')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); if (e.target.id === 'chid') { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); Play.chidDraft = e.target.value; } });
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('idin')) e.target.value = e.target.value.replace(/[^A-Za-z0-9_@-]/g, '').slice(0, 26); if (e.target.id === 'chid') { e.target.value = e.target.value.replace(/[^A-Za-z0-9_@-]/g, '').slice(0, 26); Play.chidDraft = e.target.value; } });
 
-/* ===== chess.com connection: prove you own the account, then your username and rating show in your games ===== */
-const CC = {
-  site: !window.claude, // the lookup runs on the website's /api; the Claude artifact has no such route
-  async call(u, code) {
-    let j = null; try { const r = await fetch('/api/chesscom?u=' + encodeURIComponent(u) + (code ? '&code=' + encodeURIComponent(code) : ''), { cache: 'no-store' }); j = await r.json(); } catch (e) { }
-    return j || { ok: false, error: 'Could not reach the lookup service. Try again in a minute.' };
+'use strict';
+/* ===== Accounts: a chess.com username proven with a code, plus a password. Runs on the website (/api/account). ===== */
+const Acc = {
+  site: !window.claude,
+  tok: (() => { try { return localStorage.getItem('pc.tok') || null; } catch (e) { return null; } })(),
+  me: null, ready: Promise.resolve(),
+  async api(a, body) {
+    let j = null;
+    try { const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ a, token: this.tok || undefined }, body)) }); j = await r.json(); j.status = r.status; }
+    catch (e) { }
+    return j || { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
   },
-  redraw() { if (curRoute === 'me') Profile.render(); },
-  start(raw) {
-    const user = String(raw || '').trim().toLowerCase().replace(/^.*chess\.com\/member\//, '').replace(/[\/?#].*$/, '');
-    if (!/^[a-z0-9_-]{3,25}$/.test(user)) { toast('Enter your chess.com username.'); return; }
-    const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (let i = 0; i < 8; i++) c += a[Math.floor(Math.random() * a.length)];
-    P.ccPending = { user, code: 'playchess-' + c }; saveP(); this.redraw();
+  setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
+  /* copy the account into the player profile the rest of the app reads */
+  apply(me) {
+    this.me = me; P.acct = me; P.name = me.name; P.nameSet = true;
+    const c = me.cc || {};
+    P.cc = { user: me.u, avatar: c.avatar || null, ratings: c.ratings || {}, verified: true, at: c.at || Date.now(), img: me.img || null };
+    saveP();
   },
-  async verify() {
-    const p = P.ccPending; if (!p || this.busy) return; this.busy = true; toast('Checking your chess.com profile\u2026'); this.redraw();
-    const j = await this.call(p.user, p.code); this.busy = false;
-    if (!j.ok) { toast(j.error); this.redraw(); return; }
-    if (!j.verified) { toast('The code is not in your chess.com Location yet. Save your profile, wait a minute and try again.'); this.redraw(); return; }
-    P.cc = { user: j.username, avatar: j.avatar, ratings: j.ratings, verified: true, at: Date.now() }; P.ccPending = null; P.name = j.username; P.nameSet = true; saveP();
-    if (Social.ready) Social.net.db.doc('users/' + Social.id).update({ name: P.name }).catch(() => { });
-    toast('Verified. You are connected as ' + j.username + '.'); this.redraw();
+  init() {
+    if (!this.site) { P.acct = null; return; }
+    if (!this.tok) { P.acct = null; P.cc = null; P.ccPending = null; return; }   // the verified badge needs a login
+    if (P.acct) this.apply(P.acct);
+    this.ready = this.api('me').then(j => {
+      if (j.ok) { this.apply(j.me); this.redraw(); if (!(j.me.cc && j.me.cc.at > Date.now() - 6 * 3600000)) this.refresh(true); }
+      else if (j.status === 401) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
+    });
   },
+  redraw() { if (curRoute === 'me') Profile.render(); else if (curRoute === 'home') Home.render(); },
   async refresh(quiet) {
-    if (!P.cc || !P.cc.verified) return; const j = await this.call(P.cc.user);
-    if (j.ok) { P.cc.ratings = j.ratings; P.cc.at = Date.now(); saveP(); if (!quiet) toast('Ratings updated.'); } else if (!quiet) toast(j.error);
-    this.redraw();
+    if (!this.me) return; const j = await this.api('refresh');
+    if (j.ok) { this.apply(j.me); if (!quiet) toast('Ratings updated.'); this.redraw(); } else if (!quiet) toast(j.error || 'Could not update ratings.');
   },
-  cancel() { P.ccPending = null; saveP(); this.redraw(); },
-  disconnect() {
-    P.cc = null; P.ccPending = null; P.nameSet = false; P.name = P.id; saveP();
-    if (Social.ready) Social.net.db.doc('users/' + Social.id).update({ name: P.name }).catch(() => { });
-    toast('Disconnected from chess.com.'); this.redraw();
+  async save(fields) {
+    const j = await this.api('update', fields);
+    if (!j.ok) { toast(j.error || 'Could not save.'); return false; }
+    this.apply(j.me); if (Social.ready) Social.net.db.doc('users/' + Social.id).update({ name: P.name }).catch(() => { });
+    this.redraw(); return true;
   },
-  card() {
-    const h = t => '<div class="card"><div class="rowb"><h3>Chess.com</h3>' + (P.cc ? '<span class="ccv big" title="Verified">' + CC_BADGE + '</span>' : '') + '</div>' + t + '</div>';
-    if (!this.site) return h('<p class="note">Connecting a chess.com account works on the website version of playchess, not inside the Claude preview.</p>');
-    if (P.cc && P.cc.verified) {
-      const r = P.cc.ratings || {}, box = (k, l) => '<div><b>' + (r[k] || '\u2013') + '</b><span>' + l + '</span></div>';
-      return h('<div class="ccme"><b>' + esc(P.cc.user) + '</b><span class="mut">Verified chess.com account</span></div><div class="rec mini">' + box('bullet', 'Bullet') + box('blitz', 'Blitz') + box('rapid', 'Rapid') + '</div>' +
-        '<p class="note">Your username and rating show next to your name in games. Playing here never changes your chess.com rating.</p><div class="gacts"><button class="btn" data-act="ccrefresh">Refresh ratings</button><button class="btn danger" data-act="ccdisc">Disconnect</button></div>');
-    }
-    if (P.ccPending) {
-      const p = P.ccPending;
-      return h('<p>To prove <b>' + esc(p.user) + '</b> is yours, add this code to your chess.com profile:</p><div class="myid cccode" id="cccode">' + esc(p.code) + '</div><button class="btn" data-act="cccopy">Copy code</button>' +
-        '<ol class="steps"><li>On chess.com open <b>Settings</b>, then <b>Profile</b>.</li><li>Paste the code into the <b>Location</b> box and save.</li><li>Come back here and tap Verify. You can remove the code afterwards.</li></ol>' +
-        '<div class="gacts"><button class="btn primary" data-act="ccverify"' + (this.busy ? ' disabled' : '') + '>' + (this.busy ? 'Checking\u2026' : 'Verify') + '</button><button class="btn ghost" data-act="cccancel">Cancel</button></div>');
-    }
-    return h('<p class="note">Link your chess.com account to show your username and rating in games and get a verified badge. You prove it is yours by putting a short code in your chess.com profile. We never ask for your chess.com password.</p><input id="ccuser" class="inp" placeholder="Your chess.com username" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" data-act="ccstart">Connect</button>');
+  /* sign in / out: reload so every part of the app picks up the new identity */
+  signedIn(j) { this.setTok(j.token); P.acct = j.me; try { saveP(); } catch (e) { } location.hash = 'me'; location.reload(); },
+  async logout() {
+    await this.api('logout'); this.setTok(null); P.acct = null; P.cc = null; P.ccPending = null; P.nameSet = false; P.name = P.id; saveP();
+    location.hash = 'home'; location.reload();
+  },
+  /* picture: centre-crop to a small square JPEG so it stays light in every game */
+  async pickImage(file) {
+    if (!file) return; if (!/^image\//.test(file.type)) { toast('Choose an image file.'); return; }
+    try {
+      const url = URL.createObjectURL(file), im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const n = Math.min(im.width, im.height), c = document.createElement('canvas'); c.width = c.height = 96;
+      const g = c.getContext('2d'); g.fillStyle = '#2a2b25'; g.fillRect(0, 0, 96, 96); g.drawImage(im, (im.width - n) / 2, (im.height - n) / 2, n, n, 0, 0, 96, 96); URL.revokeObjectURL(url);
+      if (await this.save({ img: c.toDataURL('image/jpeg', .8) })) toast('Picture updated.');
+    } catch (e) { toast('Could not read that picture.'); }
+  },
+  /* the round avatar used on Home, Profile and in games */
+  avatarHTML(cls) {
+    const m = this.me; if (m && m.img) return '<span class="av ' + (cls || '') + '" style="--h:' + P.hue + '"><img class="avimg" src="' + esc(m.img) + '" alt=""></span>';
+    return '<span class="av ' + (cls || '') + '" style="--h:' + P.hue + '"><span class="ini">' + esc((P.name || '?').slice(0, 2)) + '</span></span>';
   }
 };
-Acts.ccstart = () => CC.start($('#ccuser') && $('#ccuser').value);
-Acts.ccverify = () => CC.verify();
-Acts.cccancel = () => CC.cancel();
-Acts.ccrefresh = () => CC.refresh();
-Acts.ccdisc = () => CC.disconnect();
-Acts.cccopy = () => { const c = P.ccPending && P.ccPending.code; if (!c) return; (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('Code copied'), () => { const el = $('#cccode'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } toast('Press and hold the code to copy it'); }); };
+Acc.init();
+
+/* ===== Log in / Create account / Forgot password ===== */
+const Auth = {
+  st: { mode: 'login', step: 1, user: '', code: '', ticket: '', err: '', busy: false },
+  go(mode) { this.st = { mode, step: 1, user: this.st.user || '', code: '', ticket: '', err: '', busy: false }; this.render(); },
+  render() {
+    const s = this.st, m = s.mode, h = t => '<div class="page narrow auth">' + subHead(m === 'login' ? 'Log in' : m === 'signup' ? 'Create account' : 'Forgot password', 'home') + t + '</div>';
+    if (!Acc.site) { $('#main').innerHTML = h('<div class="card"><p class="mut">Accounts work on the playchess website. They are not available in the Claude preview.</p></div>'); return; }
+    if (Acc.me) { $('#main').innerHTML = h('<div class="card"><p>You are logged in as <b>' + esc(Acc.me.u) + '</b>.</p><a class="btn primary" href="#me">Go to your profile</a></div>'); return; }
+    const err = s.err ? '<p class="aerr" role="alert">' + esc(s.err) + '</p>' : '', busy = s.busy ? ' disabled' : '';
+    const fld = (id, lbl, type, ac, val, extra) => '<label class="lbl" for="' + id + '">' + lbl + '</label><input id="' + id + '" class="inp" type="' + type + '" autocomplete="' + ac + '" ' + (extra || '') + ' value="' + esc(val || '') + '">';
+    let body;
+    if (m === 'login') {
+      body = '<form id="auform" class="card" novalidate>' + fld('au-user', 'Username', 'text', 'username', s.user, 'autocapitalize="none" autocorrect="off" spellcheck="false"') + fld('au-pass', 'Password', 'password', 'current-password') + err +
+        '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Logging in\u2026' : 'Log in') + '</button>' +
+        '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="reset">Forgot password?</button><button type="button" class="lnk" data-act="aumode" data-m="signup">Create account</button></div></form>' +
+        '<p class="note acn">Your username is your chess.com username.</p>';
+    } else if (s.step === 1) {
+      body = '<form id="auform" class="card" novalidate><p class="mut">' + (m === 'signup' ? 'Your playchess username is your chess.com username. You prove it is yours with a short code in your chess.com profile. We never ask for your chess.com password.' : 'Enter the chess.com username of your playchess account. You will put a short code in your chess.com profile to prove it is you, then choose a new password.') + '</p>' +
+        fld('au-user', 'Chess.com username', 'text', 'username', s.user, 'autocapitalize="none" autocorrect="off" spellcheck="false"') + err +
+        '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Checking\u2026' : 'Get my code') + '</button>' +
+        '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="login">' + (m === 'signup' ? 'I already have an account' : 'Back to log in') + '</button></div></form>';
+    } else if (s.step === 2) {
+      body = '<form id="auform" class="card" novalidate><p>Add this code to your chess.com profile to prove <b>' + esc(s.user) + '</b> is yours:</p><div class="myid cccode" id="cccode">' + esc(s.code) + '</div><button type="button" class="btn" data-act="aucopy">Copy code</button>' +
+        '<ol class="steps"><li>On chess.com open <b>Settings</b>, then <b>Profile</b>.</li><li>Paste the code into the <b>Location</b> box and save.</li><li>Come back here and press Verify. You can remove the code afterwards.</li></ol>' + err +
+        '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Checking\u2026' : 'Verify') + '</button><div class="alinks"><button type="button" class="lnk" data-act="auback">Use another username</button></div></form>';
+    } else {
+      body = '<form id="auform" class="card" novalidate><p class="okp">' + CC_BADGE + ' <span><b>' + esc(s.user) + '</b> is verified.</span></p><p class="mut">' + (m === 'signup' ? 'Choose a password for your account.' : 'Choose a new password. You will be logged out everywhere else.') + '</p>' +
+        '<input type="text" autocomplete="username" value="' + esc(s.user) + '" hidden>' +
+        fld('au-pass', 'Password', 'password', 'new-password', '', 'minlength="8"') + fld('au-pass2', 'Repeat password', 'password', 'new-password', '', 'minlength="8"') +
+        '<p class="note">At least 8 characters.</p>' + err + '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Saving\u2026' : m === 'signup' ? 'Create account' : 'Change password') + '</button></form>';
+    }
+    $('#main').innerHTML = h(body);
+    const f = $('#auform'); if (f) f.addEventListener('submit', e => { e.preventDefault(); this.submit(); });
+    const first = $('#au-user') || $('#au-pass'); if (first && !s.busy && matchMedia('(hover: hover)').matches) first.focus();
+  },
+  async submit() {
+    const s = this.st; if (s.busy) return; s.err = '';
+    if (s.mode === 'login') {
+      s.user = ($('#au-user').value || '').trim().toLowerCase(); const pw = $('#au-pass').value;
+      if (!s.user || !pw) { s.err = 'Enter your username and password.'; return this.render(); }
+      s.busy = true; this.render(); const j = await Acc.api('login', { u: s.user, password: pw }); s.busy = false;
+      if (!j.ok) { s.err = j.error; return this.render(); } return Acc.signedIn(j);
+    }
+    if (s.step === 1) {
+      s.user = ($('#au-user').value || '').trim().toLowerCase().replace(/^.*chess\.com\/member\//, '').replace(/[\/?#].*$/, '');
+      if (!s.user) { s.err = 'Enter your chess.com username.'; return this.render(); }
+      s.busy = true; this.render(); const j = await Acc.api('begin', { u: s.user, purpose: s.mode }); s.busy = false;
+      if (!j.ok) { s.err = j.error; if (j.exists) { s.err += ''; } return this.render(); }
+      s.user = j.username; s.code = j.code; s.step = 2; return this.render();
+    }
+    if (s.step === 2) {
+      s.busy = true; this.render(); const j = await Acc.api('verify', { u: s.user, purpose: s.mode }); s.busy = false;
+      if (!j.ok) { s.err = j.error; return this.render(); }
+      s.ticket = j.ticket; s.step = 3; return this.render();
+    }
+    const pw = $('#au-pass').value, pw2 = $('#au-pass2').value;
+    if (pw.length < 8) { s.err = 'Use a password of at least 8 characters.'; return this.render(); }
+    if (pw !== pw2) { s.err = 'The two passwords do not match.'; return this.render(); }
+    s.busy = true; this.render(); const j = await Acc.api(s.mode, { ticket: s.ticket, password: pw, password2: pw2 }); s.busy = false;
+    if (!j.ok) { s.err = j.error; if (/expired/i.test(j.error)) s.step = 1; return this.render(); }
+    Acc.signedIn(j);
+  }
+};
+Acts.aumode = el => Auth.go(el.dataset.m);
+Acts.aulink = el => { Auth.st = { mode: el.dataset.m, step: 1, user: Auth.st.user || '', code: '', ticket: '', err: '', busy: false }; if (curRoute === 'login') Auth.render(); };
+Acts.auback = () => { Auth.st.step = 1; Auth.st.err = ''; Auth.render(); };
+Acts.aucopy = () => { const c = Auth.st.code; (navigator.clipboard ? navigator.clipboard.writeText(c) : Promise.reject()).then(() => toast('Code copied'), () => { const el = $('#cccode'); if (el) { const r = document.createRange(); r.selectNodeContents(el); const g = getSelection(); g.removeAllRanges(); g.addRange(r); } toast('Select the code and copy it'); }); };
+Acts.aulogout = () => Acc.logout();
+Acts.acsave = () => { const v = ($('#acname').value || '').trim(); if (!v) { toast('Enter a display name.'); return; } Acc.save({ name: v }).then(ok => ok && toast('Saved.')); };
+Acts.acpic = () => { const f = $('#acfile'); if (f) f.click(); };
+Acts.acpicrm = () => Acc.save({ img: null }).then(ok => ok && toast('Picture removed.'));
+Acts.acrefresh = () => Acc.refresh();
+Acts.accopy = () => { const u = Acc.me && Acc.me.u; if (!u) return; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Username copied'), () => toast('Select the username and copy it')); };
+document.addEventListener('change', e => { if (e.target.id === 'acfile') { Acc.pickImage(e.target.files[0]); e.target.value = ''; } });
 
 /* ===== Analysis & game review ===== */
 const Analysis = {
@@ -3020,7 +3187,7 @@ const Home = {
       return '<button class="gtile" data-act="greview" data-i="' + HISTORY.indexOf(g) + '">' + miniBoard(finalPos(g), g.my === 'b') + '<div class="gmeta"><span class="pill ' + res + '">' + (res === 'win' ? 'Win' : res === 'loss' ? 'Loss' : 'Draw') + '</span><div><b>' + esc(opp) + '</b><span>' + ago(g.at) + '</span></div></div></button>';
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
-      '<header class="topbar"><a class="av" style="--h:' + P.hue + '" href="#me" aria-label="Profile">' + esc(P.name.slice(0, 2)) + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></header>' +
+      '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
       '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
@@ -3098,8 +3265,8 @@ const Watch = {
     Social.init();
     const rows = HISTORY.filter(g => g.why !== 'aborted').slice(0, 6).map(g => Profile.row(g, true)).join('');
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Watch', 'home') + '' +
-      '<div class="card"><h3>Watch a player live</h3><p class="mut">Enter a player ID. If they are in a game right now, you can follow it move by move.</p><div class="cform"><input id="wid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off"><button class="btn primary" data-act="watchId">Watch</button></div></div>' +
-      '<div class="card"><h3>Find a player\u2019s games</h3><p class="mut">Enter a player ID to see their finished games and watch them back.</p><div class="cform"><input id="gid" class="inp code idin" inputmode="numeric" maxlength="8" placeholder="12345678" autocomplete="off" value="' + esc(Watch.gid || '') + '"><button class="btn primary" data-act="findGames">Search</button></div>' + Watch.foundHTML() + '</div>' +
+      '<div class="card"><h3>Watch a player live</h3><p class="mut">Enter a username or player ID. If they are in a game right now, you can follow it move by move.</p><div class="cform"><input id="wid" class="inp idin" maxlength="26" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"><button class="btn primary" data-act="watchId">Watch</button></div></div>' +
+      '<div class="card"><h3>Find a player\u2019s games</h3><p class="mut">Enter a username or player ID to see their finished games and watch them back.</p><div class="cform"><input id="gid" class="inp idin" maxlength="26" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Watch.gid || '') + '"><button class="btn primary" data-act="findGames">Search</button></div>' + Watch.foundHTML() + '</div>' +
       '<div class="card"><h3>Bot arena</h3><p class="mut">Two computer players play each other. Both are marked .</p><button class="btn" data-act="arena">Watch a bot game</button></div>' +
       '<div class="card"><div class="rowb"><h3>Replay your games</h3><a class="lnk" href="#me">All games</a></div>' + (rows || '<p class="mut">Finished games show up here so you can watch them back.</p>') + '</div></div>';
   }
@@ -3145,13 +3312,22 @@ const Profile = {
   },
   render() {
     const st = P.stats, tot = st.w + st.l + st.d, chip = (grp, v, l, cur) => '<button class="fchip' + (cur === v ? ' on' : '') + '" data-act="gfilter" data-g="' + grp + '" data-v="' + v + '">' + l + '</button>';
-    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead"><span class="av xl" style="--h:' + P.hue + '">' + esc(P.name.slice(0, 2)) + '</span><div><h1>' + esc(P.name) + (P.cc && P.cc.verified ? ' <span class="ccv big" title="Verified chess.com account">' + CC_BADGE + '</span>' : '') + '</h1><p class="mut">Joined ' + new Date(P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) + '</p></div></div>' +
-      '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
-      '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
-      CC.card() +
+    const m = Acc.me, joined = new Date(m ? m.created : P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    const badge = m ? ' <span class="ccv big" title="Verified chess.com account">' + CC_BADGE + '</span>' : '';
+    const r = (m && m.cc && m.cc.ratings) || {}, box = (k, l) => '<div><b>' + (r[k] || '\u2013') + '</b><span>' + l + '</span></div>';
+    const accountCards = m
+      ? '<div class="card"><div class="rowb"><h3>Your username</h3><span class="mut">Account</span></div><div class="myid un" id="myid">' + esc(m.u) + '</div><div class="gacts"><button class="btn" data-act="accopy">Copy</button></div><p class="note">Friends can search, watch or send a game request to you with this username.</p></div>' +
+        '<div class="card"><h3>Edit profile</h3><label class="lbl" for="acname">Display name</label><div class="cform"><input id="acname" class="inp" maxlength="24" value="' + esc(m.name) + '" autocomplete="off"><button class="btn primary" data-act="acsave">Save</button></div>' +
+        '<label class="lbl">Profile picture</label><div class="gacts"><button class="btn" data-act="acpic">' + (m.img ? 'Change picture' : 'Upload picture') + '</button>' + (m.img ? '<button class="btn ghost" data-act="acpicrm">Remove</button>' : '') + '</div><input id="acfile" type="file" accept="image/*" hidden></div>' +
+        '<div class="card"><div class="rowb"><h3>Chess.com</h3><span class="ccv big" title="Verified">' + CC_BADGE + '</span></div><p class="mut">Verified as <b>' + esc(m.u) + '</b>. Your rating shows next to your name in games. Playing here never changes your chess.com rating.</p><div class="rec mini">' + box('bullet', 'Bullet') + box('blitz', 'Blitz') + box('rapid', 'Rapid') + '</div><div class="gacts"><button class="btn" data-act="acrefresh">Refresh ratings</button><button class="btn danger" data-act="aulogout">Log out</button></div></div>'
+      : '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
+        '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
+        '<div class="card"><h3>Account</h3><p class="mut">Create an account to get a username, a verified chess.com badge with your rating, and your own display name and picture.</p>' + (Acc.site ? '<div class="gacts"><a class="btn primary" href="#login" data-act="aulink" data-m="signup">Create account</a><a class="btn" href="#login" data-act="aulink" data-m="login">Log in</a></div>' : '<p class="note">Accounts work on the playchess website, not inside the Claude preview.</p>') + '</div>';
+    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + badge + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
+      accountCards +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
-      '<input id="gsearch" class="inp" placeholder="Search by player ID" value="' + esc(this.q) + '" autocomplete="off">' +
+      '<input id="gsearch" class="inp" placeholder="Search by name or ID" value="' + esc(this.q) + '" autocomplete="off">' +
       '<div class="chips">' + [['all', 'All'], ['win', 'Wins'], ['loss', 'Losses'], ['draw', 'Draws']].map(x => chip('f', x[0], x[1], this.f)).join('') + '</div>' +
       '<div class="chips">' + [['all', 'Any type'], ['bot', 'Online'], ['friend', 'Friend'], ['computer', 'Computer'], ['free', 'Local']].map(x => chip('k', x[0], x[1], this.k)).join('') + '</div>' +
       '<div id="glist"></div></div></div>';
@@ -3271,13 +3447,13 @@ Acts.resetData = () => openModal({
 
 'use strict';
 /* ===== app shell: router, nav, global events ===== */
-const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, theme: Theme, options: Options };
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options };
 let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
   curRoute = name; Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
-  const tab = /^(home|play|friend|bots|game|local)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
+  const tab = /^(home|play|friend|bots|game|local|login)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
   ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
@@ -3300,7 +3476,6 @@ setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.se
   window.addEventListener('hashchange', route);
   route();
 })();
-if (typeof CC !== 'undefined' && CC.site && P.cc) setTimeout(() => CC.refresh(true), 2500);
 
 </script>
 

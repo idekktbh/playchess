@@ -31,7 +31,7 @@ const Home = {
       return '<button class="gtile" data-act="greview" data-i="' + HISTORY.indexOf(g) + '">' + miniBoard(finalPos(g), g.my === 'b') + '<div class="gmeta"><span class="pill ' + res + '">' + (res === 'win' ? 'Win' : res === 'loss' ? 'Loss' : 'Draw') + '</span><div><b>' + esc(opp) + '</b><span>' + ago(g.at) + '</span></div></div></button>';
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
-      '<header class="topbar"><a class="av" style="--h:' + P.hue + '" href="#me" aria-label="Profile">' + esc(P.name.slice(0, 2)) + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></header>' +
+      '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
       '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
