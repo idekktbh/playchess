@@ -105,7 +105,7 @@ function saveP() { store.set('profile', P); }
 /* ---------- ratings: Glicko, per time-control category (bullet / blitz / rapid) ----------
    Chess.com says it uses the Glicko system. Its exact constants are not published, so the numbers here follow the standard Glicko-1
    formulas and will not match chess.com to the point. */
-const RATING = { start: 1200, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
+const RATING = { start: 100, min: 100, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
 function ccCat(tc) { if (!tc) return 'rapid'; const t = tc.base + 40 * (tc.inc || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
 const CAT_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
 function ratingOf(cat) { const x = P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
@@ -117,7 +117,7 @@ function gl_E(r, rj, rdj) { return 1 / (1 + Math.pow(10, -gl_g(rdj) * (r - rj) /
 function glicko(r, rd, rj, rdj, s) {
   const q = RATING.q, g = gl_g(rdj), E = gl_E(r, rj, rdj), d2 = 1 / (q * q * g * g * E * (1 - E));
   const k = q / (1 / (rd * rd) + 1 / d2), nr = r + k * g * (s - E), nrd = Math.sqrt(1 / (1 / (rd * rd) + 1 / d2));
-  return { r: nr, rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
+  return { r: Math.max(RATING.min, nr), rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }

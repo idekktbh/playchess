@@ -340,7 +340,7 @@ Acts.findGame = () => {
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const mr = ratingOf(ccCat(tc)).r, target = Math.max(400, Math.min(2100, Math.round((mr + rnd(-130, 130)) / 25) * 25));
+    const mr = ratingOf(ccCat(tc)).r, target = Math.max(100, Math.min(2100, Math.round((mr + rnd(-130, 130)) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
     Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
