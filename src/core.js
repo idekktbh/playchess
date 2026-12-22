@@ -102,7 +102,7 @@ if (!P.nameSet) P.name = P.id;
 function saveP() { store.set('profile', P); }
 /* verified chess.com connection: shown next to the name in games. Playing here never changes the chess.com rating. */
 function ccCat(tc) { return !tc ? 'rapid' : tc.base < 180 ? 'bullet' : tc.base < 600 ? 'blitz' : 'rapid'; }
-function ccInfo(tc) { return P.cc && P.cc.verified ? { r: (P.cc.ratings || {})[ccCat(tc)] || null, v: 1, img: P.cc.img || null } : null; }
+function ccInfo(tc) { return P.cc && P.cc.img ? { img: P.cc.img } : null; } /* carries the account picture into games */
 const CC_BADGE = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.4l6.6 2.4v5.1c0 4.1-2.6 7.3-6.6 8.7-4-1.4-6.6-4.6-6.6-8.7V3.8z" fill="#5fae3a"/><path d="M6.7 10.1l2.2 2.2 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function ccTag(cc) { return cc && cc.v ? '<span class="ccv" title="Verified chess.com account">' + CC_BADGE + '</span>' + (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') : ''; }
 saveP();
