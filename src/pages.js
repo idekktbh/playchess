@@ -131,7 +131,7 @@ function fileToPng(file, size) {
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url;
   });
 }
-const BOARDS = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61']];
+const BOARDS = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61'], ['ice', 'Ice', '#eef2f8', '#9db2cf']];
 const TTABS = [['presets', 'Presets'], ['board', 'Board'], ['pieces', 'Pieces'], ['background', 'Background'], ['logo', 'Logo'], ['buttons', 'Buttons']];
 function activePreset() {
   const C = S.colors;

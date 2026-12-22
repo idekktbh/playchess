@@ -11,6 +11,30 @@ const I = {
   eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   piece: '<svg viewBox="0 0 64 64" class="hero"><path d="M32 8a8 8 0 00-5 14.2C24 25 22 29 22 33c0 3 1.5 5.5 3.5 7.5-3 1.5-6.5 5.2-6.5 11.5h26c0-6.300-3.500-10-6.500-11.500C40.500 38.500 42 36 42 33c0-4-2-8-5-10.800A8 8 0 0032 8z"/><path d="M16 56h32"/></svg>'
 };
+/* smooth, thin-line icons used by light themes */
+const I_BASE = Object.assign({}, I);
+const SV = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+const I_SOFT = {
+  gear: SV('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/>'),
+  bolt: '<svg viewBox="0 0 24 24" class="bolt"><path d="M13 3L5.5 13.5h5.8L10.5 21 18.500 10.500h-5.800z"/></svg>',
+  chev: SV('<path d="M7.500 10l4.500 4.500 4.500-4.500"/>'),
+  friend: SV('<circle cx="9" cy="8.200" r="3.200"/><path d="M3.500 19.500c.5-3.200 2.800-5 5.500-5s5 1.800 5.500 5"/><path d="M15.800 5.300a3 3 0 010 5.800M18.500 14.800c1.600.7 2.600 2.200 3 4.700"/>'),
+  bot: SV('<rect x="4.500" y="8.500" width="15" height="10.500" rx="4.200"/><path d="M12 5v3.500"/><circle cx="12" cy="4.200" r="1"/><circle cx="9.200" cy="13.600" r=".8"/><circle cx="14.800" cy="13.600" r=".8"/>'),
+  two: SV('<circle cx="8.500" cy="12" r="4.600"/><circle cx="15.500" cy="12" r="4.600"/>'),
+  analysis: SV('<path d="M5.500 19.500v-6.500M12 19.500v-14M18.500 19.500v-9"/>'),
+  eye: SV('<path d="M2.800 12C4.600 8.200 8 6 12 6s7.400 2.200 9.200 6c-1.800 3.800-5.200 6-9.200 6s-7.400-2.200-9.200-6z"/><circle cx="12" cy="12" r="2.800"/>'),
+  piece: I.piece
+};
+const NAV_SOFT = { home: '<path d="M4.500 11L12 4.500 19.500 11v8a1 1 0 01-1 1h-4v-5.500h-5V20h-4a1 1 0 01-1-1z"/>', watch: I_SOFT.eye.slice(I_SOFT.eye.indexOf('>') + 1, -6), more: '<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>' };
+const NAV_BASE = {};
+function setIcons(light) {
+  Object.assign(I, light ? I_SOFT : I_BASE);
+  document.querySelectorAll('.rail a[data-r]').forEach(a => {
+    const k = a.dataset.r, sv = a.querySelector('svg'); if (!sv || !NAV_SOFT[k]) return;
+    if (!(k in NAV_BASE)) NAV_BASE[k] = sv.innerHTML;
+    sv.innerHTML = light ? NAV_SOFT[k] : NAV_BASE[k];
+  });
+}
 function finalPos(g) {
   if (g.fen) return fromFEN(g.fen);
   try { const p = fromFEN(g.start || START_FEN); for (const u of g.moves || []) { const m = legal(clonePos(p)).find(x => uci(x) === u); if (!m) break; make(p, m); } return p; } catch (e) { return fromFEN(START_FEN); }

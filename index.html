@@ -488,6 +488,41 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .gacts a.btn { flex: 1; }
 .inp.idin, #chid { letter-spacing: 0; text-transform: none; text-align: left; font-family: inherit; font-size: 16px; font-weight: 500; }
 
+/* ---------- light look (Clean white preset, or any theme with a light background) ---------- */
+:root[data-board="ice"] { --light: #eef2f8; --dark: #9db2cf; }
+:root[data-look="light"] {
+  --good: #1f9d55; --bad: #d6403a; --warn: #b7791f; --arrow: #e08a10; --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+  --hair: #e3e7ee; --lift: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .06);
+}
+:root[data-look="light"] body { background: var(--bg); }
+:root[data-look="light"] .rail { background: #fff; border-right: 1px solid var(--hair); color: var(--fg1); }
+:root[data-look="light"] .rail a { color: var(--mut1); } :root[data-look="light"] .rail a.on, :root[data-look="light"] .rail a:hover { color: var(--accent); background: rgba(59, 109, 240, .08); }
+:root[data-look="light"] svg { stroke-linecap: round; stroke-linejoin: round; }
+:root[data-look="light"] .rail a svg, :root[data-look="light"] .mitem svg, :root[data-look="light"] .rowbtn svg, :root[data-look="light"] .iconbtn svg { stroke-width: 1.6; }
+:root[data-look="light"] .card, :root[data-look="light"] .rowbtn, :root[data-look="light"] .rec, :root[data-look="light"] .gcard {
+  border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 16px; }
+:root[data-look="light"] .btn { background: #fff; color: var(--fg); border: 1px solid #d9dee7; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); margin-bottom: 0; border-radius: 12px; font-weight: 600; }
+:root[data-look="light"] .btn:hover { filter: none; background: #f6f8fb; } :root[data-look="light"] .btn:active { transform: scale(.98); box-shadow: none; }
+:root[data-look="light"] .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 6px 16px rgba(59, 109, 240, .28); margin-bottom: 0; }
+:root[data-look="light"] .btn.primary:hover { background: #2f5fe0; } :root[data-look="light"] .btn.primary:active { box-shadow: none; }
+:root[data-look="light"] .btn.danger { background: #fff; color: var(--bad); border-color: #f1c9c6; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); } :root[data-look="light"] .btn.danger:hover { background: #fdf1f0; color: var(--bad); }
+:root[data-look="light"] .inp { background: #fff; border: 1px solid #d9dee7; color: var(--fg); border-radius: 12px; } :root[data-look="light"] .inp:focus { outline: 2px solid rgba(59, 109, 240, .35); border-color: var(--accent); }
+:root[data-look="light"] .topbar .iconbtn { color: var(--mutb); }
+:root[data-look="light"] .stats > div, :root[data-look="light"] .rec > div { background: #fff; border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--lift); }
+:root[data-look="light"] .gbar, :root[data-look="light"] .pbar { color: var(--fgb); }
+:root[data-look="light"] .clk { background: #fff; color: var(--fg); border: 1px solid var(--hair); box-shadow: var(--shadow); }
+:root[data-look="light"] .ovcard { background: #fff; color: var(--fg); box-shadow: 0 24px 60px rgba(16, 24, 40, .2); }
+:root[data-look="light"] .ovbtns .btn, :root[data-look="light"] .ovtiles .ovt { box-shadow: var(--shadow); }
+:root[data-look="light"] .mut, :root[data-look="light"] .note { color: var(--mut); }
+:root[data-look="light"] .mlist, :root[data-look="light"] .tcsel, :root[data-look="light"] .ib, :root[data-look="light"] .rtiles > div, :root[data-look="light"] .ovt {
+  background: #fff; border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 14px; }
+:root[data-look="light"] .mlist .mitem + .mitem { border-top: 1px solid var(--hair); }
+:root[data-look="light"] .btn.primary.sm { box-shadow: 0 3px 10px rgba(59, 109, 240, .25); }
+:root[data-look="light"] .tile { border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 16px; }
+:root[data-look="light"] .tile:not(.hero1) { background: #fff; }
+:root[data-look="light"] .tile.hero1 { border: 0; box-shadow: 0 10px 26px rgba(59, 109, 240, .3); }
+:root[data-look="light"] .tile.hero1 i.btn.primary { background: #fff; color: var(--accent); border-color: #fff; box-shadow: none; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1309,6 +1344,7 @@ const PRESETS = {
   midnight: { name: 'Midnight', bg: '#101a2e', c1: '#17233f', c2: '#1d2c4d', c3: '#4f8cff', board: 'slate', logo: '#4f8cff' },
   rose: { name: 'Rose', bg: '#2b2226', c1: '#231b1f', c2: '#33282d', c3: '#c2587a', board: 'rose', logo: '#c2587a' },
   walnut: { name: 'Walnut', bg: '#2d2620', c1: '#241e19', c2: '#382f27', c3: '#b9854f', board: 'walnut', logo: '#c28a4f' },
+  clean: { name: 'Clean white', bg: '#f3f5f9', c1: '#ffffff', c2: '#ffffff', c3: '#3b6df0', board: 'ice', logo: '#3b6df0' },
   mono: { name: 'Graphite', bg: '#2a2a2a', c1: '#1c1c1c', c2: '#333333', c3: '#b8b8b8', board: 'ink', logo: '#b8b8b8' }
 };
 function parseHex(h) {
@@ -1326,6 +1362,7 @@ function applyTheme() {
   const set = (k, v) => r.setProperty(k, Array.isArray(v) ? toHex(v) : v);
   set('--bg', bg); set('--rail', c1); set('--surface', c2); set('--surface2', c1); set('--accent', c3); set('--accent-dk', mixc(c3, [0, 0, 0], .32)); set('--accent-fg', fg3);
   set('--fg', fg); set('--mut', mixc(c2, fg, .78)); set('--line', mixc(c2, fg, .24)); set('--fg1', fg1); set('--mut1', mixc(c1, fg1, .74)); set('--fgb', fgb); set('--mutb', mixc(bg, fgb, .82));
+  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; if (typeof setIcons === 'function') setIcons(light);
   set('--row', c2); set('--row-dk', mixc(c2, [0, 0, 0], .4)); set('--gbg', mixc(c2, [0, 0, 0], .18)); set('--gfill', 'rgba(' + fg.join(',') + ',.2)'); set('--accent2', mixc(c3, fg, .25));
 }
 
@@ -3143,6 +3180,30 @@ const I = {
   eye: '<svg viewBox="0 0 24 24"><path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   piece: '<svg viewBox="0 0 64 64" class="hero"><path d="M32 8a8 8 0 00-5 14.2C24 25 22 29 22 33c0 3 1.5 5.5 3.5 7.5-3 1.5-6.5 5.2-6.5 11.5h26c0-6.300-3.500-10-6.500-11.500C40.500 38.500 42 36 42 33c0-4-2-8-5-10.800A8 8 0 0032 8z"/><path d="M16 56h32"/></svg>'
 };
+/* smooth, thin-line icons used by light themes */
+const I_BASE = Object.assign({}, I);
+const SV = d => '<svg viewBox="0 0 24 24">' + d + '</svg>';
+const I_SOFT = {
+  gear: SV('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/>'),
+  bolt: '<svg viewBox="0 0 24 24" class="bolt"><path d="M13 3L5.5 13.5h5.8L10.5 21 18.500 10.500h-5.800z"/></svg>',
+  chev: SV('<path d="M7.500 10l4.500 4.500 4.500-4.500"/>'),
+  friend: SV('<circle cx="9" cy="8.200" r="3.200"/><path d="M3.500 19.500c.5-3.200 2.800-5 5.500-5s5 1.800 5.500 5"/><path d="M15.800 5.300a3 3 0 010 5.800M18.500 14.800c1.600.7 2.600 2.200 3 4.700"/>'),
+  bot: SV('<rect x="4.500" y="8.500" width="15" height="10.500" rx="4.200"/><path d="M12 5v3.500"/><circle cx="12" cy="4.200" r="1"/><circle cx="9.200" cy="13.600" r=".8"/><circle cx="14.800" cy="13.600" r=".8"/>'),
+  two: SV('<circle cx="8.500" cy="12" r="4.600"/><circle cx="15.500" cy="12" r="4.600"/>'),
+  analysis: SV('<path d="M5.500 19.500v-6.500M12 19.500v-14M18.500 19.500v-9"/>'),
+  eye: SV('<path d="M2.800 12C4.600 8.200 8 6 12 6s7.400 2.200 9.200 6c-1.800 3.800-5.200 6-9.200 6s-7.400-2.200-9.200-6z"/><circle cx="12" cy="12" r="2.800"/>'),
+  piece: I.piece
+};
+const NAV_SOFT = { home: '<path d="M4.500 11L12 4.500 19.500 11v8a1 1 0 01-1 1h-4v-5.500h-5V20h-4a1 1 0 01-1-1z"/>', watch: I_SOFT.eye.slice(I_SOFT.eye.indexOf('>') + 1, -6), more: '<circle cx="6" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="18" cy="12" r="1.200"/>' };
+const NAV_BASE = {};
+function setIcons(light) {
+  Object.assign(I, light ? I_SOFT : I_BASE);
+  document.querySelectorAll('.rail a[data-r]').forEach(a => {
+    const k = a.dataset.r, sv = a.querySelector('svg'); if (!sv || !NAV_SOFT[k]) return;
+    if (!(k in NAV_BASE)) NAV_BASE[k] = sv.innerHTML;
+    sv.innerHTML = light ? NAV_SOFT[k] : NAV_BASE[k];
+  });
+}
 function finalPos(g) {
   if (g.fen) return fromFEN(g.fen);
   try { const p = fromFEN(g.start || START_FEN); for (const u of g.moves || []) { const m = legal(clonePos(p)).find(x => uci(x) === u); if (!m) break; make(p, m); } return p; } catch (e) { return fromFEN(START_FEN); }
@@ -3330,7 +3391,7 @@ function fileToPng(file, size) {
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url;
   });
 }
-const BOARDS = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61']];
+const BOARDS = [['violet', 'Violet', '#e5daef', '#9a6dbf'], ['green', 'Green', '#eeeed2', '#769656'], ['walnut', 'Walnut', '#ecd8b5', '#a87a51'], ['slate', 'Slate', '#dde3e8', '#7b92a5'], ['moss', 'Moss', '#e4ead0', '#6b8f58'], ['rose', 'Rose', '#f2dfe2', '#b97383'], ['ink', 'Ink', '#c9cfd8', '#424e61'], ['ice', 'Ice', '#eef2f8', '#9db2cf']];
 const TTABS = [['presets', 'Presets'], ['board', 'Board'], ['pieces', 'Pieces'], ['background', 'Background'], ['logo', 'Logo'], ['buttons', 'Buttons']];
 function activePreset() {
   const C = S.colors;

@@ -22,6 +22,7 @@ const PRESETS = {
   midnight: { name: 'Midnight', bg: '#101a2e', c1: '#17233f', c2: '#1d2c4d', c3: '#4f8cff', board: 'slate', logo: '#4f8cff' },
   rose: { name: 'Rose', bg: '#2b2226', c1: '#231b1f', c2: '#33282d', c3: '#c2587a', board: 'rose', logo: '#c2587a' },
   walnut: { name: 'Walnut', bg: '#2d2620', c1: '#241e19', c2: '#382f27', c3: '#b9854f', board: 'walnut', logo: '#c28a4f' },
+  clean: { name: 'Clean white', bg: '#f3f5f9', c1: '#ffffff', c2: '#ffffff', c3: '#3b6df0', board: 'ice', logo: '#3b6df0' },
   mono: { name: 'Graphite', bg: '#2a2a2a', c1: '#1c1c1c', c2: '#333333', c3: '#b8b8b8', board: 'ink', logo: '#b8b8b8' }
 };
 function parseHex(h) {
@@ -39,6 +40,7 @@ function applyTheme() {
   const set = (k, v) => r.setProperty(k, Array.isArray(v) ? toHex(v) : v);
   set('--bg', bg); set('--rail', c1); set('--surface', c2); set('--surface2', c1); set('--accent', c3); set('--accent-dk', mixc(c3, [0, 0, 0], .32)); set('--accent-fg', fg3);
   set('--fg', fg); set('--mut', mixc(c2, fg, .78)); set('--line', mixc(c2, fg, .24)); set('--fg1', fg1); set('--mut1', mixc(c1, fg1, .74)); set('--fgb', fgb); set('--mutb', mixc(bg, fgb, .82));
+  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; if (typeof setIcons === 'function') setIcons(light);
   set('--row', c2); set('--row-dk', mixc(c2, [0, 0, 0], .4)); set('--gbg', mixc(c2, [0, 0, 0], .18)); set('--gfill', 'rgba(' + fg.join(',') + ',.2)'); set('--accent2', mixc(c3, fg, .25));
 }
 

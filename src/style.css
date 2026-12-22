@@ -468,3 +468,38 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .topbar .loginbtn { min-height: 38px; font-size: 14px; border-radius: 8px; }
 .gacts a.btn { flex: 1; }
 .inp.idin, #chid { letter-spacing: 0; text-transform: none; text-align: left; font-family: inherit; font-size: 16px; font-weight: 500; }
+
+/* ---------- light look (Clean white preset, or any theme with a light background) ---------- */
+:root[data-board="ice"] { --light: #eef2f8; --dark: #9db2cf; }
+:root[data-look="light"] {
+  --good: #1f9d55; --bad: #d6403a; --warn: #b7791f; --arrow: #e08a10; --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+  --hair: #e3e7ee; --lift: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .06);
+}
+:root[data-look="light"] body { background: var(--bg); }
+:root[data-look="light"] .rail { background: #fff; border-right: 1px solid var(--hair); color: var(--fg1); }
+:root[data-look="light"] .rail a { color: var(--mut1); } :root[data-look="light"] .rail a.on, :root[data-look="light"] .rail a:hover { color: var(--accent); background: rgba(59, 109, 240, .08); }
+:root[data-look="light"] svg { stroke-linecap: round; stroke-linejoin: round; }
+:root[data-look="light"] .rail a svg, :root[data-look="light"] .mitem svg, :root[data-look="light"] .rowbtn svg, :root[data-look="light"] .iconbtn svg { stroke-width: 1.6; }
+:root[data-look="light"] .card, :root[data-look="light"] .rowbtn, :root[data-look="light"] .rec, :root[data-look="light"] .gcard {
+  border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 16px; }
+:root[data-look="light"] .btn { background: #fff; color: var(--fg); border: 1px solid #d9dee7; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); margin-bottom: 0; border-radius: 12px; font-weight: 600; }
+:root[data-look="light"] .btn:hover { filter: none; background: #f6f8fb; } :root[data-look="light"] .btn:active { transform: scale(.98); box-shadow: none; }
+:root[data-look="light"] .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 6px 16px rgba(59, 109, 240, .28); margin-bottom: 0; }
+:root[data-look="light"] .btn.primary:hover { background: #2f5fe0; } :root[data-look="light"] .btn.primary:active { box-shadow: none; }
+:root[data-look="light"] .btn.danger { background: #fff; color: var(--bad); border-color: #f1c9c6; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); } :root[data-look="light"] .btn.danger:hover { background: #fdf1f0; color: var(--bad); }
+:root[data-look="light"] .inp { background: #fff; border: 1px solid #d9dee7; color: var(--fg); border-radius: 12px; } :root[data-look="light"] .inp:focus { outline: 2px solid rgba(59, 109, 240, .35); border-color: var(--accent); }
+:root[data-look="light"] .topbar .iconbtn { color: var(--mutb); }
+:root[data-look="light"] .stats > div, :root[data-look="light"] .rec > div { background: #fff; border: 1px solid var(--hair); border-radius: 14px; box-shadow: var(--lift); }
+:root[data-look="light"] .gbar, :root[data-look="light"] .pbar { color: var(--fgb); }
+:root[data-look="light"] .clk { background: #fff; color: var(--fg); border: 1px solid var(--hair); box-shadow: var(--shadow); }
+:root[data-look="light"] .ovcard { background: #fff; color: var(--fg); box-shadow: 0 24px 60px rgba(16, 24, 40, .2); }
+:root[data-look="light"] .ovbtns .btn, :root[data-look="light"] .ovtiles .ovt { box-shadow: var(--shadow); }
+:root[data-look="light"] .mut, :root[data-look="light"] .note { color: var(--mut); }
+:root[data-look="light"] .mlist, :root[data-look="light"] .tcsel, :root[data-look="light"] .ib, :root[data-look="light"] .rtiles > div, :root[data-look="light"] .ovt {
+  background: #fff; border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 14px; }
+:root[data-look="light"] .mlist .mitem + .mitem { border-top: 1px solid var(--hair); }
+:root[data-look="light"] .btn.primary.sm { box-shadow: 0 3px 10px rgba(59, 109, 240, .25); }
+:root[data-look="light"] .tile { border: 1px solid var(--hair); box-shadow: var(--lift); border-radius: 16px; }
+:root[data-look="light"] .tile:not(.hero1) { background: #fff; }
+:root[data-look="light"] .tile.hero1 { border: 0; box-shadow: 0 10px 26px rgba(59, 109, 240, .3); }
+:root[data-look="light"] .tile.hero1 i.btn.primary { background: #fff; color: var(--accent); border-color: #fff; box-shadow: none; }
