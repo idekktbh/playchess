@@ -54,16 +54,41 @@ class Board {
       h += '</div>';
     }
     g.innerHTML = h;
-    if (anim && S.anim && this.pos.b[anim.t]) {
-      const to = $('.sq[data-i="' + anim.t + '"] .pc', g);
-      if (to) {
-        const a = this.vis(anim.f), b = this.vis(anim.t);
-        const dx = (a & 7) - (b & 7), dy = (a >> 3) - (b >> 3);
-        to.style.transform = 'translate(' + dx * 100 + '%,' + dy * 100 + '%)'; to.style.transition = 'none'; to.style.zIndex = 5;
-        void to.offsetWidth; to.style.transition = 'transform .14s ease-out'; to.style.transform = '';
+    this.slide(anim);
+    this.drawArrows();
+  }
+  /* chess.com style move animation: the moved piece glides in a straight line, over the others, in about 0.12 s while it slows down.
+     Found by comparing the board with what was drawn last time, so it covers clicks, the opponent's moves, castling, en passant,
+     promotion and stepping through a game. Dragged moves snap into place (the piece is already under the finger). */
+  slide(hint) {
+    const nb = this.pos.b, ob = this._ob; this._ob = nb.slice();
+    const skip = performance.now() < (this.noAnimUntil || 0);
+    if (!ob || !S.anim || (hint === false)) return;
+    const arrived = [], vacated = [];
+    for (let i = 0; i < 64; i++) { if (nb[i] !== ob[i]) { if (nb[i]) arrived.push(i); if (ob[i]) vacated.push(i); } }
+    if (!arrived.length || arrived.length > 2 || vacated.length > 3) return;
+    if (skip) { this.noAnimUntil = 0; return; }   // a dragged move: the piece is already where it was dropped
+    const used = new Set(), moves = [];
+    const sameSide = (a, b) => (a === a.toUpperCase()) === (b === b.toUpperCase());
+    for (const t of arrived) {
+      const pc = nb[t]; let f = -1;
+      if (this.last && this.last.t === t && vacated.includes(this.last.f) && !used.has(this.last.f)) f = this.last.f;
+      if (f < 0) f = vacated.find(v => !used.has(v) && ob[v] === pc);
+      if (f < 0) f = vacated.find(v => !used.has(v) && ob[v].toUpperCase() === 'P' && sameSide(ob[v], pc));   // promotion
+      if (f < 0) continue; used.add(f); moves.push([f, t]);
+    }
+    const g = this.grid, dur = 120, ease = 'cubic-bezier(.2,.75,.3,1)';
+    for (const [f, t] of moves) {
+      const el = $('.sq[data-i="' + t + '"] .pc', g); if (!el || !el.animate) continue;
+      const a = this.vis(f), b = this.vis(t), dx = (a & 7) - (b & 7), dy = (a >> 3) - (b >> 3);
+      el.style.zIndex = 6; el.style.willChange = 'transform';
+      const an = el.animate([{ transform: 'translate(' + dx * 100 + '%,' + dy * 100 + '%)' }, { transform: 'translate(0,0)' }], { duration: dur, easing: ease });
+      an.onfinish = an.oncancel = () => { el.style.zIndex = ''; el.style.willChange = ''; };
+      if (ob[t] && !sameSide(ob[t], nb[t])) {     // a captured piece fades out underneath instead of vanishing
+        const sq = $('.sq[data-i="' + t + '"]', g), gh = document.createElement('div'); gh.innerHTML = pieceHTML(ob[t]); const n = gh.firstElementChild;
+        if (sq && n) { n.style.zIndex = 1; n.style.pointerEvents = 'none'; sq.appendChild(n); const fa = n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }); fa.onfinish = () => n.remove(); }
       }
     }
-    this.drawArrows();
   }
   drawArrows() {
     let h = '<defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="var(--arrow)"/></marker></defs>';
@@ -149,7 +174,7 @@ class Board {
       if (!drag) return;
       const d = drag; drag = null; d.ghost.remove(); d.orig.style.opacity = '';
       const i = this.sqFromEvent(e);
-      if (d.moved && i >= 0 && i !== d.from) { if (!this.tryMove(d.from, i)) { this.sel = -1; this.targets = []; this.render(); } }
+      if (d.moved && i >= 0 && i !== d.from) { this.noAnimUntil = performance.now() + 400; if (!this.tryMove(d.from, i)) { this.noAnimUntil = 0; this.sel = -1; this.targets = []; this.render(); } }
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { if (drag) { drag.ghost.remove(); drag.orig.style.opacity = ''; drag = null; } });

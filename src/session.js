@@ -187,7 +187,7 @@ class FriendSession extends Session {
   constructor(code, d, net) {
     const hostW = d.hostColor === 'w';
     const players = { w: { name: hostW ? d.hostName : d.guestName, cc: hostW ? d.hostCC : d.guestCC, rating: 0, uid: hostW ? d.host : d.guest, cid: hostW ? d.hostCid : d.guestCid }, b: { name: hostW ? d.guestName : d.hostName, cc: hostW ? d.guestCC : d.hostCC, rating: 0, uid: hostW ? d.guest : d.host, cid: hostW ? d.guestCid : d.hostCid } };
-    super({ kind: 'friend', tc: d.tc, myColor: (d.hostCid ? CID === d.hostCid : net.uid === d.host) ? d.hostColor : (d.hostColor === 'w' ? 'b' : 'w'), players, rated: false });
+    super({ kind: 'friend', tc: d.tc, myColor: (d.hostCid ? CID === d.hostCid : net.uid === d.host) ? d.hostColor : (d.hostColor === 'w' ? 'b' : 'w'), players, rated: !!d.rated });
     this.code = code; this.net = net; this.ref = net.db.doc('games/' + code); this.q = Promise.resolve(); this.unsub = null; this.chatUnsub = null; this.chat = []; this.doc = d;
   }
   get oppColor() { return this.myColor === 'w' ? 'b' : 'w'; }
@@ -295,7 +295,7 @@ class FriendSession extends Session {
     const code = newCode(), d = this.doc;
     const nd = {
       host: this.net.uid, hostCid: CID, hostName: P.name, hostColor: this.oppColor === 'w' ? 'b' : 'w', guest: this.players[this.oppColor].uid, guestCid: this.players[this.oppColor].cid || null, guestName: this.players[this.oppColor].name,
-      tc: d.tc, lobby: false, status: 'playing', moves: [], clock: d.tc ? { w: d.tc.base * 1000, b: d.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null
+      tc: d.tc, rated: !!d.rated, hostCC: ccInfo(d.tc), lobby: false, status: 'playing', moves: [], clock: d.tc ? { w: d.tc.base * 1000, b: d.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null
     };
     nd.hostColor = this.oppColor;
     await this.net.db.doc('games/' + code).set(nd);
@@ -303,11 +303,11 @@ class FriendSession extends Session {
     return code;
   }
 }
-async function createFriendGame(tc, colorPref, lobby) {
+async function createFriendGame(tc, colorPref, lobby, rated) {
   const net = await getNet(); if (!net) throw new Error('offline');
   const code = newCode();
   const hostColor = colorPref === 'r' ? (Math.random() < .5 ? 'w' : 'b') : colorPref;
-  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostCC: ccInfo(tc), hostColor, guest: null, guestName: '', tc, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
+  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostCC: ccInfo(tc), hostColor, guest: null, guestName: '', tc, rated: rated !== false, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
   await net.db.doc('games/' + code).set(d);
   return { code, d, net };
 }

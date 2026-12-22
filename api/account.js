@@ -21,7 +21,19 @@ const newCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = '';
 const cleanUser = v => String(v || '').trim().toLowerCase();
 const cleanName = v => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created });
+const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created, ratings: a.ratings || null });
+const CATS = ['bullet', 'blitz', 'rapid'];
+/* ratings are computed in the browser, so the server can only bound them: legal ranges and a limit on how far one sync may move */
+function cleanRatings(inp, old) {
+  if (!inp || typeof inp !== 'object') return null; const out = Object.assign({}, old || {});
+  for (const c of CATS) {
+    const x = inp[c]; if (!x) continue; const r = +x.r, rd = +x.rd, n = Math.floor(+x.n), t = Math.floor(+x.t), o = out[c];
+    if (![r, rd, n, t].every(Number.isFinite) || r < 100 || r > 3200 || rd < 30 || rd > 350 || n < 0 || t < 0 || t > Date.now() + 6e4) return null;
+    if (o) { const dn = n - o.n; if (dn < 0) continue; if (dn > 5) return null; if (Math.abs(r - o.r) > 360 * Math.max(1, dn)) return null; }
+    out[c] = { r: Math.round(r * 100) / 100, rd: Math.round(rd * 100) / 100, n, t };
+  }
+  return out;
+}
 
 async function session(token) {
   if (!/^[a-f0-9]{48}$/.test(String(token || ''))) return null;
@@ -76,6 +88,7 @@ module.exports = async (req, res) => {
       if (b.name != null) { const n = cleanName(b.name); if (n.length < 1) return err(res, 'Enter a display name.'); acc.name = n; }
       if (b.img === null) acc.img = null;
       else if (b.img != null) { if (typeof b.img !== 'string' || !IMG.test(b.img) || b.img.length > 60000) return err(res, 'That picture is too large. Try a smaller one.'); acc.img = b.img; }
+      if (b.ratings != null) { const rr = cleanRatings(b.ratings, acc.ratings); if (!rr) return err(res, 'Those ratings were not accepted.'); acc.ratings = rr; }
       await put('pa:u:' + acc.u, acc, 3650 * DAY); return out(res, 200, { ok: true, me: mine(acc) });
     }
     return err(res, 'unknown action');

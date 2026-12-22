@@ -62,7 +62,8 @@ const Home = {
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +
       '<div class="sech"><h2>Your Games <em>' + games.length + '</em></h2><a class="lnk" href="#me">View All</a></div>' +
       (cards ? '<div class="hscroll games">' + cards + '</div>' : '<div class="empty">Games you finish show up here.</div>') +
-      '<div class="sech"><h2>Results</h2><a class="lnk" href="#me">Profile</a></div>' +
+      '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() +
+      '<div class="sech"><h2>Results</h2></div>' +
       '<div class="rtiles"><div><b class="up">' + st.w + '</b><span>Wins</span></div><div><b>' + st.d + '</b><span>Draws</span></div><div><b class="dn">' + st.l + '</b><span>Losses</span></div></div>' +
       '<div class="sticky"><a class="btn primary huge" href="#play">Play</a></div></div>';
   }
@@ -75,7 +76,7 @@ const PlayMenu = {
     const row = (href, icon, t, act) => '<' + (act ? 'button data-act="' + act + '"' : 'a href="#' + href + '"') + ' class="rowbtn">' + icon + '<b>' + t + '</b></' + (act ? 'button' : 'a') + '>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Play') + '<div class="hero">' + I.piece + '</div>' +
       '<label class="tcsel">' + I.bolt + '<span id="tclab">' + tcLabel(Play.tc) + '</span><select id="tcsel" aria-label="Time control">' + opts + '</select>' + I.chev + '</label>' +
-      '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
+      Play.ratedSeg() + '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
       '' +
       row('friend', I.friend, 'Play a Friend') + row('bots', I.bot, 'Play Bots') + row('local', I.two, 'Local 1v1') +
       '<button class="morebtn" data-act="moreRows" aria-expanded="false"><b>More</b>' + I.chev + '</button>' +

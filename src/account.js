@@ -15,6 +15,7 @@ const Acc = {
   apply(me) {
     this.me = me; P.acct = me; P.name = me.name; P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
+    this.mergeRatings(me.ratings);
     saveP();
   },
   init() {
@@ -25,6 +26,20 @@ const Acc = {
       if (j.ok) { this.apply(j.me); this.redraw(); }
       else if (j.status === 401) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
     });
+  },
+  /* ratings live on the account: keep whichever side has played more games in each category, and push local progress up */
+  mergeRatings(srv) {
+    P.ratings = P.ratings || {}; let up = false;
+    ['bullet', 'blitz', 'rapid'].forEach(c => {
+      const a = P.ratings[c], b = srv && srv[c];
+      if (b && (!a || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
+    });
+    if (up) setTimeout(() => this.syncRatings(), 300);
+  },
+  async syncRatings() {
+    if (!this.me || !this.tok) return;
+    const j = await this.api('update', { ratings: P.ratings }); if (!j.ok && j.status === 400) { /* rejected: take the server's copy */ }
+    if (j.ok && j.me && j.me.ratings) { P.ratings = Object.assign({}, j.me.ratings); saveP(); }
   },
   redraw() { if (curRoute === 'me') Profile.render(); else if (curRoute === 'home') Home.render(); },
   async save(fields) {

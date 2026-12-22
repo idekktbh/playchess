@@ -102,11 +102,45 @@ const P = Object.assign({
 }, store.get('profile', {}));
 if (!P.nameSet) P.name = P.id;
 function saveP() { store.set('profile', P); }
-/* verified chess.com connection: shown next to the name in games. Playing here never changes the chess.com rating. */
-function ccCat(tc) { return !tc ? 'rapid' : tc.base < 180 ? 'bullet' : tc.base < 600 ? 'blitz' : 'rapid'; }
-function ccInfo(tc) { return P.cc && P.cc.img ? { img: P.cc.img } : null; } /* carries the account picture into games */
-const CC_BADGE = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.4l6.6 2.4v5.1c0 4.1-2.6 7.3-6.6 8.7-4-1.4-6.6-4.6-6.6-8.7V3.8z" fill="#5fae3a"/><path d="M6.7 10.1l2.2 2.2 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function ccTag(cc) { return cc && cc.v ? '<span class="ccv" title="Verified chess.com account">' + CC_BADGE + '</span>' + (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') : ''; }
+/* ---------- ratings: Glicko, per time-control category (bullet / blitz / rapid) ----------
+   Chess.com says it uses the Glicko system. Its exact constants are not published, so the numbers here follow the standard Glicko-1
+   formulas and will not match chess.com to the point. */
+const RATING = { start: 1200, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
+function ccCat(tc) { if (!tc) return 'rapid'; const t = tc.base + 40 * (tc.inc || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
+const CAT_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+function ratingOf(cat) { const x = P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
+/* rating deviation grows while you are away, up to the starting value */
+function rdNow(x, now) { if (!x.t) return Math.min(RATING.rd0, x.rd); const days = Math.max(0, ((now || Date.now()) - x.t) / 864e5); return Math.min(RATING.rd0, Math.sqrt(x.rd * x.rd + RATING.c * RATING.c * days)); }
+function gl_g(rd) { const q = RATING.q; return 1 / Math.sqrt(1 + 3 * q * q * rd * rd / (Math.PI * Math.PI)); }
+function gl_E(r, rj, rdj) { return 1 / (1 + Math.pow(10, -gl_g(rdj) * (r - rj) / 400)); }
+/* one game: returns the new { r, rd } for a player with rating r / deviation rd, against rj / rdj, score s = 1 | .5 | 0 */
+function glicko(r, rd, rj, rdj, s) {
+  const q = RATING.q, g = gl_g(rdj), E = gl_E(r, rj, rdj), d2 = 1 / (q * q * g * g * E * (1 - E));
+  const k = q / (1 / (rd * rd) + 1 / d2), nr = r + k * g * (s - E), nrd = Math.sqrt(1 / (1 / (rd * rd) + 1 / d2));
+  return { r: nr, rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
+}
+/* what travels with a player into a game: picture + current rating in this category */
+function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; return o; }
+function ccTag(cc) { return cc && cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : ''; }
+/* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
+function ratingTiles() {
+  return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
+    return '<div class="rt rt-' + c + '"><span>' + CAT_NAME[c] + '</span><b>' + Math.round(x.r) + (prov ? '<em title="Provisional rating">?</em>' : '') + '</b><i>' + x.n + (x.n === 1 ? ' game' : ' games') + '</i></div>'; }).join('') + '</div>';
+}
+/* apply a finished rated game to the player's rating. Returns { cat, before, after, delta } or null. */
+function applyRating(s) {
+  if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
+  if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
+  const o = s.outcome(); if (!o) return null;
+  const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
+  const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
+  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), after = Math.round(nx.r);
+  P.ratings = P.ratings || {}; P.ratings[cat] = { r: nx.r, rd: nx.rd, n: x.n + 1, t: Date.now() };
+  saveP(); s.ratingChange = { cat, before, after, delta: after - before };
+  if (typeof Acc !== 'undefined' && Acc.syncRatings) Acc.syncRatings();
+  return s.ratingChange;
+}
 saveP();
 let HISTORY = store.get('games', []);
 function saveHistory() { HISTORY = HISTORY.slice(0, 80); store.set('games', HISTORY); }
@@ -226,7 +260,7 @@ function botLevel(r) {
 }
 function makeBot(strength) {
   const r = strength || pick([500, 800, 1100, 1400, 1700]);
-  return { name: String(Math.floor(1e7 + Math.random() * 9e7)), level: botLevel(r), bot: true, hue: Math.floor(Math.random() * 360) };
+  return { name: String(Math.floor(1e7 + Math.random() * 9e7)), level: botLevel(r), bot: true, hue: Math.floor(Math.random() * 360), rating: r, cc: { r: r, rd: 60 } };
 }
 const COMPUTER_LEVELS = [
   { n: 1, rating: 400, name: 'Beginner' }, { n: 2, rating: 700, name: 'Casual' }, { n: 3, rating: 1000, name: 'Club' }, { n: 4, rating: 1300, name: 'Regular' },

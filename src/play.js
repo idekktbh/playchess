@@ -86,7 +86,7 @@ const Play = {
   playerInfo(c) {
     const s = this.sess;
     if (s) return s.players[c];
-    return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccInfo(null) } : { name: 'Opponent', hue: 220, empty: true };
+    return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccPic() } : { name: 'Opponent', hue: 220, empty: true };
   },
   myCol() { return this.sess ? this.sess.myColor : 'w'; },
   /* c = the colour this avatar sits on, so tickClocks can turn it red with a wifi symbol while that player is away */
@@ -152,6 +152,7 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
+  ratedSeg() { const r = this.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -162,7 +163,7 @@ const Play = {
     if (this.tab === 'online') {
       h += '<div class="card"><div class="rowb"><h3>Quick match</h3></div>' + this.tcButtons(this.tc, 'tc') +
         '<div class="custom"><label>Custom <input id="cm" type="number" min="1" max="90" value="' + Math.round(this.tc.base / 60) + '"> min <input id="ci" type="number" min="0" max="60" value="' + this.tc.inc + '"> sec</label><button class="btn sm" data-act="customTc">Set</button></div>' +
-        '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
+        this.ratedSeg() + '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
         '<p class="note">Online matches are played against computer opponents, and each one is marked . To play a real person, use the Friend tab.</p></div>';
     } else if (this.tab === 'friend') {
       h += Social.panelHTML();
@@ -252,6 +253,7 @@ const Play = {
       if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
       HISTORY.unshift(s.record()); saveHistory(); saveP();
     }
+    if (s.kind === 'bot' || s.kind === 'friend') applyRating(s);
     if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
     o === 'win' ? Snd.win() : Snd.end();
     if ($('#boardHost')) this.refresh();
@@ -273,10 +275,15 @@ const Play = {
     const lbl = s.tc ? 'New ' + tcLabel(s.tc) : 'New game', sent = s.kind === 'friend' && this.rematchSent === s.code;
     const ico = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
     o.innerHTML = '<div class="ovcard"><div class="ovtop"><div class="ovicons"><button data-act="oshare" aria-label="Copy game">' + ico('<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>') + '</button><button data-act="osound" aria-label="Sound">' + ico(S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>') + '</button><span></span><button data-act="oclose" aria-label="Close">' + ico('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
-      '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p></div>' +
+      '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p>' + this.ratingChip(s) + '</div>' +
       '<div class="ovbody"><div class="ovbtns"><button class="btn" data-act="orematch"' + (sent ? ' disabled' : '') + '>' + (sent ? 'Request sent' : 'Rematch') + '</button><button class="btn" data-act="onew">' + esc(lbl) + '</button></div>' +
       '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>';
     this.ovTiles();
+  },
+  ratingChip(s) {
+    const c = s.ratingChange;
+    if (!c) return (s.kind === 'bot' || s.kind === 'friend') ? '<p class="ovrate un">Unrated game</p>' : '';
+    return '<p class="ovrate' + (c.delta > 0 ? ' up' : c.delta < 0 ? ' dn' : '') + '"><span>' + CAT_NAME[c.cat] + '</span><b>' + c.after + '</b><i>' + (c.delta > 0 ? '+' : c.delta < 0 ? '\u2212' : '\u00b1') + Math.abs(c.delta) + '</i></p>';
   },
   ovTiles() {
     const t = $('#ovtiles'), s = this.sess; if (!t || !s) return;
@@ -333,17 +340,19 @@ Acts.findGame = () => {
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const bot = makeBot(), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
-    Play.attach(new BotSession({ kind: 'bot', tc, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+    const mr = ratingOf(ccCat(tc)).r, target = Math.max(400, Math.min(2100, Math.round((mr + rnd(-130, 130)) / 25) * 25));
+    const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
+    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
+Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
   const lv = COMPUTER_LEVELS.find(l => l.n === Play.cLevel), color = Play.cColor === 'r' ? (Math.random() < .5 ? 'w' : 'b') : Play.cColor;
   const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
   const dr = DRILLS.find(d => d.id === Play.cDrill);
   const bot = { name: 'Computer \u00b7 ' + lv.name, level: dr ? { depth: 4, ms: 900, noise: 0 } : botLevel(lv.rating), bot: true, hue: 210 };
-  const me = { name: P.name, hue: P.hue, cc: ccInfo(dr ? null : tc) };
+  const me = { name: P.name, hue: P.hue, cc: ccPic() };
   const col = dr ? 'w' : color;
   const players = col === 'w' ? { w: me, b: bot } : { w: bot, b: me };
   Play.attach(new BotSession({ kind: 'computer', tc: dr ? null : tc, myColor: col, players, bot, startFen: dr ? dr.fen : START_FEN, goal: dr ? dr.goal : null }));

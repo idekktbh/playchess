@@ -523,6 +523,26 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 :root[data-look="light"] .tile.hero1 { border: 0; box-shadow: 0 10px 26px rgba(59, 109, 240, .3); }
 :root[data-look="light"] .tile.hero1 i.btn.primary { background: #fff; color: var(--accent); border-color: #fff; box-shadow: none; }
 
+/* ---------- ratings ---------- */
+.ratings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ratings .rt { background: var(--row); box-shadow: 0 3px 0 var(--row-dk); border-radius: 10px; padding: 12px 6px; text-align: center; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ratings .rt span { color: var(--mut); font-size: 13px; font-weight: 600; }
+.ratings .rt b { font: 700 26px var(--font-h); font-variant-numeric: tabular-nums; } .ratings .rt b em { font-style: normal; color: var(--mut); font-size: 16px; margin-left: 2px; }
+.ratings .rt i { font-style: normal; color: var(--mut); font-size: 12px; }
+.card .ratings .rt { background: var(--bg2, rgba(127,127,127,.12)); box-shadow: none; }
+:root[data-look="light"] .ratings .rt { background: #fff; box-shadow: 0 1px 2px rgba(20,30,60,.06), 0 0 0 1px rgba(20,30,60,.07); }
+.ovrate { margin: 10px 0 0; display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(127,127,127,.16); font-variant-numeric: tabular-nums; }
+.ovrate span { font-size: 13px; color: var(--mut); font-weight: 600; } .ovrate b { font: 700 22px var(--font-h); } .ovrate i { font-style: normal; font-weight: 700; font-size: 16px; }
+.ovrate.up i { color: #6fbf3a; } .ovrate.dn i { color: #e0584a; } .ovrate.un { font-size: 13px; color: var(--mut); font-weight: 600; padding: 4px 12px; }
+.ratedseg { margin: 10px 0 12px; } .ratedseg button { min-width: 84px; }
+
+/* ---------- friends ---------- */
+.frow { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); flex-wrap: wrap; }
+.frow:first-of-type { border-top: 0; }
+.frow .fmain { flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; } .frow .fmain b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .frow .fmain span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fdot { width: 10px; height: 10px; border-radius: 50%; background: rgba(127,127,127,.45); flex: none; } .fdot.on { background: #6fbf3a; box-shadow: 0 0 0 3px rgba(111,191,58,.2); }
+#frcard .cform { margin-bottom: 8px; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1424,11 +1444,45 @@ const P = Object.assign({
 }, store.get('profile', {}));
 if (!P.nameSet) P.name = P.id;
 function saveP() { store.set('profile', P); }
-/* verified chess.com connection: shown next to the name in games. Playing here never changes the chess.com rating. */
-function ccCat(tc) { return !tc ? 'rapid' : tc.base < 180 ? 'bullet' : tc.base < 600 ? 'blitz' : 'rapid'; }
-function ccInfo(tc) { return P.cc && P.cc.img ? { img: P.cc.img } : null; } /* carries the account picture into games */
-const CC_BADGE = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><path d="M10 1.4l6.6 2.4v5.1c0 4.1-2.6 7.3-6.6 8.7-4-1.4-6.6-4.6-6.6-8.7V3.8z" fill="#5fae3a"/><path d="M6.7 10.1l2.2 2.2 4.5-4.7" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function ccTag(cc) { return cc && cc.v ? '<span class="ccv" title="Verified chess.com account">' + CC_BADGE + '</span>' + (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') : ''; }
+/* ---------- ratings: Glicko, per time-control category (bullet / blitz / rapid) ----------
+   Chess.com says it uses the Glicko system. Its exact constants are not published, so the numbers here follow the standard Glicko-1
+   formulas and will not match chess.com to the point. */
+const RATING = { start: 1200, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
+function ccCat(tc) { if (!tc) return 'rapid'; const t = tc.base + 40 * (tc.inc || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
+const CAT_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+function ratingOf(cat) { const x = P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
+/* rating deviation grows while you are away, up to the starting value */
+function rdNow(x, now) { if (!x.t) return Math.min(RATING.rd0, x.rd); const days = Math.max(0, ((now || Date.now()) - x.t) / 864e5); return Math.min(RATING.rd0, Math.sqrt(x.rd * x.rd + RATING.c * RATING.c * days)); }
+function gl_g(rd) { const q = RATING.q; return 1 / Math.sqrt(1 + 3 * q * q * rd * rd / (Math.PI * Math.PI)); }
+function gl_E(r, rj, rdj) { return 1 / (1 + Math.pow(10, -gl_g(rdj) * (r - rj) / 400)); }
+/* one game: returns the new { r, rd } for a player with rating r / deviation rd, against rj / rdj, score s = 1 | .5 | 0 */
+function glicko(r, rd, rj, rdj, s) {
+  const q = RATING.q, g = gl_g(rdj), E = gl_E(r, rj, rdj), d2 = 1 / (q * q * g * g * E * (1 - E));
+  const k = q / (1 / (rd * rd) + 1 / d2), nr = r + k * g * (s - E), nrd = Math.sqrt(1 / (1 / (rd * rd) + 1 / d2));
+  return { r: nr, rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
+}
+/* what travels with a player into a game: picture + current rating in this category */
+function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; return o; }
+function ccTag(cc) { return cc && cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : ''; }
+/* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
+function ratingTiles() {
+  return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
+    return '<div class="rt rt-' + c + '"><span>' + CAT_NAME[c] + '</span><b>' + Math.round(x.r) + (prov ? '<em title="Provisional rating">?</em>' : '') + '</b><i>' + x.n + (x.n === 1 ? ' game' : ' games') + '</i></div>'; }).join('') + '</div>';
+}
+/* apply a finished rated game to the player's rating. Returns { cat, before, after, delta } or null. */
+function applyRating(s) {
+  if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
+  if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
+  const o = s.outcome(); if (!o) return null;
+  const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
+  const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
+  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), after = Math.round(nx.r);
+  P.ratings = P.ratings || {}; P.ratings[cat] = { r: nx.r, rd: nx.rd, n: x.n + 1, t: Date.now() };
+  saveP(); s.ratingChange = { cat, before, after, delta: after - before };
+  if (typeof Acc !== 'undefined' && Acc.syncRatings) Acc.syncRatings();
+  return s.ratingChange;
+}
 saveP();
 let HISTORY = store.get('games', []);
 function saveHistory() { HISTORY = HISTORY.slice(0, 80); store.set('games', HISTORY); }
@@ -1548,7 +1602,7 @@ function botLevel(r) {
 }
 function makeBot(strength) {
   const r = strength || pick([500, 800, 1100, 1400, 1700]);
-  return { name: String(Math.floor(1e7 + Math.random() * 9e7)), level: botLevel(r), bot: true, hue: Math.floor(Math.random() * 360) };
+  return { name: String(Math.floor(1e7 + Math.random() * 9e7)), level: botLevel(r), bot: true, hue: Math.floor(Math.random() * 360), rating: r, cc: { r: r, rd: 60 } };
 }
 const COMPUTER_LEVELS = [
   { n: 1, rating: 400, name: 'Beginner' }, { n: 2, rating: 700, name: 'Casual' }, { n: 3, rating: 1000, name: 'Club' }, { n: 4, rating: 1300, name: 'Regular' },
@@ -1624,16 +1678,41 @@ class Board {
       h += '</div>';
     }
     g.innerHTML = h;
-    if (anim && S.anim && this.pos.b[anim.t]) {
-      const to = $('.sq[data-i="' + anim.t + '"] .pc', g);
-      if (to) {
-        const a = this.vis(anim.f), b = this.vis(anim.t);
-        const dx = (a & 7) - (b & 7), dy = (a >> 3) - (b >> 3);
-        to.style.transform = 'translate(' + dx * 100 + '%,' + dy * 100 + '%)'; to.style.transition = 'none'; to.style.zIndex = 5;
-        void to.offsetWidth; to.style.transition = 'transform .14s ease-out'; to.style.transform = '';
+    this.slide(anim);
+    this.drawArrows();
+  }
+  /* chess.com style move animation: the moved piece glides in a straight line, over the others, in about 0.12 s while it slows down.
+     Found by comparing the board with what was drawn last time, so it covers clicks, the opponent's moves, castling, en passant,
+     promotion and stepping through a game. Dragged moves snap into place (the piece is already under the finger). */
+  slide(hint) {
+    const nb = this.pos.b, ob = this._ob; this._ob = nb.slice();
+    const skip = performance.now() < (this.noAnimUntil || 0);
+    if (!ob || !S.anim || (hint === false)) return;
+    const arrived = [], vacated = [];
+    for (let i = 0; i < 64; i++) { if (nb[i] !== ob[i]) { if (nb[i]) arrived.push(i); if (ob[i]) vacated.push(i); } }
+    if (!arrived.length || arrived.length > 2 || vacated.length > 3) return;
+    if (skip) { this.noAnimUntil = 0; return; }   // a dragged move: the piece is already where it was dropped
+    const used = new Set(), moves = [];
+    const sameSide = (a, b) => (a === a.toUpperCase()) === (b === b.toUpperCase());
+    for (const t of arrived) {
+      const pc = nb[t]; let f = -1;
+      if (this.last && this.last.t === t && vacated.includes(this.last.f) && !used.has(this.last.f)) f = this.last.f;
+      if (f < 0) f = vacated.find(v => !used.has(v) && ob[v] === pc);
+      if (f < 0) f = vacated.find(v => !used.has(v) && ob[v].toUpperCase() === 'P' && sameSide(ob[v], pc));   // promotion
+      if (f < 0) continue; used.add(f); moves.push([f, t]);
+    }
+    const g = this.grid, dur = 120, ease = 'cubic-bezier(.2,.75,.3,1)';
+    for (const [f, t] of moves) {
+      const el = $('.sq[data-i="' + t + '"] .pc', g); if (!el || !el.animate) continue;
+      const a = this.vis(f), b = this.vis(t), dx = (a & 7) - (b & 7), dy = (a >> 3) - (b >> 3);
+      el.style.zIndex = 6; el.style.willChange = 'transform';
+      const an = el.animate([{ transform: 'translate(' + dx * 100 + '%,' + dy * 100 + '%)' }, { transform: 'translate(0,0)' }], { duration: dur, easing: ease });
+      an.onfinish = an.oncancel = () => { el.style.zIndex = ''; el.style.willChange = ''; };
+      if (ob[t] && !sameSide(ob[t], nb[t])) {     // a captured piece fades out underneath instead of vanishing
+        const sq = $('.sq[data-i="' + t + '"]', g), gh = document.createElement('div'); gh.innerHTML = pieceHTML(ob[t]); const n = gh.firstElementChild;
+        if (sq && n) { n.style.zIndex = 1; n.style.pointerEvents = 'none'; sq.appendChild(n); const fa = n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }); fa.onfinish = () => n.remove(); }
       }
     }
-    this.drawArrows();
   }
   drawArrows() {
     let h = '<defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="var(--arrow)"/></marker></defs>';
@@ -1719,7 +1798,7 @@ class Board {
       if (!drag) return;
       const d = drag; drag = null; d.ghost.remove(); d.orig.style.opacity = '';
       const i = this.sqFromEvent(e);
-      if (d.moved && i >= 0 && i !== d.from) { if (!this.tryMove(d.from, i)) { this.sel = -1; this.targets = []; this.render(); } }
+      if (d.moved && i >= 0 && i !== d.from) { this.noAnimUntil = performance.now() + 400; if (!this.tryMove(d.from, i)) { this.noAnimUntil = 0; this.sel = -1; this.targets = []; this.render(); } }
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { if (drag) { drag.ghost.remove(); drag.orig.style.opacity = ''; drag = null; } });
@@ -1980,7 +2059,7 @@ class FriendSession extends Session {
   constructor(code, d, net) {
     const hostW = d.hostColor === 'w';
     const players = { w: { name: hostW ? d.hostName : d.guestName, cc: hostW ? d.hostCC : d.guestCC, rating: 0, uid: hostW ? d.host : d.guest, cid: hostW ? d.hostCid : d.guestCid }, b: { name: hostW ? d.guestName : d.hostName, cc: hostW ? d.guestCC : d.hostCC, rating: 0, uid: hostW ? d.guest : d.host, cid: hostW ? d.guestCid : d.hostCid } };
-    super({ kind: 'friend', tc: d.tc, myColor: (d.hostCid ? CID === d.hostCid : net.uid === d.host) ? d.hostColor : (d.hostColor === 'w' ? 'b' : 'w'), players, rated: false });
+    super({ kind: 'friend', tc: d.tc, myColor: (d.hostCid ? CID === d.hostCid : net.uid === d.host) ? d.hostColor : (d.hostColor === 'w' ? 'b' : 'w'), players, rated: !!d.rated });
     this.code = code; this.net = net; this.ref = net.db.doc('games/' + code); this.q = Promise.resolve(); this.unsub = null; this.chatUnsub = null; this.chat = []; this.doc = d;
   }
   get oppColor() { return this.myColor === 'w' ? 'b' : 'w'; }
@@ -2088,7 +2167,7 @@ class FriendSession extends Session {
     const code = newCode(), d = this.doc;
     const nd = {
       host: this.net.uid, hostCid: CID, hostName: P.name, hostColor: this.oppColor === 'w' ? 'b' : 'w', guest: this.players[this.oppColor].uid, guestCid: this.players[this.oppColor].cid || null, guestName: this.players[this.oppColor].name,
-      tc: d.tc, lobby: false, status: 'playing', moves: [], clock: d.tc ? { w: d.tc.base * 1000, b: d.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null
+      tc: d.tc, rated: !!d.rated, hostCC: ccInfo(d.tc), lobby: false, status: 'playing', moves: [], clock: d.tc ? { w: d.tc.base * 1000, b: d.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null
     };
     nd.hostColor = this.oppColor;
     await this.net.db.doc('games/' + code).set(nd);
@@ -2096,11 +2175,11 @@ class FriendSession extends Session {
     return code;
   }
 }
-async function createFriendGame(tc, colorPref, lobby) {
+async function createFriendGame(tc, colorPref, lobby, rated) {
   const net = await getNet(); if (!net) throw new Error('offline');
   const code = newCode();
   const hostColor = colorPref === 'r' ? (Math.random() < .5 ? 'w' : 'b') : colorPref;
-  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostCC: ccInfo(tc), hostColor, guest: null, guestName: '', tc, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
+  const d = { host: net.uid, hostCid: CID, hostName: P.name, hostCC: ccInfo(tc), hostColor, guest: null, guestName: '', tc, rated: rated !== false, lobby: !!lobby, status: 'waiting', moves: [], clock: tc ? { w: tc.base * 1000, b: tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
   await net.db.doc('games/' + code).set(d);
   return { code, d, net };
 }
@@ -2236,7 +2315,7 @@ const Play = {
   playerInfo(c) {
     const s = this.sess;
     if (s) return s.players[c];
-    return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccInfo(null) } : { name: 'Opponent', hue: 220, empty: true };
+    return c === this.myCol() ? { name: P.name, hue: P.hue, cc: ccPic() } : { name: 'Opponent', hue: 220, empty: true };
   },
   myCol() { return this.sess ? this.sess.myColor : 'w'; },
   /* c = the colour this avatar sits on, so tickClocks can turn it red with a wifi symbol while that player is away */
@@ -2302,6 +2381,7 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
+  ratedSeg() { const r = this.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -2312,7 +2392,7 @@ const Play = {
     if (this.tab === 'online') {
       h += '<div class="card"><div class="rowb"><h3>Quick match</h3></div>' + this.tcButtons(this.tc, 'tc') +
         '<div class="custom"><label>Custom <input id="cm" type="number" min="1" max="90" value="' + Math.round(this.tc.base / 60) + '"> min <input id="ci" type="number" min="0" max="60" value="' + this.tc.inc + '"> sec</label><button class="btn sm" data-act="customTc">Set</button></div>' +
-        '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
+        this.ratedSeg() + '<button class="btn primary big" data-act="findGame">Play ' + esc(tcLabel(this.tc)) + '</button>' +
         '<p class="note">Online matches are played against computer opponents, and each one is marked . To play a real person, use the Friend tab.</p></div>';
     } else if (this.tab === 'friend') {
       h += Social.panelHTML();
@@ -2402,6 +2482,7 @@ const Play = {
       if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
       HISTORY.unshift(s.record()); saveHistory(); saveP();
     }
+    if (s.kind === 'bot' || s.kind === 'friend') applyRating(s);
     if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
     o === 'win' ? Snd.win() : Snd.end();
     if ($('#boardHost')) this.refresh();
@@ -2423,10 +2504,15 @@ const Play = {
     const lbl = s.tc ? 'New ' + tcLabel(s.tc) : 'New game', sent = s.kind === 'friend' && this.rematchSent === s.code;
     const ico = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
     o.innerHTML = '<div class="ovcard"><div class="ovtop"><div class="ovicons"><button data-act="oshare" aria-label="Copy game">' + ico('<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>') + '</button><button data-act="osound" aria-label="Sound">' + ico(S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>') + '</button><span></span><button data-act="oclose" aria-label="Close">' + ico('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
-      '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p></div>' +
+      '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p>' + this.ratingChip(s) + '</div>' +
       '<div class="ovbody"><div class="ovbtns"><button class="btn" data-act="orematch"' + (sent ? ' disabled' : '') + '>' + (sent ? 'Request sent' : 'Rematch') + '</button><button class="btn" data-act="onew">' + esc(lbl) + '</button></div>' +
       '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>';
     this.ovTiles();
+  },
+  ratingChip(s) {
+    const c = s.ratingChange;
+    if (!c) return (s.kind === 'bot' || s.kind === 'friend') ? '<p class="ovrate un">Unrated game</p>' : '';
+    return '<p class="ovrate' + (c.delta > 0 ? ' up' : c.delta < 0 ? ' dn' : '') + '"><span>' + CAT_NAME[c.cat] + '</span><b>' + c.after + '</b><i>' + (c.delta > 0 ? '+' : c.delta < 0 ? '\u2212' : '\u00b1') + Math.abs(c.delta) + '</i></p>';
   },
   ovTiles() {
     const t = $('#ovtiles'), s = this.sess; if (!t || !s) return;
@@ -2483,17 +2569,19 @@ Acts.findGame = () => {
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const bot = makeBot(), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
-    Play.attach(new BotSession({ kind: 'bot', tc, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+    const mr = ratingOf(ccCat(tc)).r, target = Math.max(400, Math.min(2100, Math.round((mr + rnd(-130, 130)) / 25) * 25));
+    const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
+    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
+Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
   const lv = COMPUTER_LEVELS.find(l => l.n === Play.cLevel), color = Play.cColor === 'r' ? (Math.random() < .5 ? 'w' : 'b') : Play.cColor;
   const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
   const dr = DRILLS.find(d => d.id === Play.cDrill);
   const bot = { name: 'Computer \u00b7 ' + lv.name, level: dr ? { depth: 4, ms: 900, noise: 0 } : botLevel(lv.rating), bot: true, hue: 210 };
-  const me = { name: P.name, hue: P.hue, cc: ccInfo(dr ? null : tc) };
+  const me = { name: P.name, hue: P.hue, cc: ccPic() };
   const col = dr ? 'w' : color;
   const players = col === 'w' ? { w: me, b: bot } : { w: bot, b: me };
   Play.attach(new BotSession({ kind: 'computer', tc: dr ? null : tc, myColor: col, players, bot, startFen: dr ? dr.fen : START_FEN, goal: dr ? dr.goal : null }));
@@ -2568,7 +2656,7 @@ document.addEventListener('click', e => { if (Play.menuOpen && !e.target.closest
 Acts.gback = () => { const s = Play.sess; if (s && !s.status.over && (s.kind === 'bot' || s.kind === 'computer' || s.kind === 'friend')) { toast('Use Options to resign or abort first'); return; } location.hash = 'home'; };
 
 'use strict';
-/* ===== Player IDs and challenges. No friends list is kept; you challenge people by their ID. ===== */
+/* ===== Player IDs, challenges and a friends list. ===== */
 const Social = {
   ready: false, busy: false, offline: false, net: null, id: null,
   chs: [], outgoing: null, subs: [], hb: null, consumed: new Set(), notified: new Set(), outTimer: null,
@@ -2639,6 +2727,7 @@ const Social = {
       if (fresh) Snd.start(); this.renderIncoming();
     }, () => { }));
     this.subs.push(db.collection('challenges').where('from', '==', id).onSnapshot(s => this.onOutgoing(s.docs.map(d => Object.assign({ key: d.id }, d.data()))), () => { }));
+    this.subFriends();
   },
   async onOutgoing(list) {
     list = list.filter(c => !c.fromCid || c.fromCid === CID);
@@ -2675,7 +2764,7 @@ const Social = {
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -2687,7 +2776,7 @@ const Social = {
       const q = await this.net.db.doc('ids/' + opp.uid).get();
       if (!q.exists) { toast('Could not find your opponent.'); return false; }
       const oid = q.data().id, key = oid + '_' + this.id;
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated, to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
       toast('Rematch request sent'); return true;
     } catch (e) { toast('Could not send the rematch request.'); return false; }
   },
@@ -2700,7 +2789,7 @@ const Social = {
     const c = this.chs.find(x => x.key === key); if (!c) return;
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
     const color = c.color === 'r' ? (Math.random() < .5 ? 'w' : 'b') : c.color, code = newCode();
-    const d = { host: c.fromUid, hostCid: c.fromCid || null, hostName: c.fromName, hostCC: c.cc || null, hostColor: color, guest: this.net.uid, guestCid: CID, guestName: P.name, guestCC: ccInfo(c.tc), tc: c.tc, lobby: false, status: 'playing', moves: [], clock: c.tc ? { w: c.tc.base * 1000, b: c.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
+    const d = { host: c.fromUid, hostCid: c.fromCid || null, hostName: c.fromName, hostCC: c.cc || null, hostColor: color, guest: this.net.uid, guestCid: CID, guestName: P.name, guestCC: ccInfo(c.tc), tc: c.tc, rated: !!c.rated, lobby: false, status: 'playing', moves: [], clock: c.tc ? { w: c.tc.base * 1000, b: c.tc.base * 1000 } : null, drawOffer: null, created: Date.now(), next: null };
     try {
       await this.net.db.doc('games/' + code).set(d);
       await this.net.db.doc('challenges/' + key).update({ status: 'accepted', code });
@@ -2725,7 +2814,7 @@ const Social = {
     const h = $('#incoming'); if (!h) return;
     h.innerHTML = this.chs.filter(c => Date.now() - c.at < 120000).map(c => {
       const side = c.color === 'r' ? 'random colours' : (c.color === 'w' ? 'plays White' : 'plays Black');
-      return '<div class="inc"><div><b>ID ' + esc(c.from) + '</b> ' + (c.rematch ? 'wants a rematch' : 'challenges you') + '</div><span class="mut">' + esc(tcLabel(c.tc)) + ' \u00b7 ' + side + '</span><div class="gacts"><button class="btn primary sm" data-act="accCh" data-k="' + esc(c.key) + '">Accept</button><button class="btn sm" data-act="decCh" data-k="' + esc(c.key) + '">Decline</button></div></div>';
+      return '<div class="inc"><div><b>ID ' + esc(c.from) + '</b> ' + (c.rematch ? 'wants a rematch' : 'challenges you') + '</div><span class="mut">' + esc(tcLabel(c.tc)) + ' \u00b7 ' + (c.rated ? 'Rated' : 'Unrated') + ' \u00b7 ' + side + '</span><div class="gacts"><button class="btn primary sm" data-act="accCh" data-k="' + esc(c.key) + '">Accept</button><button class="btn sm" data-act="decCh" data-k="' + esc(c.key) + '">Decline</button></div></div>';
     }).join('');
   },
   panelHTML() {
@@ -2736,12 +2825,77 @@ const Social = {
       h += '<div class="card center"><div class="spin"></div><h3>Waiting for ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
       h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
-        '</div><label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value=""' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
-        '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>';
+        '</div>' + Play.ratedSeg() + '<label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>' + this.friendsCard();
     }
     return h;
   }
 };
+/* ---------- friends: one document per pair in `frs`, keyed by the two names in order. pending -> accepted; either side can delete it. ---------- */
+Object.assign(Social, {
+  frA: [], frB: [], friends: [], frIn: [], frOut: [], finfo: {}, frNotified: new Set(), frTimer: null,
+  frKey(x, y) { return x < y ? x + '_' + y : y + '_' + x; },
+  subFriends() {
+    const db = this.net.db, id = this.id; this.frA = []; this.frB = []; this.friends = []; this.frIn = []; this.frOut = [];
+    const rows = s => s.docs.map(d => Object.assign({ key: d.id }, d.data()));
+    this.subs.push(db.collection('frs').where('a', '==', id).onSnapshot(s => { this.frA = rows(s); this.frChanged(); }, () => { }));
+    this.subs.push(db.collection('frs').where('b', '==', id).onSnapshot(s => { this.frB = rows(s); this.frChanged(); }, () => { }));
+    if (!this.frTimer) this.frTimer = setInterval(() => { if (!document.hidden && (this.friends.length || this.frIn.length)) this.loadFinfo(); }, 15000);
+  },
+  frChanged() {
+    const id = this.id, all = this.frA.concat(this.frB), other = x => x.a === id ? x.b : x.a;
+    this.friends = all.filter(x => x.status === 'accepted').map(other).sort();
+    this.frIn = all.filter(x => x.status === 'pending' && x.by !== id).map(x => Object.assign({ id: other(x) }, x));
+    this.frOut = all.filter(x => x.status === 'pending' && x.by === id).map(x => Object.assign({ id: other(x) }, x));
+    let fresh = false; for (const x of this.frIn) { const k = x.key + x.at; if (!this.frNotified.has(k)) { this.frNotified.add(k); fresh = true; } }
+    if (fresh) { Snd.start(); toast('You have a new friend request.'); }
+    this.renderFriends(); this.loadFinfo();
+  },
+  async loadFinfo() {
+    const ids = Array.from(new Set(this.friends.concat(this.frIn.map(x => x.id), this.frOut.map(x => x.id))));
+    await Promise.all(ids.map(async fid => {
+      try { const s = await this.net.db.doc('users/' + fid).get(); if (s.exists) { const d = s.data(); this.finfo[fid] = { name: d.name || fid, seen: d.seen || 0, playing: d.playing || null }; } } catch (e) { }
+    }));
+    this.renderFriends();
+  },
+  isOnline(fid) { const f = this.finfo[fid]; return !!f && Date.now() - f.seen < (this.net && this.net.remote ? 55000 : 200000); },
+  friendsCard() {
+    return '<div class="card" id="frcard"><div class="rowb"><h3>Friends</h3><span class="chip" id="frcount">' + this.friends.length + '</span></div>' +
+      '<div class="cform"><input id="fradd" class="inp idin" maxlength="25" placeholder="Add by username or ID" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.fradDraft || '') + '"><button class="btn primary" data-act="fradd">Add</button></div>' +
+      '<div id="frbox">' + this.friendsHTML() + '</div></div>';
+  },
+  friendsHTML() {
+    const nm = fid => (this.finfo[fid] && this.finfo[fid].name) || fid;
+    let h = '';
+    if (this.frIn.length) h += '<label class="lbl">Requests</label>' + this.frIn.map(x => '<div class="frow"><div class="fmain"><b>' + esc(nm(x.id)) + '</b><span class="mut">@' + esc(x.id) + ' wants to be friends</span></div><button class="btn primary sm" data-act="fracc" data-id="' + esc(x.id) + '">Accept</button><button class="btn sm" data-act="frdec" data-id="' + esc(x.id) + '">Decline</button></div>').join('');
+    if (this.friends.length) h += '<label class="lbl">Your friends</label>' + this.friends.map(fid => {
+      const on = this.isOnline(fid), f = this.finfo[fid], st = !on ? 'Offline' : f && f.playing ? 'In a game' : 'Online';
+      return '<div class="frow"><span class="fdot' + (on ? ' on' : '') + '" aria-hidden="true"></span><div class="fmain"><b>' + esc(nm(fid)) + '</b><span class="mut">@' + esc(fid) + ' \u00b7 ' + st + '</span></div><button class="btn primary sm" data-act="frch" data-id="' + esc(fid) + '">Challenge</button><button class="btn ghost sm" data-act="frrm" data-id="' + esc(fid) + '" aria-label="Remove ' + esc(fid) + '">Remove</button></div>';
+    }).join('') + '<p class="note">Challenges use the time control and Rated setting above.</p>';
+    else if (!this.frIn.length) h += '<p class="mut">No friends yet. Add someone by their username or ID.</p>';
+    if (this.frOut.length) h += '<p class="note">Request sent to ' + this.frOut.map(x => esc(x.id)).join(', ') + '.</p>';
+    return h;
+  },
+  renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; },
+  async addFriend(idStr) {
+    if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
+    const u = await this.lookup(idStr); if (!u) return false;
+    if (this.friends.includes(u.id)) { toast('You are already friends with ' + u.id + '.'); return false; }
+    if (this.frOut.some(x => x.id === u.id)) { toast('You already sent ' + u.id + ' a request.'); return false; }
+    if (this.frIn.some(x => x.id === u.id)) { await this.acceptFriend(u.id); return true; }
+    try { await this.net.db.doc('frs/' + this.frKey(this.id, u.id)).set({ a: this.id < u.id ? this.id : u.id, b: this.id < u.id ? u.id : this.id, by: this.id, status: 'pending', at: Date.now() }); toast('Friend request sent to ' + u.id); return true; }
+    catch (e) { toast('Could not send the request.'); return false; }
+  },
+  async acceptFriend(fid) { try { await this.net.db.doc('frs/' + this.frKey(this.id, fid)).update({ status: 'accepted', at: Date.now() }); toast('You and ' + fid + ' are now friends.'); } catch (e) { toast('Could not accept the request.'); } },
+  async dropFriend(fid) { try { await this.net.db.doc('frs/' + this.frKey(this.id, fid)).delete(); } catch (e) { toast('Could not update your friends.'); } }
+});
+Acts.fradd = async () => { const i = $('#fradd'); if (!i) return; if (await Social.addFriend(i.value)) { i.value = ''; Play.fradDraft = ''; } };
+Acts.fracc = el => Social.acceptFriend(el.dataset.id);
+Acts.frdec = el => Social.dropFriend(el.dataset.id);
+Acts.frch = el => Social.challenge(el.dataset.id);
+Acts.frrm = el => { const fid = el.dataset.id; openModal({ title: 'Remove ' + fid + '?', body: '<p>They disappear from your friends list and you from theirs. You can add each other again later.</p>', actions: [{ label: 'Cancel' }, { label: 'Remove', cls: 'primary', fn: () => Social.dropFriend(fid) }] }); };
+document.addEventListener('input', e => { if (e.target.id === 'fradd') Play.fradDraft = e.target.value; });
+document.addEventListener('keydown', e => { if (e.target.id === 'fradd' && e.key === 'Enter') { e.preventDefault(); Acts.fradd(); } });
 Acts.retryNet = () => { Social.busy = false; Social.offline = false; Social.ready = false; Social.refreshUI(); Social.init(); };
 Acts.copyId = () => { try { navigator.clipboard.writeText(Social.id).then(() => toast(Acc.me ? 'Username copied' : 'ID copied'), () => toast('Select the number and copy it')); } catch (e) { toast('Select the number and copy it'); } };
 Acts.sendCh = () => { const v = $('#chid').value; Play.chidDraft = v; Social.challenge(v); };
@@ -2767,6 +2921,7 @@ const Acc = {
   apply(me) {
     this.me = me; P.acct = me; P.name = me.name; P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
+    this.mergeRatings(me.ratings);
     saveP();
   },
   init() {
@@ -2777,6 +2932,20 @@ const Acc = {
       if (j.ok) { this.apply(j.me); this.redraw(); }
       else if (j.status === 401) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
     });
+  },
+  /* ratings live on the account: keep whichever side has played more games in each category, and push local progress up */
+  mergeRatings(srv) {
+    P.ratings = P.ratings || {}; let up = false;
+    ['bullet', 'blitz', 'rapid'].forEach(c => {
+      const a = P.ratings[c], b = srv && srv[c];
+      if (b && (!a || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
+    });
+    if (up) setTimeout(() => this.syncRatings(), 300);
+  },
+  async syncRatings() {
+    if (!this.me || !this.tok) return;
+    const j = await this.api('update', { ratings: P.ratings }); if (!j.ok && j.status === 400) { /* rejected: take the server's copy */ }
+    if (j.ok && j.me && j.me.ratings) { P.ratings = Object.assign({}, j.me.ratings); saveP(); }
   },
   redraw() { if (curRoute === 'me') Profile.render(); else if (curRoute === 'home') Home.render(); },
   async save(fields) {
@@ -3231,7 +3400,8 @@ const Home = {
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +
       '<div class="sech"><h2>Your Games <em>' + games.length + '</em></h2><a class="lnk" href="#me">View All</a></div>' +
       (cards ? '<div class="hscroll games">' + cards + '</div>' : '<div class="empty">Games you finish show up here.</div>') +
-      '<div class="sech"><h2>Results</h2><a class="lnk" href="#me">Profile</a></div>' +
+      '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() +
+      '<div class="sech"><h2>Results</h2></div>' +
       '<div class="rtiles"><div><b class="up">' + st.w + '</b><span>Wins</span></div><div><b>' + st.d + '</b><span>Draws</span></div><div><b class="dn">' + st.l + '</b><span>Losses</span></div></div>' +
       '<div class="sticky"><a class="btn primary huge" href="#play">Play</a></div></div>';
   }
@@ -3244,7 +3414,7 @@ const PlayMenu = {
     const row = (href, icon, t, act) => '<' + (act ? 'button data-act="' + act + '"' : 'a href="#' + href + '"') + ' class="rowbtn">' + icon + '<b>' + t + '</b></' + (act ? 'button' : 'a') + '>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Play') + '<div class="hero">' + I.piece + '</div>' +
       '<label class="tcsel">' + I.bolt + '<span id="tclab">' + tcLabel(Play.tc) + '</span><select id="tcsel" aria-label="Time control">' + opts + '</select>' + I.chev + '</label>' +
-      '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
+      Play.ratedSeg() + '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
       '' +
       row('friend', I.friend, 'Play a Friend') + row('bots', I.bot, 'Play Bots') + row('local', I.two, 'Local 1v1') +
       '<button class="morebtn" data-act="moreRows" aria-expanded="false"><b>More</b>' + I.chev + '</button>' +
@@ -3359,7 +3529,7 @@ const Profile = {
         '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
         '<div class="card"><h3>Account</h3><p class="mut">Create an account to get a username that friends can search, watch or challenge, plus your own display name and picture.</p>' + (Acc.site ? '<div class="gacts"><a class="btn primary" href="#login" data-act="aulink" data-m="signup">Create account</a><a class="btn" href="#login" data-act="aulink" data-m="login">Log in</a></div>' : '<p class="note">Accounts work on the playchess website, not inside the Claude preview.</p>') + '</div>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
-      accountCards +
+      accountCards + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
       '<input id="gsearch" class="inp" placeholder="Search by name or ID" value="' + esc(this.q) + '" autocomplete="off">' +

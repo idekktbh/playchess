@@ -2,9 +2,9 @@
 /* playchess database endpoint. One POST route, tiny document store:
      documents live in a hash per collection:  pc:c:<collection path>  field=<doc id>  value=<json>          */
 const { run, configured, names } = require('./_store');
-const ROOTS = new Set(['users', 'ids', 'games', 'challenges']);
+const ROOTS = new Set(['users', 'ids', 'games', 'challenges', 'frs']);
 const TTL = 3 * 86400;
-const PATH = /^[A-Za-z0-9_-]{1,40}(\/[A-Za-z0-9_-]{1,40}){0,3}$/;
+const PATH = /^[A-Za-z0-9_-]{1,60}(\/[A-Za-z0-9_-]{1,60}){0,3}$/;
 const split = p => { const i = p.lastIndexOf('/'); return { coll: i < 0 ? '' : p.slice(0, i), id: p.slice(i + 1) }; };
 const ck = c => 'pc:c:' + c;
 function bad(res, code, msg) { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ error: msg })); }
