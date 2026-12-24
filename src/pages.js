@@ -98,8 +98,8 @@ const Profile = {
       : '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
         '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
         '<div class="card"><h3>Account</h3><p class="mut">Create an account to get a username that friends can search, watch or challenge, plus your own display name and picture.</p>' + (Acc.site ? '<div class="gacts"><a class="btn primary" href="#login" data-act="aulink" data-m="signup">Create account</a><a class="btn" href="#login" data-act="aulink" data-m="login">Log in</a></div>' : '<p class="note">Accounts work on the playchess website, not inside the Claude preview.</p>') + '</div>';
-    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
-      accountCards + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
+    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + (Acc.me ? badgesHTML(Acc.me.u, 8) : '') + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
+      accountCards + (m && m.admin ? '<div class="card"><div class="rowb"><h3>Staff</h3><span class="mut">Admin</span></div><a class="btn primary" href="#' + ADMIN_ROUTE + '">Open staff console</a></div>' : '') + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
       '<input id="gsearch" class="inp" placeholder="Search by name or ID" value="' + esc(this.q) + '" autocomplete="off">' +
@@ -155,7 +155,7 @@ const Theme = {
         slots += '<div class="slot"><div class="thumb' + (c === 'b' ? ' dk' : '') + '"' + (has ? ' style="background-image:url(' + PIMGS[k] + ')"' : '') + '>' + (has ? '' : '<span class="pc ' + c + '" style="position:static">' + GLYPH[t] + '\uFE0E</span>') + '</div><span class="sn">' + (c === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[t] + '</span>' +
           '<div class="gacts"><label class="btn sm">Upload<input type="file" accept="image/*" data-k="' + k + '" hidden></label>' + (has ? '<button class="btn sm ghost" data-act="pclear" data-k="' + k + '" aria-label="Remove image">\u2715</button>' : '') + '</div></div>';
       }
-      return '<div class="seg">' + [['flat', 'Default'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
+      return '<div class="seg wrap">' + [['flat', 'Default'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + CFG.psets.map(p => '<button class="' + (S.pieces === p.id ? 'on' : '') + '" data-act="pieces" data-v="' + esc(p.id) + '"><img class="spv" alt="" src="' + esc(p.prev) + '">' + esc(p.name) + '</button>').join('') + '</div>' +
         (S.pieces === 'custom' ? '<p class="mut">Upload a different image for each piece. A piece without an image shows a simple placeholder. Images stay on this device.</p><div class="slots">' + slots + '</div><button class="btn" data-act="pclearall">Remove all images</button>' : '');
     }
     if (tab === 'background') return '<p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + this.colorRow('bg', 'Background', T.bg) + this.colorRow('c2', 'Panels', T.c2) + this.colorRow('c1', 'Tab bar and inputs', T.c1);
@@ -181,7 +181,7 @@ Acts.preset = el => { const p = PRESETS[el.dataset.k]; S.preset = el.dataset.k; 
 Acts.logomatch = () => { S.logo = S.colors.c3; saveS(); Theme.refreshBody(); };
 Acts.logoreset = () => { S.logo = ''; saveS(); Theme.refreshBody(); };
 Acts.board = el => { S.board = el.dataset.v; saveS(); Theme.refreshBody(); };
-Acts.pieces = el => { S.pieces = el.dataset.v; saveS(); Theme.refreshBody(); Theme.preview(); };
+Acts.pieces = async el => { const v = el.dataset.v; if (/^s_/.test(v)) { if (!(await CFG.ensureSet(v))) { toast('Could not load that piece set.'); return; } } S.pieces = v; saveS(); Theme.refreshBody(); Theme.preview(); };
 Acts.pclear = el => { delete PIMGS[el.dataset.k]; savePimgs(); Theme.render(); };
 Acts.pclearall = () => { PIMGS = {}; savePimgs(); if (S.pieces === 'custom') { S.pieces = 'flat'; saveS(); } Theme.render(); };
 document.addEventListener('input', e => {

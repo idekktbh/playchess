@@ -67,7 +67,7 @@ function applyLogo() {
   const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = 'v2' + (t ? toHex(t) : '') + (light ? 'L' : 'D');
   /* look the images up again when applying: the recolour finishes after the page may have drawn new ones (e.g. right after a refresh) */
   const put = u => $$('img[data-logo]').forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
-  if (!t && !light) return put(LOGO.orig);
+  if (LOGO.custom || (!t && !light)) return put(LOGO.orig);
   if (!LOGO.cache[key]) { const sv = store.get('logo2', null); if (sv && sv.k === key && sv.u) LOGO.cache[key] = sv.u; } // last recolour is kept, so a refresh shows it straight away
   if (LOGO.cache[key]) return put(LOGO.cache[key]);
   const im = new Image(); im.onload = () => {
@@ -121,8 +121,8 @@ function glicko(r, rd, rj, rdj, s) {
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
-function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; return o; }
-function ccTag(cc) { return cc && cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : ''; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
+function ccTag(cc) { return cc ? (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
   return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
@@ -131,6 +131,7 @@ function ratingTiles() {
 /* apply a finished rated game to the player's rating. Returns { cat, before, after, delta } or null. */
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
+  if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
   if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);

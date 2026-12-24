@@ -56,7 +56,7 @@ const Home = {
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
       '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
-      '<div class="hscroll tiles">' +
+      CFG.bannerHTML() + '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +

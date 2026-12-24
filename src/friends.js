@@ -102,12 +102,13 @@ const Social = {
     catch (e) { toast('Could not look that ID up.'); return null; }
   },
   async challenge(idStr) {
+    if (CFG.flags.friends === false) { toast('Friends and challenges are switched off for now.'); return; }
     if (!this.ready) { toast(window.claude ? 'Challenges need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -210,10 +211,10 @@ Object.assign(Social, {
   friendsHTML() {
     const nm = fid => (this.finfo[fid] && this.finfo[fid].name) || fid;
     let h = '';
-    if (this.frIn.length) h += '<label class="lbl">Requests</label>' + this.frIn.map(x => '<div class="frow"><div class="fmain"><b>' + esc(nm(x.id)) + '</b><span class="mut">@' + esc(x.id) + ' wants to be friends</span></div><button class="btn primary sm" data-act="fracc" data-id="' + esc(x.id) + '">Accept</button><button class="btn sm" data-act="frdec" data-id="' + esc(x.id) + '">Decline</button></div>').join('');
+    if (this.frIn.length) h += '<label class="lbl">Requests</label>' + this.frIn.map(x => '<div class="frow"><div class="fmain"><b>' + esc(nm(x.id)) + badgesHTML(x.id) + '</b><span class="mut">@' + esc(x.id) + ' wants to be friends</span></div><button class="btn primary sm" data-act="fracc" data-id="' + esc(x.id) + '">Accept</button><button class="btn sm" data-act="frdec" data-id="' + esc(x.id) + '">Decline</button></div>').join('');
     if (this.friends.length) h += '<label class="lbl">Your friends</label>' + this.friends.map(fid => {
       const on = this.isOnline(fid), f = this.finfo[fid], st = !on ? 'Offline' : f && f.playing ? 'In a game' : 'Online';
-      return '<div class="frow"><span class="fdot' + (on ? ' on' : '') + '" aria-hidden="true"></span><div class="fmain"><b>' + esc(nm(fid)) + '</b><span class="mut">@' + esc(fid) + ' \u00b7 ' + st + '</span></div><button class="btn primary sm" data-act="frch" data-id="' + esc(fid) + '">Challenge</button><button class="btn ghost sm" data-act="frrm" data-id="' + esc(fid) + '" aria-label="Remove ' + esc(fid) + '">Remove</button></div>';
+      return '<div class="frow"><span class="fdot' + (on ? ' on' : '') + '" aria-hidden="true"></span><div class="fmain"><b>' + esc(nm(fid)) + badgesHTML(fid) + '</b><span class="mut">@' + esc(fid) + ' \u00b7 ' + st + '</span></div><button class="btn primary sm" data-act="frch" data-id="' + esc(fid) + '">Challenge</button><button class="btn ghost sm" data-act="frrm" data-id="' + esc(fid) + '" aria-label="Remove ' + esc(fid) + '">Remove</button></div>';
     }).join('') + '<p class="note">Challenges use the time control and Rated setting above.</p>';
     else if (!this.frIn.length) h += '<p class="mut">No friends yet. Add someone by their username or ID.</p>';
     if (this.frOut.length) h += '<p class="note">Request sent to ' + this.frOut.map(x => esc(x.id)).join(', ') + '.</p>';
@@ -221,6 +222,7 @@ Object.assign(Social, {
   },
   renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; },
   async addFriend(idStr) {
+    if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
     const u = await this.lookup(idStr); if (!u) return false;
     if (this.friends.includes(u.id)) { toast('You are already friends with ' + u.id + '.'); return false; }

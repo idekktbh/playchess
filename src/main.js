@@ -1,6 +1,6 @@
 'use strict';
 /* ===== app shell: router, nav, global events ===== */
-const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options };
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: Adm };
 let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
@@ -25,7 +25,7 @@ document.addEventListener('keydown', e => {
 setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over) { if (Play.sess.flagCheck) Play.sess.flagCheck(); if (Play.sess.idleCheck && !Play.sess.status.over) Play.sess.idleCheck(); } }, 100);
 
 (function init() {
-  applyLook();
+  applyLook(); CFG.load();
   window.addEventListener('hashchange', route);
   route();
 })();

@@ -543,6 +543,40 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .fdot { width: 10px; height: 10px; border-radius: 50%; background: rgba(127,127,127,.45); flex: none; } .fdot.on { background: #6fbf3a; box-shadow: 0 0 0 3px rgba(111,191,58,.2); }
 #frcard .cform { margin-bottom: 8px; }
 
+/* ---------- staff console ---------- */
+.sbanner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; color: #fff; background: var(--bc, #3b6df0); font-weight: 600; font-size: 14px; } .sbanner span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sbanner button { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; opacity: .85; }
+.bdgs { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: -3px; }
+.bdg { display: inline-flex; align-items: center; gap: 5px; color: var(--bc); } .bdg svg { width: 18px; height: 18px; fill: currentColor; flex: none; } .bdg.sm svg { width: 16px; height: 16px; }
+.bdg i { font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 9px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--bc) 16%, transparent); display: inline-flex; align-items: center; gap: 5px; } .bdg:not(.sm) { background: none; }
+.bdg:not(.sm) { padding: 3px 10px 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--bc) 16%, transparent); } .bdg:not(.sm) i { background: none; padding: 0; color: var(--fg); }
+.page.adm { max-width: 1040px; width: 100%; margin: 0 auto; padding-bottom: 80px; display: flex; flex-direction: column; gap: 14px; }
+.admhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .admhead h1 { margin: 0; font-size: 26px; }
+.admtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; } .admtabs button { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; background: var(--surface2); color: var(--fg); } .admtabs button.on { background: var(--accent); color: var(--accent-fg); }
+.atiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; } .atile { background: var(--surface); border-radius: 10px; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; } .atile b { font: 700 26px var(--font-h); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; } .atile span { color: var(--mut); font-size: 13px; }
+.agrid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.trow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .trow .rk { width: 20px; color: var(--mut); font-weight: 700; } .trow a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); } .trow b { font-variant-numeric: tabular-nums; } .trow i { color: var(--mut); font-style: normal; font-size: 12px; }
+.utool { display: flex; gap: 8px; flex-wrap: wrap; } .utool .inp { flex: 1 1 160px; min-width: 0; }
+.usplit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; } @media (min-width: 860px) { .usplit { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
+.ulist { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
+.urow { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); cursor: pointer; text-align: left; width: 100%; } .urow:hover, .urow.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.urow .un { flex: 1; min-width: 0; display: flex; flex-direction: column; } .urow .un b, .urow .un i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .urow .un i { color: var(--mut); font-style: normal; font-size: 12px; } .urow .rt { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--mut); min-width: 34px; text-align: right; }
+.udet h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; } .udet h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
+.erow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 70px 54px auto auto; gap: 6px; align-items: center; padding: 5px 0; } .erow .mut { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) { .erow { grid-template-columns: repeat(4, minmax(0, 1fr)); } .erow > b { grid-column: 1; } .erow .mut { grid-column: 2 / 5; } .erow .btn { padding-inline: 6px; } }
+.inp.sm { padding: 7px 8px; min-width: 0; width: 100%; } .inp.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; } textarea.inp { resize: vertical; width: 100%; }
+.bchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .bchip { display: inline-flex; align-items: center; gap: 4px; } .bchip button { border: 0; background: none; color: var(--mut); cursor: pointer; font-size: 14px; }
+.bdprev { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface2); margin-bottom: 8px; }
+.cpair { display: flex; gap: 8px; } .cpair .admc { width: 48px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; flex: none; } .cpair .inp { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; } .ico { aspect-ratio: 1; border: 2px solid transparent; border-radius: 8px; background: var(--surface2); cursor: pointer; display: grid; place-items: center; color: var(--fg); } .ico svg { width: 22px; height: 22px; fill: currentColor; } .ico.on { border-color: var(--accent); color: var(--accent); }
+.blist { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); } .blist:first-of-type { border-top: 0; } .blist > .mut { flex: 1 1 120px; min-width: 0; font-size: 13px; } .blist > b { flex: 1 1 100px; min-width: 0; } .blist > i { font-style: normal; color: var(--mut); font-size: 12px; margin-left: auto; }
+.ppv { border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 1fr 74px; grid-template-rows: 18px 1fr; gap: 8px; height: 120px; } .ppbar { grid-column: 1 / 3; border-radius: 6px; } .ppcard { border-radius: 8px; padding: 10px; display: flex; align-items: flex-end; } .ppcard span { width: 60%; height: 22px; border-radius: 6px; } .ppbd { display: grid; grid-template-columns: 1fr 1fr; border-radius: 6px; overflow: hidden; align-self: center; aspect-ratio: 1; } .ppbd i { display: block; }
+.bopv, .mini { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; } .bopv { width: 120px; aspect-ratio: 1; border-radius: 8px; margin-bottom: 6px; } .bopv i, .mini i { display: block; aspect-ratio: 1; } .blist .mini { width: 36px; border-radius: 5px; flex: none; }
+.chk { display: flex; gap: 8px; align-items: center; margin: 10px 0; } .seg.wrap { flex-wrap: wrap; } .seg.wrap button { flex: 1 1 90px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .spv { width: 22px; height: 22px; object-fit: contain; } .spv.big { width: 36px; height: 36px; }
+.swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .swrow:first-of-type { border-top: 0; } .swrow span { display: flex; flex-direction: column; } .swrow i { font-style: normal; color: var(--mut); font-size: 13px; } .swrow input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.lp2 { background: repeating-conic-gradient(rgba(127,127,127,.18) 0 25%, transparent 0 50%) 0 0 / 16px 16px; border-radius: 10px; padding: 16px; } .lp2 img { max-width: 100%; max-height: 90px; display: block; margin: 0 auto; }
+.lrow2 { display: grid; grid-template-columns: 110px 90px 1fr; gap: 4px 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; } .lrow2 time { color: var(--mut); } .lrow2 i { grid-column: 2 / 4; color: var(--mut); font-style: normal; overflow-wrap: anywhere; } .lrow2:empty { display: none; }
+@media (max-width: 560px) { .lrow2 { grid-template-columns: 1fr 1fr; } .lrow2 span, .lrow2 i { grid-column: 1 / 3; } }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1409,7 +1443,7 @@ function applyLogo() {
   const t = parseHex(S.logo || ''), bgc = parseHex(S.colors.bg) || [42, 43, 37], light = lum(bgc) > .45, key = 'v2' + (t ? toHex(t) : '') + (light ? 'L' : 'D');
   /* look the images up again when applying: the recolour finishes after the page may have drawn new ones (e.g. right after a refresh) */
   const put = u => $$('img[data-logo]').forEach(i => { if (i.getAttribute('src') !== u) i.setAttribute('src', u); });
-  if (!t && !light) return put(LOGO.orig);
+  if (LOGO.custom || (!t && !light)) return put(LOGO.orig);
   if (!LOGO.cache[key]) { const sv = store.get('logo2', null); if (sv && sv.k === key && sv.u) LOGO.cache[key] = sv.u; } // last recolour is kept, so a refresh shows it straight away
   if (LOGO.cache[key]) return put(LOGO.cache[key]);
   const im = new Image(); im.onload = () => {
@@ -1463,8 +1497,8 @@ function glicko(r, rd, rj, rdj, s) {
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
-function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; return o; }
-function ccTag(cc) { return cc && cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : ''; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
+function ccTag(cc) { return cc ? (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
   return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
@@ -1473,6 +1507,7 @@ function ratingTiles() {
 /* apply a finished rated game to the player's rating. Returns { cat, before, after, delta } or null. */
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
+  if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
   if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
@@ -2381,7 +2416,7 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
-  ratedSeg() { const r = this.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
+  ratedSeg() { const r = this.rated !== false && CFG.flags.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -2566,12 +2601,13 @@ document.addEventListener('change', e => {
   if (e.target.id === 'cdr') Play.cDrill = e.target.value;
 });
 Acts.findGame = () => {
+  if (CFG.flags.online === false) { toast('Online play is paused for a moment. Try again soon.'); return; }
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const mr = ratingOf(ccCat(tc)).r, target = Math.max(100, Math.min(2100, Math.round((mr + rnd(-130, 130)) / 25) * 25));
+    const mr = ratingOf(ccCat(tc)).r, target = Math.max(100, Math.min(2100, Math.round((mr + rnd(-130, 130) + CFG.botOffset) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
-    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false && CFG.flags.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
 Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
@@ -2759,12 +2795,13 @@ const Social = {
     catch (e) { toast('Could not look that ID up.'); return null; }
   },
   async challenge(idStr) {
+    if (CFG.flags.friends === false) { toast('Friends and challenges are switched off for now.'); return; }
     if (!this.ready) { toast(window.claude ? 'Challenges need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -2867,10 +2904,10 @@ Object.assign(Social, {
   friendsHTML() {
     const nm = fid => (this.finfo[fid] && this.finfo[fid].name) || fid;
     let h = '';
-    if (this.frIn.length) h += '<label class="lbl">Requests</label>' + this.frIn.map(x => '<div class="frow"><div class="fmain"><b>' + esc(nm(x.id)) + '</b><span class="mut">@' + esc(x.id) + ' wants to be friends</span></div><button class="btn primary sm" data-act="fracc" data-id="' + esc(x.id) + '">Accept</button><button class="btn sm" data-act="frdec" data-id="' + esc(x.id) + '">Decline</button></div>').join('');
+    if (this.frIn.length) h += '<label class="lbl">Requests</label>' + this.frIn.map(x => '<div class="frow"><div class="fmain"><b>' + esc(nm(x.id)) + badgesHTML(x.id) + '</b><span class="mut">@' + esc(x.id) + ' wants to be friends</span></div><button class="btn primary sm" data-act="fracc" data-id="' + esc(x.id) + '">Accept</button><button class="btn sm" data-act="frdec" data-id="' + esc(x.id) + '">Decline</button></div>').join('');
     if (this.friends.length) h += '<label class="lbl">Your friends</label>' + this.friends.map(fid => {
       const on = this.isOnline(fid), f = this.finfo[fid], st = !on ? 'Offline' : f && f.playing ? 'In a game' : 'Online';
-      return '<div class="frow"><span class="fdot' + (on ? ' on' : '') + '" aria-hidden="true"></span><div class="fmain"><b>' + esc(nm(fid)) + '</b><span class="mut">@' + esc(fid) + ' \u00b7 ' + st + '</span></div><button class="btn primary sm" data-act="frch" data-id="' + esc(fid) + '">Challenge</button><button class="btn ghost sm" data-act="frrm" data-id="' + esc(fid) + '" aria-label="Remove ' + esc(fid) + '">Remove</button></div>';
+      return '<div class="frow"><span class="fdot' + (on ? ' on' : '') + '" aria-hidden="true"></span><div class="fmain"><b>' + esc(nm(fid)) + badgesHTML(fid) + '</b><span class="mut">@' + esc(fid) + ' \u00b7 ' + st + '</span></div><button class="btn primary sm" data-act="frch" data-id="' + esc(fid) + '">Challenge</button><button class="btn ghost sm" data-act="frrm" data-id="' + esc(fid) + '" aria-label="Remove ' + esc(fid) + '">Remove</button></div>';
     }).join('') + '<p class="note">Challenges use the time control and Rated setting above.</p>';
     else if (!this.frIn.length) h += '<p class="mut">No friends yet. Add someone by their username or ID.</p>';
     if (this.frOut.length) h += '<p class="note">Request sent to ' + this.frOut.map(x => esc(x.id)).join(', ') + '.</p>';
@@ -2878,6 +2915,7 @@ Object.assign(Social, {
   },
   renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; },
   async addFriend(idStr) {
+    if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
     const u = await this.lookup(idStr); if (!u) return false;
     if (this.friends.includes(u.id)) { toast('You are already friends with ' + u.id + '.'); return false; }
@@ -2930,7 +2968,7 @@ const Acc = {
     if (P.acct) this.apply(P.acct);
     this.ready = this.api('me').then(j => {
       if (j.ok) { this.apply(j.me); this.redraw(); }
-      else if (j.status === 401) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
+      else if (j.status === 401 || j.status === 403) { if (j.banned) setTimeout(() => toast(j.error, 6000), 800); this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
     });
   },
   /* ratings live on the account: keep whichever side has played more games in each category, and push local progress up */
@@ -2938,13 +2976,14 @@ const Acc = {
     P.ratings = P.ratings || {}; let up = false;
     ['bullet', 'blitz', 'rapid'].forEach(c => {
       const a = P.ratings[c], b = srv && srv[c];
-      if (b && (!a || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
+      if (b && (!a || (b.adm || 0) > (a.adm || 0) || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
     });
     if (up) setTimeout(() => this.syncRatings(), 300);
   },
   async syncRatings() {
     if (!this.me || !this.tok) return;
-    const j = await this.api('update', { ratings: P.ratings }); if (!j.ok && j.status === 400) { /* rejected: take the server's copy */ }
+    const j = await this.api('update', { ratings: P.ratings });
+    if (!j.ok && j.status === 400) { const m = await this.api('me'); if (m.ok && m.me.ratings) { P.ratings = Object.assign({}, m.me.ratings); saveP(); } return; } /* rejected: the server's copy wins */
     if (j.ok && j.me && j.me.ratings) { P.ratings = Object.assign({}, j.me.ratings); saveP(); }
   },
   redraw() { if (curRoute === 'me') Profile.render(); else if (curRoute === 'home') Home.render(); },
@@ -3394,7 +3433,7 @@ const Home = {
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
       '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
-      '<div class="hscroll tiles">' +
+      CFG.bannerHTML() + '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +
@@ -3528,8 +3567,8 @@ const Profile = {
       : '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
         '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
         '<div class="card"><h3>Account</h3><p class="mut">Create an account to get a username that friends can search, watch or challenge, plus your own display name and picture.</p>' + (Acc.site ? '<div class="gacts"><a class="btn primary" href="#login" data-act="aulink" data-m="signup">Create account</a><a class="btn" href="#login" data-act="aulink" data-m="login">Log in</a></div>' : '<p class="note">Accounts work on the playchess website, not inside the Claude preview.</p>') + '</div>';
-    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
-      accountCards + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
+    $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + (Acc.me ? badgesHTML(Acc.me.u, 8) : '') + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
+      accountCards + (m && m.admin ? '<div class="card"><div class="rowb"><h3>Staff</h3><span class="mut">Admin</span></div><a class="btn primary" href="#' + ADMIN_ROUTE + '">Open staff console</a></div>' : '') + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
       '<input id="gsearch" class="inp" placeholder="Search by name or ID" value="' + esc(this.q) + '" autocomplete="off">' +
@@ -3585,7 +3624,7 @@ const Theme = {
         slots += '<div class="slot"><div class="thumb' + (c === 'b' ? ' dk' : '') + '"' + (has ? ' style="background-image:url(' + PIMGS[k] + ')"' : '') + '>' + (has ? '' : '<span class="pc ' + c + '" style="position:static">' + GLYPH[t] + '\uFE0E</span>') + '</div><span class="sn">' + (c === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[t] + '</span>' +
           '<div class="gacts"><label class="btn sm">Upload<input type="file" accept="image/*" data-k="' + k + '" hidden></label>' + (has ? '<button class="btn sm ghost" data-act="pclear" data-k="' + k + '" aria-label="Remove image">\u2715</button>' : '') + '</div></div>';
       }
-      return '<div class="seg">' + [['flat', 'Default'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + '</div>' +
+      return '<div class="seg wrap">' + [['flat', 'Default'], ['disc', 'Discs'], ['custom', 'My images']].map(p => '<button class="' + (S.pieces === p[0] ? 'on' : '') + '" data-act="pieces" data-v="' + p[0] + '">' + p[1] + '</button>').join('') + CFG.psets.map(p => '<button class="' + (S.pieces === p.id ? 'on' : '') + '" data-act="pieces" data-v="' + esc(p.id) + '"><img class="spv" alt="" src="' + esc(p.prev) + '">' + esc(p.name) + '</button>').join('') + '</div>' +
         (S.pieces === 'custom' ? '<p class="mut">Upload a different image for each piece. A piece without an image shows a simple placeholder. Images stay on this device.</p><div class="slots">' + slots + '</div><button class="btn" data-act="pclearall">Remove all images</button>' : '');
     }
     if (tab === 'background') return '<p class="mut">Pick a colour or type a hex code such as #2a2b25.</p>' + this.colorRow('bg', 'Background', T.bg) + this.colorRow('c2', 'Panels', T.c2) + this.colorRow('c1', 'Tab bar and inputs', T.c1);
@@ -3611,7 +3650,7 @@ Acts.preset = el => { const p = PRESETS[el.dataset.k]; S.preset = el.dataset.k; 
 Acts.logomatch = () => { S.logo = S.colors.c3; saveS(); Theme.refreshBody(); };
 Acts.logoreset = () => { S.logo = ''; saveS(); Theme.refreshBody(); };
 Acts.board = el => { S.board = el.dataset.v; saveS(); Theme.refreshBody(); };
-Acts.pieces = el => { S.pieces = el.dataset.v; saveS(); Theme.refreshBody(); Theme.preview(); };
+Acts.pieces = async el => { const v = el.dataset.v; if (/^s_/.test(v)) { if (!(await CFG.ensureSet(v))) { toast('Could not load that piece set.'); return; } } S.pieces = v; saveS(); Theme.refreshBody(); Theme.preview(); };
 Acts.pclear = el => { delete PIMGS[el.dataset.k]; savePimgs(); Theme.render(); };
 Acts.pclearall = () => { PIMGS = {}; savePimgs(); if (S.pieces === 'custom') { S.pieces = 'flat'; saveS(); } Theme.render(); };
 document.addEventListener('input', e => {
@@ -3651,8 +3690,335 @@ Acts.resetData = () => openModal({
 });
 
 'use strict';
+/* ===== Site configuration set from the staff console (/api/config): extra presets and boards, piece sets, logo, badges, banner, switches. ===== */
+const BADGE_ICONS = {
+  crown: 'M3 18h18l1-11-5 4-5-7-5 7-5-4z', star: 'M12 2l3 7 7.5.6-5.7 4.9 1.8 7.4L12 17.8l-6.6 4.1 1.8-7.4L1.5 9.6 9 9z', bolt: 'M13 2L4 14h6l-1 8 9-12h-6z',
+  shield: 'M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z', heart: 'M12 21s-8-5.2-8-11a4.5 4.5 0 018-2.700A4.5 4.5 0 0120 10c0 5.8-8 11-8 11z',
+  flame: 'M12 2s5 4 5 9.500a5 5 0 01-10 0C7 9 8.5 7.5 9 6.500c.5 2 1.5 3 2.5 3C11.5 6 12 4 12 2z', gem: 'M6 3h12l4 6-10 12L2 9z',
+  trophy: 'M7 3h10v5a5 5 0 01-10 0zM4 4h3v3a3 3 0 01-3-3zm16 0h-3v3a3 3 0 003-3zM11 13h2v4h3v3H8v-3h3z', rocket: 'M12 2c3 2 5 6 5 10l-2 3H9l-2-3c0-4 2-8 5-10zM8 16l-3 4 4-1zm8 0l3 4-4-1z',
+  check: 'M9 16.200L5.5 12.7 4 14.200l5 5L20 8.2 18.6 6.800z', eye: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 110-8 4 4 0 010 8z', moon: 'M20 14A8 8 0 1110 4a7 7 0 0010 10z',
+  sun: 'M12 7a5 5 0 100 10 5 5 0 000-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3z', leaf: 'M5 19C5 9 11 4 20 4c0 9-5 15-15 15z',
+  pawn: 'M12 3a3 3 0 00-1.8 5.400C8.5 9.2 8 10.5 8 12h2c-.3 3-2 5-3 7h10c-1-2-2.7-4-3-7h2c0-1.5-.5-2.8-2.2-3.600A3 3 0 0012 3z'
+};
+const CFG = {
+  site: !window.claude, d: null, flags: { online: true, rated: true, friends: true, signup: true }, botOffset: 0, holders: {}, psets: [], banner: null, logoVer: 0,
+  badges: { admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } },
+  _p: [], _b: [], _origLogo: null, _sets: {},
+  load() {
+    if (!this.site) return;
+    const c = store.get('cfg', null); if (c) this.apply(c);
+    fetch('/api/config').then(r => r.json()).then(j => {
+      if (!j || !j.ok || !j.cfg) return; const changed = !this.d || this.d.rev !== j.cfg.rev;
+      this.apply(j.cfg); try { store.set('cfg', j.cfg); } catch (e) { } if (changed && curRoute && curRoute !== 'game') this.refreshUI();
+    }).catch(() => { });
+  },
+  apply(c) {
+    this.d = c;
+    for (const k of this._p) delete PRESETS[k]; this._p = Object.keys(c.presets || {}); for (const k of this._p) PRESETS[k] = Object.assign({}, c.presets[k]);
+    for (const b of this._b) { const i = BOARDS.findIndex(x => x[0] === b); if (i >= 0) BOARDS.splice(i, 1); } this._b = [];
+    for (const b of (c.boards || [])) { const i = BOARDS.findIndex(x => x[0] === b[0]); if (i < 0) BOARDS.push(b.slice()); else BOARDS[i] = b.slice(); this._b.push(b[0]); }
+    let st = document.getElementById('cbcss'); if (!st) { st = document.createElement('style'); st.id = 'cbcss'; document.head.appendChild(st); }
+    st.textContent = (c.boards || []).map(b => ':root[data-board="' + b[0] + '"]{--light:' + b[2] + ';--dark:' + b[3] + '}').join('\n');
+    this.flags = Object.assign({ online: true, rated: true, friends: true, signup: true }, c.flags); this.botOffset = +c.botOffset || 0; this.holders = c.holders || {};
+    this.badges = Object.assign({ admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } }, c.badges); this.psets = c.psets || []; this.banner = c.banner || null;
+    if (typeof RATING !== 'undefined') RATING.start = Math.max(100, +c.startRating || 100);
+    /* a piece set that was removed falls back to the default pieces */
+    if (/^s_/.test(S.pieces) && !this.psets.some(p => p.id === S.pieces)) { S.pieces = 'flat'; saveS(); }
+    if (/^s_/.test(S.pieces)) this.ensureSet(S.pieces);
+    /* first visit: start from the preset the staff chose */
+    if (c.defaultPreset && PRESETS[c.defaultPreset] && store.get('opts', null) === null && !store.get('defd', 0)) { Acts.presetSet(c.defaultPreset); store.set('defd', 1); }
+    this.applyLogo(c.logoVer || 0);
+    if (typeof applyLook === 'function') applyLook();
+  },
+  applyLogo(ver) {
+    const rail = $('.rail .logo img'); if (!rail) return; if (!this._origLogo) this._origLogo = rail.getAttribute('src');
+    if (ver === this.logoVer && LOGO.orig) return; this.logoVer = ver;
+    const url = ver ? '/api/config?logo=1&v=' + ver : this._origLogo; LOGO.orig = url; LOGO.cache = {}; LOGO.custom = !!ver; rail.setAttribute('src', url);
+    $$('img[data-logo]').forEach(i => i.setAttribute('src', url)); applyLogo();
+  },
+  /* piece sets are loaded on demand, then remembered on the device */
+  async ensureSet(id) {
+    const meta = this.psets.find(p => p.id === id); if (!meta) return false; if (this._sets[id]) return true;
+    const key = 'pset.' + id + '.' + meta.v; let imgs = store.get(key, null);
+    if (!imgs) { try { const j = await (await fetch('/api/config?set=' + encodeURIComponent(id))).json(); if (j.ok) { imgs = j.imgs; try { store.set(key, imgs); } catch (e) { } } } catch (e) { } }
+    if (!imgs) return false; this._sets[id] = imgs; this.injectSets(); return true;
+  },
+  injectSets() {
+    let st = document.getElementById('psetcss'); if (!st) { st = document.createElement('style'); st.id = 'psetcss'; document.head.appendChild(st); }
+    st.textContent = Object.keys(this._sets).map(id => Object.keys(this._sets[id]).filter(k => /^[wb][KQRBNP]$/.test(k) && /^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(this._sets[id][k]))
+      .map(k => ':root[data-pieces="' + id + '"] .pc[data-k="' + k + '"]{font-size:0;background:url(' + this._sets[id][k] + ') center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n')).join('\n');
+  },
+  refreshUI() { if (curRoute && ROUTES[curRoute] && ROUTES[curRoute].render && /^(home|theme|me|friend|play)$/.test(curRoute)) { if (curRoute === 'theme') Theme.refreshBody(); else ROUTES[curRoute].render(); } },
+  bannerHTML() {
+    const b = this.banner; if (!b || !b.text) return ''; let gone = false; try { gone = sessionStorage.getItem('bnx') === b.text; } catch (e) { }
+    return gone ? '' : '<div class="sbanner" style="--bc:' + esc(b.color) + '" role="status"><span>' + esc(b.text) + '</span><button data-act="bnx" aria-label="Dismiss">\u2715</button></div>';
+  }
+};
+/* small badge icons shown after a player's name. The badges come from the site configuration, looked up by account name. */
+function badgesHTML(u, max) {
+  const ids = u && CFG.holders[u]; if (!ids || !ids.length) return '';
+  return '<span class="bdgs">' + ids.slice(0, max || 3).map(id => { const b = CFG.badges[id]; if (!b || !BADGE_ICONS[b.icon]) return ''; return badgeChip(b, true); }).join('') + '</span>';
+}
+function badgeChip(b, small) {
+  return '<span class="bdg' + (small ? ' sm' : '') + '" style="--bc:' + esc(b.color) + '" title="' + esc(b.name + (b.desc ? ': ' + b.desc : '')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + BADGE_ICONS[b.icon] + '"/></svg>' + (small ? '' : '<i>' + esc(b.name) + '</i>') + '</span>';
+}
+Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } const b = $('.sbanner'); if (b) b.remove(); };
+Acts.presetSet = k => { const p = PRESETS[k]; if (!p) return; S.preset = k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); };
+
+'use strict';
+/* ===== Staff console. Reached only by an admin account; every call is checked again on the server (/api/admin). ===== */
+const ADMIN_ROUTE = 'staff-q7k29x';
+const CATN = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
+const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['log', 'Log and backup']];
+const AV = id => (($('#' + id) || {}).value || '').trim();
+function imgToPng(file, maxW, maxH) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const r = Math.min(1, maxW / img.width, maxH / img.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * r)); c.height = Math.max(1, Math.round(img.height * r)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url;
+  });
+}
+function shrinkPng(data, size) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size); res(c.toDataURL('image/png')); }; img.onerror = rej; img.src = data; }); }
+const PKEYS = ['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(t => ['w', 'b'].map(c => c + t));
+const PWORD = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' };
+
+const Adm = {
+  tab: 'overview', sub: 'presets', stats: null, users: [], total: 0, q: '', sort: 'new', only: '', sel: null, log: null, exp: '',
+  pr: { id: '', name: '', bg: '#0f1b2d', c1: '#16243b', c2: '#1d2f4d', c3: '#4f8cff', board: 'slate', logo: '' },
+  bo: { id: '', name: '', light: '#eeeed2', dark: '#769656' },
+  bd: { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' },
+  ps: { id: '', name: '', imgs: {} }, logoData: null,
+  async api(a, body) {
+    let j; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ a, token: Acc.tok }, body)) }); j = await r.json(); j.status = r.status; }
+    catch (e) { j = { ok: false, error: 'Could not reach the server.' }; }
+    if (j.status === 404) this.deny(); return j;
+  },
+  /* anyone who is not an admin ends up exactly where an unknown address would send them */
+  deny() { if (curRoute === ADMIN_ROUTE) location.replace('#home'); },
+  async render() {
+    const m = $('#main'); m.innerHTML = '<div class="page adm"><p class="mut">One moment\u2026</p></div>';
+    await Acc.ready; if (!Acc.site || !Acc.tok) return this.deny();
+    const j = await this.api('stats'); if (!j.ok) return this.deny(); if (curRoute !== ADMIN_ROUTE) return;
+    this.stats = j; this.sel = null; this.paint();
+  },
+  paint() {
+    $('#main').innerHTML = '<div class="page adm"><div class="admhead"><div><h1>Staff console</h1><p class="mut">Signed in as @' + esc(Acc.me.u) + ' ' + badgesHTML(Acc.me.u, 8) + '</p></div><a class="btn sm" href="#me">Exit</a></div>' +
+      '<div class="admtabs" role="tablist">' + ADM_TABS.map(t => '<button role="tab" class="' + (this.tab === t[0] ? 'on' : '') + '" data-act="adm" data-do="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="admbody"></div></div>';
+    this.body();
+  },
+  async body() {
+    const b = $('#admbody'); if (!b) return; const t = this.tab;
+    if (t === 'overview') { const j = await this.api('stats'); if (j.ok) this.stats = j; b.innerHTML = this.overviewHTML(); }
+    else if (t === 'users') { b.innerHTML = this.usersShell(); await this.loadUsers(); }
+    else if (t === 'badges') b.innerHTML = this.badgesHTML();
+    else if (t === 'themes') b.innerHTML = this.themesHTML();
+    else if (t === 'brand') b.innerHTML = this.brandHTML();
+    else if (t === 'site') b.innerHTML = this.siteHTML();
+    else if (t === 'log') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; const [l, e] = await Promise.all([this.api('log'), this.api('export')]); this.log = l.ok ? l.log : []; this.exp = e.ok ? JSON.stringify(e.config, null, 2) : ''; b.innerHTML = this.logHTML(); }
+  },
+  /* ---------- overview ---------- */
+  overviewHTML() {
+    const s = this.stats, tile = (n, l) => '<div class="atile"><b>' + n + '</b><span>' + l + '</span></div>';
+    const top = c => '<div class="card"><h3>Top ' + CATN[c] + '</h3>' + (s.top[c].length ? s.top[c].map((x, i) => '<div class="trow"><span class="rk">' + (i + 1) + '</span><a href="#" data-act="adm" data-do="goto" data-u="' + esc(x.u) + '">@' + esc(x.u) + '</a><b>' + x.r + '</b><i>' + x.n + ' games</i></div>').join('') : '<p class="mut">Nobody rated yet.</p>') + '</div>';
+    return '<div class="atiles">' + tile(s.accounts, 'Accounts') + tile(s.new24h, 'New today') + tile(s.new7d, 'New this week') + tile(s.rated, 'With a rating') + tile(s.banned, 'Suspended') + tile(s.withPicture, 'With a picture') +
+      tile(s.badgeHolders, 'Have badges') + tile(s.badges, 'Badge types') + tile(s.presets, 'Custom presets') + tile(s.boards, 'Custom boards') + tile(s.psets, 'Piece sets') + tile(s.hasLogo ? 'Custom' : 'Original', 'Logo') + '</div>' +
+      '<div class="agrid3">' + top('bullet') + top('blitz') + top('rapid') + '</div>' +
+      '<div class="card"><h3>Quick actions</h3><div class="gacts">' + [['users', 'Find a player'], ['badges', 'Make a badge'], ['themes', 'New preset'], ['brand', 'Change the logo'], ['site', 'Post a banner']].map(x => '<button class="btn" data-act="adm" data-do="tab" data-v="' + x[0] + '">' + x[1] + '</button>').join('') +
+      '<button class="btn primary" data-act="adm" data-do="goto" data-u="' + esc(Acc.me.u) + '">Edit my own rating</button></div></div>' +
+      '<div class="card"><h3>Who is an admin</h3><p class="mut">' + s.admins.map(u => '@' + esc(u)).join(', ') + '. Change this with the ADMIN_USERS setting on Vercel (comma separated usernames). Accounts made before this console existed appear in Players after they next log in, or when you add them by username.</p><p class="note">Settings revision ' + s.rev + '.</p></div>';
+  },
+  /* ---------- players ---------- */
+  usersShell() {
+    return '<div class="utool"><input id="uq" class="inp" placeholder="Search username or name" value="' + esc(this.q) + '" autocomplete="off" data-live="uq"><select id="usort" class="inp" data-live="usort"><option value="new"' + (this.sort === 'new' ? ' selected' : '') + '>Newest</option><option value="name"' + (this.sort === 'name' ? ' selected' : '') + '>Name</option><option value="rating"' + (this.sort === 'rating' ? ' selected' : '') + '>Highest rating</option></select>' +
+      '<select id="uonly" class="inp" data-live="uonly"><option value="">Everyone</option><option value="badged"' + (this.only === 'badged' ? ' selected' : '') + '>Has badges</option><option value="banned"' + (this.only === 'banned' ? ' selected' : '') + '>Suspended</option></select></div>' +
+      '<div class="utool"><input id="uadd" class="inp" placeholder="Add an existing account by username" autocomplete="off" autocapitalize="none"><button class="btn" data-act="adm" data-do="uadd">Add</button></div>' +
+      '<div class="usplit"><div class="ulist card" id="ulist"></div><div id="udet"></div></div>';
+  },
+  async loadUsers() {
+    const j = await this.api('users', { q: this.q, sort: this.sort, only: this.only }); if (!j.ok) { toast(j.error || 'Could not load players.'); return; }
+    this.users = j.users; this.total = j.total; this.paintList(); if (this.sel) this.showUser(this.sel); else { const d = $('#udet'); if (d) d.innerHTML = '<div class="card"><p class="mut">Pick a player to edit their rating, badges and account.</p></div>'; }
+  },
+  paintList() {
+    const l = $('#ulist'); if (!l) return; const best = u => Math.max(0, ...['bullet', 'blitz', 'rapid'].map(c => (u.ratings[c] || { r: 0 }).r));
+    l.innerHTML = '<p class="note">' + this.users.length + ' of ' + this.total + ' accounts</p>' + (this.users.map(u => '<button class="urow' + (this.sel === u.u ? ' on' : '') + '" data-act="adm" data-do="pick" data-u="' + esc(u.u) + '"><span class="un"><b>' + esc(u.name) + '</b><i>@' + esc(u.u) + '</i></span>' + badgesHTML(u.u, 4) + (u.banned ? '<em class="pill loss">Suspended</em>' : '') + '<span class="rt">' + (best(u) ? Math.round(best(u)) : '') + '</span></button>').join('') || '<p class="mut">No accounts match.</p>');
+  },
+  async showUser(u) {
+    this.sel = u; this.paintList(); const d = $('#udet'); if (!d) return; let x = this.users.find(r => r.u === u);
+    if (!x) { const j = await this.api('user', { u }); if (!j.ok) { toast(j.error); return; } x = j.user; }
+    d.innerHTML = this.userHTML(x); d.scrollIntoView && window.innerWidth < 800 && d.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  userHTML(x) {
+    const held = x.badges.map(id => { const b = CFG.badges[id]; return b ? '<span class="bchip">' + badgeChip(b) + '<button data-act="adm" data-do="take" data-u="' + esc(x.u) + '" data-id="' + esc(id) + '" aria-label="Remove badge">\u2715</button></span>' : ''; }).join('');
+    const give = Object.keys(CFG.badges).filter(id => id !== 'admin' && !x.badges.includes(id)).map(id => '<option value="' + esc(id) + '">' + esc(CFG.badges[id].name) + '</option>').join('');
+    const rows = ['bullet', 'blitz', 'rapid'].map(c => { const r = x.ratings[c]; return '<div class="erow"><b>' + CATN[c] + '</b><span class="mut">' + (r ? Math.round(r.r) + ' \u00b7 RD ' + Math.round(r.rd) + ' \u00b7 ' + r.n + ' games' : 'not rated yet') + '</span><input class="inp sm" id="ur-' + c + '" inputmode="numeric" placeholder="rating" value="' + (r ? Math.round(r.r) : '') + '"><input class="inp sm" id="ud-' + c + '" inputmode="numeric" placeholder="RD"><button class="btn sm primary" data-act="adm" data-do="elo" data-u="' + esc(x.u) + '" data-c="' + c + '">Set</button><button class="btn sm ghost" data-act="adm" data-do="elor" data-u="' + esc(x.u) + '" data-c="' + c + '">Reset</button></div>'; }).join('');
+    return '<div class="card udet"><div class="rowb"><div><h2>' + esc(x.name) + badgesHTML(x.u, 8) + '</h2><p class="mut">@' + esc(x.u) + ' \u00b7 joined ' + new Date(x.created).toLocaleDateString() + (x.admin ? ' \u00b7 admin' : '') + '</p></div>' + (x.banned ? '<span class="pill loss">Suspended</span>' : '') + '</div>' +
+      (x.banned ? '<p class="note">Suspended' + (x.banned.reason ? ': ' + esc(x.banned.reason) : '') + ' by @' + esc(x.banned.by || '') + ' on ' + new Date(x.banned.at).toLocaleDateString() + '</p>' : '') +
+      '<h4>Ratings</h4>' + rows + '<div class="erow"><b>All</b><span class="mut">Same rating in all three</span><input class="inp sm" id="ur-all" inputmode="numeric" placeholder="rating"><input class="inp sm" id="ud-all" inputmode="numeric" placeholder="RD"><button class="btn sm primary" data-act="adm" data-do="elo" data-u="' + esc(x.u) + '" data-c="all">Set all</button><button class="btn sm ghost" data-act="adm" data-do="elor" data-u="' + esc(x.u) + '" data-c="all">Reset all</button></div>' +
+      '<p class="note">Ratings are 100 to 3200. RD (how unsure the rating is) is optional, 30 to 350; leave it empty to keep it. Guests have no server rating to edit.</p>' +
+      '<h4>Badges</h4><div class="bchips">' + (held || '<span class="mut">None yet.</span>') + '</div>' + (give ? '<div class="cform"><select id="ubg" class="inp">' + give + '</select><button class="btn primary" data-act="adm" data-do="give" data-u="' + esc(x.u) + '">Give badge</button></div>' : '<p class="note">Make more badges in the Badges tab.</p>') +
+      '<h4>Account</h4><div class="cform"><input id="urn" class="inp" maxlength="24" value="' + esc(x.name) + '" aria-label="Display name"><button class="btn" data-act="adm" data-do="rename" data-u="' + esc(x.u) + '">Rename</button>' + (x.hasImg ? '<button class="btn ghost" data-act="adm" data-do="clearpic" data-u="' + esc(x.u) + '">Remove picture</button>' : '') + '</div>' +
+      '<label class="lbl" for="unote">Private note</label><textarea id="unote" class="inp" rows="2" maxlength="300">' + esc(x.note) + '</textarea><div class="gacts"><button class="btn sm" data-act="adm" data-do="note" data-u="' + esc(x.u) + '">Save note</button></div>' +
+      '<h4>Access</h4>' + (x.admin ? '<p class="note">Admin accounts cannot be suspended or deleted.</p>' : '<div class="cform"><input id="ubr" class="inp" maxlength="80" placeholder="Reason (shown to them)" value="">' + (x.banned ? '<button class="btn" data-act="adm" data-do="unban" data-u="' + esc(x.u) + '">Lift suspension</button>' : '<button class="btn danger" data-act="adm" data-do="ban" data-u="' + esc(x.u) + '">Suspend</button>') + '</div>') +
+      '<div class="cform"><input id="upw" class="inp" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button class="btn" data-act="adm" data-do="pw" data-u="' + esc(x.u) + '">Set password</button></div>' +
+      '<div class="gacts"><button class="btn" data-act="adm" data-do="kick" data-u="' + esc(x.u) + '">Log them out everywhere</button></div>' +
+      (x.admin ? '' : '<div class="cform"><input id="udel" class="inp" placeholder="Type @' + esc(x.u) + ' to delete" autocomplete="off"><button class="btn danger" data-act="adm" data-do="del" data-u="' + esc(x.u) + '">Delete account</button></div>') + '</div>';
+  },
+  /* ---------- badges ---------- */
+  badgesHTML() {
+    const f = this.bd, ids = Object.keys(CFG.badges), count = id => Object.keys(CFG.holders).filter(u => CFG.holders[u].includes(id)).length;
+    return '<div class="usplit"><div class="card"><h3>' + (f.id ? 'Edit badge' : 'New badge') + '</h3><div id="bdprev" class="bdprev">' + this.bdPrev() + '</div>' +
+      '<label class="lbl" for="bd-name">Name</label><input id="bd-name" class="inp" maxlength="20" value="' + esc(f.name) + '" data-live="bd" autocomplete="off">' +
+      '<label class="lbl" for="bd-desc">What it means</label><input id="bd-desc" class="inp" maxlength="60" value="' + esc(f.desc) + '" data-live="bd" autocomplete="off">' +
+      '<label class="lbl">Colour</label>' + this.colorPair('bd-color', f.color) + '<label class="lbl">Icon</label><div class="icons">' + Object.keys(BADGE_ICONS).map(k => '<button class="ico' + (f.icon === k ? ' on' : '') + '" data-act="adm" data-do="bicon" data-v="' + k + '" aria-label="' + k + '"><svg viewBox="0 0 24 24"><path d="' + BADGE_ICONS[k] + '"/></svg></button>').join('') + '</div>' +
+      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="bsave">Save badge</button>' + (f.id ? '<button class="btn ghost" data-act="adm" data-do="bnew">New badge</button>' : '') + '</div></div>' +
+      '<div class="card"><h3>All badges</h3>' + ids.map(id => { const b = CFG.badges[id]; return '<div class="blist">' + badgeChip(b) + '<span class="mut">' + esc(b.desc || '') + '</span><i>' + (id === 'admin' ? 'every admin' : count(id) + ' held') + '</i><button class="btn sm" data-act="adm" data-do="bedit" data-id="' + esc(id) + '">Edit</button>' + (id === 'admin' ? '' : '<button class="btn sm ghost" data-act="adm" data-do="bdel" data-id="' + esc(id) + '">Delete</button>') + '</div>'; }).join('') +
+      '<p class="note">Give badges to a player from the Players tab. The Admin badge goes to admin accounts automatically.</p></div></div>';
+  },
+  bdPrev() { const f = this.bd; return BADGE_ICONS[f.icon] ? badgeChip({ name: f.name || 'Badge name', color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#888888', icon: f.icon, desc: f.desc }) + ' <span class="mut">as shown next to a name:</span> ' + badgeChip({ name: f.name, color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#888888', icon: f.icon, desc: f.desc }, true) : ''; },
+  colorPair(id, val) { return '<div class="cpair"><input type="color" class="admc" data-for="' + id + '" value="' + esc(val) + '" aria-label="Pick colour"><input id="' + id + '" class="inp admx" maxlength="7" value="' + esc(val) + '" data-live="' + id.split('-')[0] + '" autocomplete="off" spellcheck="false"></div>'; },
+  /* ---------- themes ---------- */
+  themesHTML() {
+    const subs = [['presets', 'Presets'], ['boards', 'Boards'], ['pieces', 'Piece sets']];
+    return '<div class="seg wrap">' + subs.map(s => '<button class="' + (this.sub === s[0] ? 'on' : '') + '" data-act="adm" data-do="sub" data-v="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' + this['sub_' + this.sub]();
+  },
+  prevHTML() {
+    const p = this.pr, bd = BOARDS.find(b => b[0] === p.board) || BOARDS[0], ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888';
+    return '<div class="ppv" style="background:' + ok(p.bg) + '"><div class="ppbar" style="background:' + ok(p.c1) + '"></div><div class="ppcard" style="background:' + ok(p.c2) + '"><span style="background:' + ok(p.c3) + '"></span></div><div class="ppbd"><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i><i style="background:' + bd[3] + '"></i><i style="background:' + bd[2] + '"></i></div></div>';
+  },
+  sub_presets() {
+    const p = this.pr, d = CFG.d ? CFG.d.defaultPreset : '', mine = Object.keys(PRESETS).filter(k => /^x_/.test(k));
+    return '<div class="usplit"><div class="card"><h3>' + (p.id ? 'Edit preset' : 'New preset') + '</h3><div id="prprev">' + this.prevHTML() + '</div><label class="lbl" for="pr-name">Name</label><input id="pr-name" class="inp" maxlength="22" value="' + esc(p.name) + '" data-live="pr" autocomplete="off">' +
+      [['bg', 'Background'], ['c1', 'Bars and inputs'], ['c2', 'Panels'], ['c3', 'Buttons and accent']].map(c => '<label class="lbl">' + c[1] + '</label>' + this.colorPair('pr-' + c[0], p[c[0]])).join('') + '<label class="lbl">Logo colour (optional)</label>' + this.colorPair('pr-logo', p.logo || '#4f8cff') +
+      '<label class="lbl" for="pr-board">Board</label><select id="pr-board" class="inp" data-live="pr">' + BOARDS.map(b => '<option value="' + esc(b[0]) + '"' + (p.board === b[0] ? ' selected' : '') + '>' + esc(b[1]) + '</option>').join('') + '</select>' +
+      '<label class="chk"><input type="checkbox" id="pr-nologo"' + (p.logo ? '' : ' checked') + ' data-live="pr"> Keep the original logo colour</label><div class="gacts"><button class="btn primary" data-act="adm" data-do="prsave">Save preset</button>' + (p.id ? '<button class="btn ghost" data-act="adm" data-do="prnew">New preset</button>' : '') + '</div></div>' +
+      '<div class="card"><h3>Your presets</h3>' + (mine.map(k => { const q = PRESETS[k]; return '<div class="blist"><span class="chipbar"><i style="background:' + q.bg + '"></i><i style="background:' + q.c2 + '"></i><i style="background:' + q.c3 + '"></i></span><b>' + esc(q.name) + '</b>' + (d === k ? '<em class="pill win">Default</em>' : '') + '<button class="btn sm" data-act="adm" data-do="predit" data-id="' + esc(k) + '">Edit</button><button class="btn sm" data-act="adm" data-do="prdef" data-id="' + (d === k ? '' : esc(k)) + '">' + (d === k ? 'Clear default' : 'Make default') + '</button><button class="btn sm ghost" data-act="adm" data-do="prdel" data-id="' + esc(k) + '">Delete</button></div>'; }).join('') || '<p class="mut">No custom presets yet.</p>') +
+      '<p class="note">Presets appear in every player\u2019s Theme page. The default preset is what brand-new visitors start with.</p></div></div>';
+  },
+  sub_boards() {
+    const b = this.bo, ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888', mine = BOARDS.filter(x => /^xb_/.test(x[0]));
+    return '<div class="usplit"><div class="card"><h3>' + (b.id ? 'Edit board' : 'New board') + '</h3><div class="bopv" id="boprev"><i style="background:' + ok(b.light) + '"></i><i style="background:' + ok(b.dark) + '"></i><i style="background:' + ok(b.dark) + '"></i><i style="background:' + ok(b.light) + '"></i></div>' +
+      '<label class="lbl" for="bo-name">Name</label><input id="bo-name" class="inp" maxlength="16" value="' + esc(b.name) + '" data-live="bo" autocomplete="off"><label class="lbl">Light squares</label>' + this.colorPair('bo-light', b.light) + '<label class="lbl">Dark squares</label>' + this.colorPair('bo-dark', b.dark) +
+      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="bosave">Save board</button>' + (b.id ? '<button class="btn ghost" data-act="adm" data-do="bonew">New board</button>' : '') + '</div></div>' +
+      '<div class="card"><h3>Your boards</h3>' + (mine.map(x => '<div class="blist"><span class="mini"><i style="background:' + x[2] + '"></i><i style="background:' + x[3] + '"></i><i style="background:' + x[3] + '"></i><i style="background:' + x[2] + '"></i></span><b>' + esc(x[1]) + '</b><button class="btn sm" data-act="adm" data-do="boedit" data-id="' + esc(x[0]) + '">Edit</button><button class="btn sm ghost" data-act="adm" data-do="bodel" data-id="' + esc(x[0]) + '">Delete</button></div>').join('') || '<p class="mut">No custom boards yet.</p>') + '<p class="note">New boards show up in Theme, Board for everyone and can be picked in presets.</p></div></div>';
+  },
+  sub_pieces() {
+    const s = this.ps, have = PKEYS.filter(k => s.imgs[k]).length;
+    const slots = PKEYS.map(k => '<div class="slot"><div class="thumb' + (k[0] === 'b' ? ' dk' : '') + '"' + (s.imgs[k] ? ' style="background-image:url(' + s.imgs[k] + ')"' : '') + '></div><span class="sn">' + (k[0] === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[k[1]] + '</span><label class="btn sm">Upload<input type="file" accept="image/*" data-pk="' + k + '" hidden></label></div>').join('');
+    return '<div class="card"><h3>' + (s.id ? 'Edit piece set' : 'New piece set') + '</h3><label class="lbl" for="ps-name">Name</label><input id="ps-name" class="inp" maxlength="20" value="' + esc(s.name) + '" data-live="ps" autocomplete="off">' +
+      '<p class="mut">Upload all 12 pieces, one by one or all together. For the bulk option name the files wK.png, wQ.png \u2026 bP.png (w or b, then K Q R B N P) or white-king.png, black-pawn.png and so on. ' + have + ' of 12 ready.</p>' +
+      '<div class="gacts"><label class="btn">Choose 12 files<input type="file" accept="image/*" multiple data-bulk="1" hidden></label></div><div class="slots">' + slots + '</div>' +
+      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="pssave"' + (have === 12 ? '' : ' disabled') + '>Save piece set</button>' + (s.id || have ? '<button class="btn ghost" data-act="adm" data-do="psnew">Start over</button>' : '') + '</div></div>' +
+      '<div class="card"><h3>Your piece sets</h3>' + (CFG.psets.map(p => '<div class="blist"><img class="spv big" alt="" src="' + esc(p.prev) + '"><b>' + esc(p.name) + '</b><button class="btn sm ghost" data-act="adm" data-do="psdel" data-id="' + esc(p.id) + '">Delete</button></div>').join('') || '<p class="mut">No piece sets yet.</p>') + '<p class="note">Players pick them in Theme, Pieces. Large pictures are shrunk to 128 pixels.</p></div>';
+  },
+  /* ---------- logo ---------- */
+  brandHTML() {
+    const cur = CFG.logoVer ? '/api/config?logo=1&v=' + CFG.logoVer : (CFG._origLogo || ASSET.logoLong);
+    return '<div class="card"><h3>Site logo</h3><div class="logoprev lp2"><img src="' + esc(this.logoData || cur) + '" alt="Logo preview"></div><p class="mut">' + (this.logoData ? 'New logo ready. Save it to show it to everyone.' : CFG.logoVer ? 'A custom logo is live.' : 'The original logo is live.') + '</p>' +
+      '<div class="gacts"><label class="btn">Choose a logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo-file="1" hidden></label><button class="btn primary" data-act="adm" data-do="logosave"' + (this.logoData ? '' : ' disabled') + '>Save logo</button>' + (CFG.logoVer ? '<button class="btn ghost" data-act="adm" data-do="logoreset">Back to original</button>' : '') + '</div>' +
+      '<p class="note">Use a wide image with a transparent background, like the current one. Colour presets recolour only the original logo; a custom logo keeps its own colours. The app icon and browser tab icon stay as they are.</p></div>';
+  },
+  /* ---------- site ---------- */
+  siteHTML() {
+    const b = (CFG.d && CFG.d.banner) || {}, f = CFG.flags, sw = (k, l, d) => '<label class="swrow"><span><b>' + l + '</b><i>' + d + '</i></span><input type="checkbox" id="fl-' + k + '"' + (f[k] !== false ? ' checked' : '') + ' data-act="adm" data-do="flag" data-v="' + k + '"></label>';
+    return '<div class="card"><h3>Banner</h3><p class="mut">A message across the top of the Home page.</p><label class="lbl" for="bn-text">Message</label><input id="bn-text" class="inp" maxlength="160" value="' + esc(b.text || '') + '" autocomplete="off"><label class="lbl">Colour</label>' + this.colorPair('bn-color', b.color || '#3b6df0') +
+      '<label class="lbl" for="bn-hours">Hide it automatically after (hours, 0 = never)</label><input id="bn-hours" class="inp sm" inputmode="numeric" value="0"><div class="gacts"><button class="btn primary" data-act="adm" data-do="bnon">Show banner</button><button class="btn ghost" data-act="adm" data-do="bnoff">Take it down</button></div></div>' +
+      '<div class="card"><h3>Switches</h3>' + sw('online', 'Online games', 'Quick matches against the computer opponents') + sw('rated', 'Rated games', 'When off, every game is unrated and ratings freeze') + sw('friends', 'Friends and challenges', 'Friend requests and challenges') + sw('signup', 'New accounts', 'When off, nobody new can sign up') + '</div>' +
+      '<div class="card"><h3>Tuning</h3><label class="lbl" for="tn-bot">Bot strength offset (\u2212800 to 800)</label><input id="tn-bot" class="inp sm" inputmode="numeric" value="' + (CFG.botOffset || 0) + '"><p class="note">Added to the rating the online bots are matched at. Use a negative number for easier bots.</p>' +
+      '<label class="lbl" for="tn-start">Starting rating for new players (100 to 3000)</label><input id="tn-start" class="inp sm" inputmode="numeric" value="' + (CFG.d ? CFG.d.startRating : 100) + '"><div class="gacts"><button class="btn primary" data-act="adm" data-do="tune">Save tuning</button></div></div>';
+  },
+  /* ---------- log and backup ---------- */
+  logHTML() {
+    return '<div class="card"><h3>Backup</h3><p class="mut">Presets, boards, badge types, switches and tuning as text. Piece set images, the logo and who holds which badge are not included.</p><textarea id="exp" class="inp mono" rows="6" readonly>' + esc(this.exp) + '</textarea><div class="gacts"><button class="btn" data-act="adm" data-do="expcopy">Copy</button></div>' +
+      '<label class="lbl" for="imp">Restore from a backup</label><textarea id="imp" class="inp mono" rows="4" placeholder="Paste a backup here"></textarea><div class="gacts"><button class="btn primary" data-act="adm" data-do="import">Restore</button></div></div>' +
+      '<div class="card"><h3>What staff did</h3>' + (this.log.length ? this.log.slice(0, 120).map(x => '<div class="lrow2"><time>' + new Date(x.t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + '</time><b>@' + esc(x.by) + '</b><span>' + esc(x.a) + (x.u ? ' \u00b7 @' + esc(x.u) : '') + '</span><i>' + esc(x.d) + '</i></div>').join('') : '<p class="mut">Nothing yet.</p>') + '</div>';
+  },
+  /* ---------- actions ---------- */
+  async call(a, body, okMsg) { const j = await this.api(a, body); if (!j.ok) { toast(j.error || 'That did not work.'); return j; } if (okMsg) toast(okMsg); return j; },
+  async cfgRefresh() { try { const j = await (await fetch('/api/config', { cache: 'no-store' })).json(); if (j.ok && j.cfg) { CFG.apply(j.cfg); store.set('cfg', j.cfg); } } catch (e) { } },
+  async act(el) {
+    const d = el.dataset, u = d.u, k = d.do, up = j => { if (j.ok && j.user) { const i = this.users.findIndex(r => r.u === j.user.u); if (i >= 0) this.users[i] = j.user; else this.users.unshift(j.user); this.showUser(j.user.u); } return j; };
+    switch (k) {
+      case 'tab': this.tab = d.v; this.paint(); break;
+      case 'sub': this.sub = d.v; this.body(); break;
+      case 'goto': this.tab = 'users'; this.q = ''; this.only = ''; this.sel = u; this.paint(); break;
+      case 'pick': this.showUser(u); break;
+      case 'uadd': { const n = AV('uadd').replace(/^@/, '').toLowerCase(); if (!n) return; const j = await this.call('user.add', { u: n }, 'Added @' + n); if (j.ok) { this.sel = n; await this.loadUsers(); } break; }
+      case 'elo': { const c = d.c, r = AV('ur-' + c); if (!r) { toast('Enter a rating.'); return; } up(await this.call('user.elo', { u, cat: c, r, rd: AV('ud-' + c) }, 'Rating set')); break; }
+      case 'elor': up(await this.call('user.elo.reset', { u, cat: d.c }, 'Rating reset')); break;
+      case 'give': up(await this.call('badge.give', { u, id: AV('ubg') }, 'Badge given')); await this.cfgRefresh(); this.paintList(); break;
+      case 'take': up(await this.call('badge.take', { u, id: d.id }, 'Badge removed')); await this.cfgRefresh(); break;
+      case 'rename': up(await this.call('user.rename', { u, name: AV('urn') }, 'Renamed')); break;
+      case 'clearpic': up(await this.call('user.clearpic', { u }, 'Picture removed')); break;
+      case 'note': up(await this.call('user.note', { u, note: ($('#unote') || {}).value }, 'Note saved')); break;
+      case 'ban': up(await this.call('user.ban', { u, reason: AV('ubr') }, 'Suspended')); this.paintList(); break;
+      case 'unban': up(await this.call('user.unban', { u }, 'Suspension lifted')); this.paintList(); break;
+      case 'kick': up(await this.call('user.kick', { u }, 'Logged out everywhere')); break;
+      case 'pw': { const j = await this.call('user.password', { u, password: ($('#upw') || {}).value }, 'Password changed. They are logged out.'); if (j.ok) $('#upw').value = ''; break; }
+      case 'del': { const j = await this.call('user.delete', { u, confirm: AV('udel').replace(/^@/, '') }, 'Account deleted'); if (j.ok) { this.sel = null; await this.loadUsers(); } break; }
+      case 'bicon': this.bd.icon = d.v; this.syncBd(); this.body(); break;
+      case 'bsave': { this.syncBd(); const f = this.bd, j = await this.call('badge.save', { id: f.id, name: f.name, color: f.color, icon: f.icon, desc: f.desc }, 'Badge saved'); if (j.ok) { this.bd = { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' }; await this.cfgRefresh(); this.body(); } break; }
+      case 'bnew': this.bd = { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' }; this.body(); break;
+      case 'bedit': { const b = CFG.badges[d.id]; this.bd = { id: d.id, name: b.name, color: b.color, icon: b.icon, desc: b.desc || '' }; this.body(); break; }
+      case 'bdel': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Sure?'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Delete'; delete el.dataset.sure; } }, 3000); return; } const j = await this.call('badge.delete', { id: d.id }, 'Badge deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+      case 'prsave': { this.syncPr(); const p = this.pr, j = await this.call('preset.save', { id: p.id, name: p.name, bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3, board: p.board, logo: p.logo }, 'Preset saved'); if (j.ok) { await this.cfgRefresh(); this.pr = Object.assign({}, this.pr, { id: j.id }); this.body(); } break; }
+      case 'prnew': this.pr = { id: '', name: '', bg: '#0f1b2d', c1: '#16243b', c2: '#1d2f4d', c3: '#4f8cff', board: 'slate', logo: '' }; this.body(); break;
+      case 'predit': { const q = PRESETS[d.id]; this.pr = { id: d.id, name: q.name, bg: q.bg, c1: q.c1, c2: q.c2, c3: q.c3, board: q.board, logo: q.logo || '' }; this.body(); break; }
+      case 'prdel': { const j = await this.call('preset.delete', { id: d.id }, 'Preset deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+      case 'prdef': { const j = await this.call('preset.default', { id: d.id }, d.id ? 'New visitors will start with it' : 'Default cleared'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+      case 'bosave': { this.syncBo(); const b = this.bo, j = await this.call('board.save', { id: b.id, name: b.name, light: b.light, dark: b.dark }, 'Board saved'); if (j.ok) { await this.cfgRefresh(); this.bo = { id: j.id, name: b.name, light: b.light, dark: b.dark }; this.body(); } break; }
+      case 'bonew': this.bo = { id: '', name: '', light: '#eeeed2', dark: '#769656' }; this.body(); break;
+      case 'boedit': { const x = BOARDS.find(y => y[0] === d.id); this.bo = { id: x[0], name: x[1], light: x[2], dark: x[3] }; this.body(); break; }
+      case 'bodel': { const j = await this.call('board.delete', { id: d.id }, 'Board deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+      case 'pssave': { this.ps.name = AV('ps-name'); const s = this.ps, prev = await shrinkPng(s.imgs.wN, 40), j = await this.call('pset.save', { id: s.id, name: s.name, imgs: s.imgs, prev }, 'Piece set saved'); if (j.ok) { this.ps = { id: '', name: '', imgs: {} }; await this.cfgRefresh(); this.body(); } break; }
+      case 'psnew': this.ps = { id: '', name: '', imgs: {} }; this.body(); break;
+      case 'psdel': { const j = await this.call('pset.delete', { id: d.id }, 'Piece set deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+      case 'logosave': { const j = await this.call('logo.set', { data: this.logoData }, 'Logo updated'); if (j.ok) { this.logoData = null; await this.cfgRefresh(); this.body(); } break; }
+      case 'logoreset': { const j = await this.call('logo.reset', {}, 'Original logo restored'); if (j.ok) { this.logoData = null; await this.cfgRefresh(); this.body(); } break; }
+      case 'bnon': { const j = await this.call('banner.set', { on: true, text: AV('bn-text'), color: AV('bn-color'), hours: AV('bn-hours') }, 'Banner is live'); if (j.ok) await this.cfgRefresh(); break; }
+      case 'bnoff': { const j = await this.call('banner.set', { on: false, text: AV('bn-text'), color: AV('bn-color') }, 'Banner taken down'); if (j.ok) await this.cfgRefresh(); break; }
+      case 'flag': { const j = await this.call('flags.set', { [d.v]: el.checked }, 'Saved'); if (j.ok) await this.cfgRefresh(); else el.checked = !el.checked; break; }
+      case 'tune': { const j = await this.call('tuning.set', { botOffset: AV('tn-bot'), startRating: AV('tn-start') }, 'Saved'); if (j.ok) await this.cfgRefresh(); break; }
+      case 'expcopy': { try { await navigator.clipboard.writeText(this.exp); toast('Copied'); } catch (e) { const t = $('#exp'); if (t) { t.select(); toast('Press copy on your keyboard'); } } break; }
+      case 'import': { let c; try { c = JSON.parse(($('#imp') || {}).value); } catch (e) { toast('That is not valid backup text.'); return; } const j = await this.call('import', { config: c }, 'Restored'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
+    }
+  },
+  /* read the form fields back into the working copies */
+  syncBd() { const g = id => $('#' + id); if (g('bd-name')) { this.bd.name = AV('bd-name'); this.bd.desc = AV('bd-desc'); this.bd.color = AV('bd-color'); } },
+  syncPr() { const g = id => $('#' + id); if (!g('pr-name')) return; const p = this.pr; p.name = AV('pr-name'); p.bg = AV('pr-bg'); p.c1 = AV('pr-c1'); p.c2 = AV('pr-c2'); p.c3 = AV('pr-c3'); p.board = AV('pr-board'); p.logo = g('pr-nologo').checked ? '' : AV('pr-logo'); },
+  syncBo() { if ($('#bo-name')) { this.bo.name = AV('bo-name'); this.bo.light = AV('bo-light'); this.bo.dark = AV('bo-dark'); } },
+  live(kind) {
+    if (kind === 'bd') { this.syncBd(); const p = $('#bdprev'); if (p) p.innerHTML = this.bdPrev(); }
+    else if (kind === 'pr') { this.syncPr(); const p = $('#prprev'); if (p) p.innerHTML = this.prevHTML(); }
+    else if (kind === 'bo') { this.syncBo(); const p = $('#boprev'); if (p) { const ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888'; p.innerHTML = '<i style="background:' + ok(this.bo.light) + '"></i><i style="background:' + ok(this.bo.dark) + '"></i><i style="background:' + ok(this.bo.dark) + '"></i><i style="background:' + ok(this.bo.light) + '"></i>'; } }
+  }
+};
+Acts.adm = (el, e) => { if (el.tagName === 'A' && e) e.preventDefault(); if (curRoute === ADMIN_ROUTE) Adm.act(el); };
+document.addEventListener('input', e => {
+  const t = e.target; if (curRoute !== ADMIN_ROUTE || !t.classList) return;
+  if (t.classList.contains('admc')) { const x = $('#' + t.dataset.for); if (x) { x.value = t.value; x.dispatchEvent(new Event('input', { bubbles: true })); } return; }
+  if (t.classList.contains('admx')) { const c = $('.admc[data-for="' + t.id + '"]'); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
+  const l = t.dataset && t.dataset.live; if (!l) return;
+  if (l === 'uq' || l === 'usort' || l === 'uonly') { Adm.q = AV('uq'); Adm.sort = $('#usort').value; Adm.only = $('#uonly').value; clearTimeout(Adm._t); Adm._t = setTimeout(() => Adm.loadUsers(), 220); return; }
+  Adm.live(l);
+});
+document.addEventListener('change', async e => {
+  const t = e.target; if (curRoute !== ADMIN_ROUTE || t.type !== 'file' || !t.files || !t.files[0]) return;
+  if (t.dataset.logoFile) { try { let d = await imgToPng(t.files[0], 1040, 260); if (d.length > 380000) d = await imgToPng(t.files[0], 700, 180); if (d.length > 380000) { toast('That logo is too detailed. Try a simpler or smaller image.'); return; } Adm.logoData = d; Adm.body(); } catch (x) { toast('That file could not be read as an image.'); } return; }
+  if (t.dataset.pk) { try { Adm.ps.name = AV('ps-name') || Adm.ps.name; Adm.ps.imgs[t.dataset.pk] = await fileToPng(t.files[0], 128); Adm.body(); } catch (x) { toast('That file could not be read as an image.'); } return; }
+  if (t.dataset.bulk) {
+    Adm.ps.name = AV('ps-name') || Adm.ps.name; let hit = 0;
+    for (const f of t.files) {
+      const stem = f.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[\s_-]+/g, ''); let k = null, m;
+      if ((m = /^([wb])([kqrbnp])$/.exec(stem))) k = m[1] + m[2].toUpperCase(); else if ((m = /^(white|black)(king|queen|rook|bishop|knight|pawn)$/.exec(stem))) k = m[1][0] + PWORD[m[2]];
+      if (!k) continue; try { Adm.ps.imgs[k] = await fileToPng(f, 128); hit++; } catch (x) { }
+    }
+    toast(hit ? hit + ' of ' + t.files.length + ' files matched' : 'No file names matched. Use wK.png, bP.png \u2026'); Adm.body();
+  }
+});
+
+'use strict';
 /* ===== app shell: router, nav, global events ===== */
-const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options };
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: Adm };
 let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
@@ -3677,7 +4043,7 @@ document.addEventListener('keydown', e => {
 setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.sess && !Play.sess.status.over) { if (Play.sess.flagCheck) Play.sess.flagCheck(); if (Play.sess.idleCheck && !Play.sess.status.over) Play.sess.idleCheck(); } }, 100);
 
 (function init() {
-  applyLook();
+  applyLook(); CFG.load();
   window.addEventListener('hashchange', route);
   route();
 })();

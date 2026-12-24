@@ -6,22 +6,17 @@
      pa:f:<name>   failed login counter */
 const crypto = require('crypto');
 const { run, configured } = require('./_store');
-const DAY = 86400000;
+const L = require('./_lib');
+const { DAY, parse, get, put, rand, hashPw, same, session } = L;
 const RESERVED = new Set(['admin', 'administrator', 'playchess', 'support', 'moderator', 'opponent', 'system', 'root', 'bot', 'guest']);
 const NAME = /^[a-z0-9_-]{3,25}$/;
 const out = (res, code, o) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.setHeader('cache-control', 'no-store'); res.end(JSON.stringify(o)); };
 const err = (res, msg, code) => out(res, code || 400, { ok: false, error: msg });
-const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
-const get = async k => parse((await run([['GET', k]]))[0]);
-const put = (k, v, ms) => run([['SET', k, JSON.stringify(v), 'PX', ms]]);
-const rand = n => crypto.randomBytes(n).toString('hex');
-const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 32).toString('hex');
-const same = (a, b) => { const x = Buffer.from(a, 'hex'), y = Buffer.from(b, 'hex'); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const newCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = ''; for (const b of crypto.randomBytes(8)) c += a[b % a.length]; return 'playchess-' + c; };
 const cleanUser = v => String(v || '').trim().toLowerCase();
 const cleanName = v => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created, ratings: a.ratings || null });
+const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created, ratings: a.ratings || null, admin: L.isAdmin(a.u) });
 const CATS = ['bullet', 'blitz', 'rapid'];
 /* ratings are computed in the browser, so the server can only bound them: legal ranges and a limit on how far one sync may move */
 function cleanRatings(inp, old) {
@@ -30,17 +25,11 @@ function cleanRatings(inp, old) {
     const x = inp[c]; if (!x) continue; const r = +x.r, rd = +x.rd, n = Math.floor(+x.n), t = Math.floor(+x.t), o = out[c];
     if (![r, rd, n, t].every(Number.isFinite) || r < 100 || r > 3200 || rd < 30 || rd > 350 || n < 0 || t < 0 || t > Date.now() + 6e4) return null;
     if (o) { const dn = n - o.n; if (dn < 0) continue; if (dn > 5) return null; if (Math.abs(r - o.r) > 360 * Math.max(1, dn)) return null; }
-    out[c] = { r: Math.round(r * 100) / 100, rd: Math.round(rd * 100) / 100, n, t };
+    out[c] = { r: Math.round(r * 100) / 100, rd: Math.round(rd * 100) / 100, n, t, adm: o ? o.adm || 0 : 0 };
   }
   return out;
 }
 
-async function session(token) {
-  if (!/^[a-f0-9]{48}$/.test(String(token || ''))) return null;
-  const s = await get('pa:s:' + token); if (!s) return null;
-  const a = await get('pa:u:' + s.u); if (!a || a.ep !== s.ep) return null;
-  return { a, token };
-}
 async function startSession(a) { const token = rand(24); await put('pa:s:' + token, { u: a.u, ep: a.ep }, 30 * DAY); return token; }
 const checkPw = (pw, pw2) => {
   if (typeof pw !== 'string' || pw.length < 8) return 'Use a password of at least 8 characters.';
@@ -65,10 +54,12 @@ module.exports = async (req, res) => {
       if (RESERVED.has(u)) return err(res, 'That username is not available.');
       const bad = checkPw(b.password, b.password2); if (bad) return err(res, bad);
       const ip = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim() || 'x';
+      if ((await L.getCfg()).flags.signup === false) return err(res, 'New accounts are closed for now.', 403);
       if ((await run([['SET', 'pa:rl:' + ip, '1', 'NX', 'PX', 4000]]))[0] !== 'OK') return err(res, 'One moment, then try again.', 429);
       const salt = rand(16), acc = { u, salt, hash: hashPw(b.password, salt), name: cleanName(b.name) || cleanName(typed) || u, img: null, ep: 1, created: Date.now() };
       // NX makes the claim atomic: two people choosing the same name cannot both win
       if ((await run([['SET', 'pa:u:' + u, JSON.stringify(acc), 'NX', 'PX', 3650 * DAY]]))[0] !== 'OK') return err(res, 'That username is taken. Try another.', 409);
+      await L.idxAdd(u);
       return out(res, 200, { ok: true, token: await startSession(acc), me: mine(acc) });
     }
     if (a === 'login') {
@@ -77,11 +68,14 @@ module.exports = async (req, res) => {
       const acc = NAME.test(u) ? await get('pa:u:' + u) : null;
       const okpw = acc && typeof b.password === 'string' && same(hashPw(b.password, acc.salt), acc.hash);
       if (!okpw) { await put('pa:f:' + u, { n: f.n + 1 }, 15 * 60000); return err(res, 'Wrong username or password.', 401); }
+      if (acc.banned) return out(res, 403, { ok: false, banned: true, error: 'This account is suspended' + (acc.banned.reason ? ': ' + acc.banned.reason : '.') });
+      L.idxAdd(u).catch(() => { });
       return out(res, 200, { ok: true, token: await startSession(acc), me: mine(acc) });
     }
     /* ---- everything below needs a login ---- */
     const s = await session(b.token); if (!s) return err(res, 'Please log in again.', 401);
     const acc = s.a;
+    if (acc.banned) return out(res, 403, { ok: false, banned: true, error: 'This account is suspended' + (acc.banned.reason ? ': ' + acc.banned.reason : '.') });
     if (a === 'me') return out(res, 200, { ok: true, me: mine(acc) });
     if (a === 'logout') { await put('pa:s:' + s.token, null, 1); return out(res, 200, { ok: true }); }
     if (a === 'update') {
