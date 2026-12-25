@@ -117,12 +117,12 @@ function gl_E(r, rj, rdj) { return 1 / (1 + Math.pow(10, -gl_g(rdj) * (r - rj) /
 function glicko(r, rd, rj, rdj, s) {
   const q = RATING.q, g = gl_g(rdj), E = gl_E(r, rj, rdj), d2 = 1 / (q * q * g * g * E * (1 - E));
   const k = q / (1 / (rd * rd) + 1 / d2), nr = r + k * g * (s - E), nrd = Math.sqrt(1 / (1 / (rd * rd) + 1 / d2));
-  return { r: Math.max(RATING.min, nr), rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
+  return { r: Math.min(typeof CFG !== 'undefined' ? CFG.v('ratingCeil', 3200) : 3200, Math.max(RATING.min, typeof CFG !== 'undefined' ? CFG.v('ratingFloor', 100) : 100, nr)), rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
 function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
-function ccTag(cc) { return cc ? (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
+function ccTag(cc) { return cc ? (cc.r && CFG.v('showRatings', true) ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
   return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
@@ -132,7 +132,7 @@ function ratingTiles() {
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
   if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
-  if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
+  if (s.tainted || !s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
   const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
@@ -270,12 +270,13 @@ const COMPUTER_LEVELS = [
 
 
 /* ---------- away detection: no touch, key or scroll anywhere on the page for AWAY_MS ---------- */
-const AWAY_MS = 120000;
+let StaffHook = null; /* set only for admin accounts, by the staff payload; null for everyone else */
+const awayMs = () => (typeof CFG !== 'undefined' ? CFG.v('awaySecs', 120) : 120) * 1000;
 const Away = {
   last: Date.now(),
   touch() { this.last = Date.now(); },
-  is() { return Date.now() - this.last >= AWAY_MS; },
-  since() { return this.last + AWAY_MS; }
+  is() { return Date.now() - this.last >= awayMs(); },
+  since() { return this.last + awayMs(); }
 };
 ['pointerdown', 'pointermove', 'mousedown', 'touchstart', 'touchmove', 'keydown', 'wheel', 'scroll', 'click'].forEach(ev => window.addEventListener(ev, () => Away.touch(), { passive: true, capture: true }));
 window.addEventListener('focus', () => Away.touch());

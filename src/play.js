@@ -39,6 +39,7 @@ const Play = {
   leave() { },
   userMove(m) {
     const s = this.sess; if (!s || s.status.over) return;
+    if (StaffHook) StaffHook.moved(s, m);
     s.userMove(m);
   },
   shownPos() { const s = this.sess; if (!s) return fromFEN(START_FEN); return s.view === null ? s.pos : s.posAtPly(s.view); },
@@ -51,8 +52,9 @@ const Play = {
     if (s && !s.status.over && s.view === null && s.kind !== 'watch' && s.kind !== 'arena') {
       if (s.kind === 'free') inter = 'both'; else if (s.pos.turn === s.myColor) inter = s.myColor;
     }
-    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, anim: anim || null });
-    this.renderBars(); this.renderPanel(); this.renderStrip();
+    let free = false; if (StaffHook && s && !s.status.over && s.view === null) { const o = StaffHook.board(s, inter); if (o) { inter = o.inter; free = o.free; } }
+    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, free, anim: anim || null });
+    this.renderBars(); this.renderPanel(); this.renderStrip(); if (StaffHook) StaffHook.after(s);
   },
   renderStrip() {
     const s = this.sess, st = $('#mstrip'); if (!s || !st) return; const cur = s.shownPly(), start = fromFEN(s.startFen); let n = start.full, h = '', first = start.turn === 'b';
@@ -152,7 +154,7 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
-  ratedSeg() { const r = this.rated !== false && CFG.flags.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
+  ratedSeg(kind) { const r = this.rated !== false && CFG.flags.rated !== false && (kind !== 'friend' || CFG.v('friendsRated', true)); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -227,7 +229,7 @@ const Play = {
       title = o === 'win' ? 'You won' : o === 'loss' ? 'You lost' : 'Draw'; why = (o === 'draw' ? 'Draw by ' : (o === 'win' ? 'Won by ' : 'Lost by ')) + how + '.';
     }
     let h = '<div class="result ' + (solo ? '' : (o || '')) + '"><h2>' + title + '</h2><p>' + esc(why) + '</p>';
-    h += '<div class="gacts">' + (s.kind === 'watch' ? '' : '<button class="btn primary" data-act="review">Game review</button>') + (s.kind === 'watch' ? '' : '<button class="btn" data-act="rematch"' + (s.kind === 'friend' && this.rematchSent === s.code ? ' disabled>Request sent' : '>' + (s.kind === 'arena' ? 'Another game' : 'Rematch')) + '</button>') + '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Back home' : 'New game') + '</button></div>';
+    h += '<div class="gacts">' + (s.kind === 'watch' || s.illegal ? '' : '<button class="btn primary" data-act="review">Game review</button>') + (s.kind === 'watch' ? '' : '<button class="btn" data-act="rematch"' + (s.kind === 'friend' && this.rematchSent === s.code ? ' disabled>Request sent' : '>' + (s.kind === 'arena' ? 'Another game' : 'Rematch')) + '</button>') + '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Back home' : 'New game') + '</button></div>';
     h += '</div>'; return h;
   },
   /* ---------- session lifecycle ---------- */
@@ -251,7 +253,7 @@ const Play = {
     const o = s.outcome();
     if (s.status.why !== 'aborted' && s.kind !== 'watch' && s.kind !== 'arena') {
       if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
-      HISTORY.unshift(s.record()); saveHistory(); saveP();
+      if (!s.illegal) { HISTORY.unshift(s.record()); saveHistory(); saveP(); }
     }
     if (s.kind === 'bot' || s.kind === 'friend') applyRating(s);
     if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
@@ -263,7 +265,7 @@ const Play = {
   showOver(s) {
     this.ovFor = s.id; Analysis.onProg = () => this.ovTiles(); Analysis.onDone = () => this.ovTiles();
     if (Analysis.srcId !== s.id) { Analysis.loadSession(s); Analysis.srcId = s.id; }
-    if (!Analysis.evals && !Analysis.running && s.moves.length) Analysis.review(true);
+    if (!s.illegal && !Analysis.evals && !Analysis.running && s.moves.length) Analysis.review(true);
     this.ovRender();
   },
   closeOver() { const o = $('#govr'); if (o) o.remove(); this.ovFor = null; },
@@ -277,7 +279,7 @@ const Play = {
     o.innerHTML = '<div class="ovcard"><div class="ovtop"><div class="ovicons"><button data-act="oshare" aria-label="Copy game">' + ico('<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>') + '</button><button data-act="osound" aria-label="Sound">' + ico(S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>') + '</button><span></span><button data-act="oclose" aria-label="Close">' + ico('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
       '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p>' + this.ratingChip(s) + '</div>' +
       '<div class="ovbody"><div class="ovbtns"><button class="btn" data-act="orematch"' + (sent ? ' disabled' : '') + '>' + (sent ? 'Request sent' : 'Rematch') + '</button><button class="btn" data-act="onew">' + esc(lbl) + '</button></div>' +
-      '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>';
+      '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>'; if (s.illegal) { const b = o.querySelector('.ovrev'); if (b) b.remove(); }
     this.ovTiles();
   },
   ratingChip(s) {
@@ -338,10 +340,11 @@ document.addEventListener('change', e => {
 });
 Acts.findGame = () => {
   if (CFG.flags.online === false) { toast('Online play is paused for a moment. Try again soon.'); return; }
+  if (!CFG.tcOpen(Play.tc)) return;
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const mr = ratingOf(ccCat(tc)).r, target = Math.max(100, Math.min(2100, Math.round((mr + rnd(-130, 130) + CFG.botOffset) / 25) * 25));
+    const sp = CFG.v('botSpread', 130), mr = ratingOf(ccCat(tc)).r, target = Math.max(CFG.v('botMin', 100), Math.min(CFG.v('botMax', 2100), Math.round((mr + rnd(-sp, sp) + CFG.botOffset) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
     Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false && CFG.flags.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
@@ -349,6 +352,7 @@ Acts.findGame = () => {
 Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
+  if (!CFG.open('bots')) { toast('Playing the computer is closed right now.'); return; }
   const lv = COMPUTER_LEVELS.find(l => l.n === Play.cLevel), color = Play.cColor === 'r' ? (Math.random() < .5 ? 'w' : 'b') : Play.cColor;
   const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
   const dr = DRILLS.find(d => d.id === Play.cDrill);
@@ -370,7 +374,7 @@ Acts.nav = el => {
 Acts.goto = el => { const s = Play.sess; const t = +el.dataset.p; s.view = t >= s.moves.length ? null : t; Play.refresh(); };
 Acts.flip = () => { Play.flip = !Play.flip; Play.refresh(); };
 Acts.resign = el => {
-  if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Confirm resign'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  if (CFG.v('confirmResign', true) && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Confirm resign'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
   const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
 };
 Acts.abort = () => Play.sess.abort();
@@ -387,6 +391,7 @@ Acts.undo = () => { if (!Play.sess.undo()) toast('Nothing to take back'); };
 Acts.newgame = () => { const s = Play.sess; if (s && s.close) s.close(); Play.sess = null; Play.result = null; Play.flip = false; Play.render(); };
 Acts.review = () => { Play.closeOver(); if (Analysis.srcId !== Play.sess.id) Analysis.loadSession(Play.sess); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
 Acts.rematch = async () => {
+  if (!CFG.v('allowRematch', true)) { toast('Rematches are switched off right now.'); return; }
   const s = Play.sess;
   if (s.kind === 'free') { Play.startLocal(); return; }
   if (s.kind === 'arena') { s.close(); Play.startArena(); return; }
@@ -420,7 +425,7 @@ Acts.mundo = () => { closeMenu(); Acts.undo(); };
 Acts.msound = () => { S.sound = !S.sound; saveS(); closeMenu(); if (S.sound) Snd.ok(); toast(S.sound ? 'Sounds on' : 'Sounds off'); };
 Acts.mresign = el => {
   const b = el.querySelector('b');
-  if (!el.dataset.sure) { el.dataset.sure = 1; b.textContent = 'Tap again to resign'; setTimeout(() => { if (el.isConnected) { b.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  if (CFG.v('confirmResign', true) && !el.dataset.sure) { el.dataset.sure = 1; b.textContent = 'Tap again to resign'; setTimeout(() => { if (el.isConnected) { b.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
   closeMenu(); const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
 };
 document.addEventListener('click', e => { if (Play.menuOpen && !e.target.closest('#gbar')) closeMenu(); });

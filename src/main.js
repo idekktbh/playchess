@@ -1,14 +1,15 @@
 'use strict';
 /* ===== app shell: router, nav, global events ===== */
-const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: Adm };
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: AdminGate };
 let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
+  if (!CFG.open(name)) { toast('That page is closed right now.'); location.replace('#home'); return; }
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
-  curRoute = name; Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
+  curRoute = name; if (StaffHook) StaffHook.after(null); Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
   const tab = /^(home|play|friend|bots|game|local|login)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
-  ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
+  if (CFG.maintenance(name)) $('#main').innerHTML = CFG.maintHTML(); else ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
 }
 document.addEventListener('click', e => {

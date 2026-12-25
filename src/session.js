@@ -14,7 +14,7 @@ function pgnResultText(res, myColor) {
   if (res === '1/2-1/2') return 'draw';
   return (res === '1-0') === (myColor === 'w') ? 'win' : 'loss';
 }
-const IDLE_MS = 60000; // online games: the player to move has this long to move before they resign
+const idleMs = () => (typeof CFG !== 'undefined' ? CFG.v('idleSecs', 60) : 60) * 1000; // online games: the player to move has this long to move before they resign
 const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', inactivity: 'inactivity', agreement: 'agreement', aborted: 'abort' };
 
 class Session {
@@ -46,6 +46,7 @@ class Session {
     if (this.tc && this.running) { this.clock[mover] -= now - this.turnStart; this.clock[mover] += this.tc.inc * 1000; }
     const plain = { f: m.f, t: m.t, p: m.p, c: m.c, pr: m.pr, fl: m.fl };
     make(this.pos, plain);
+    if (m.c === 'K') this.pos.k.w = -1; else if (m.c === 'k') this.pos.k.b = -1; /* a king taken by an illegal staff move */
     this.keys.push(posKey(this.pos));
     this.moves.push({ san, uci: uci(m), fen: toFEN(this.pos), by: mover, cap: m.c || null, mv: plain });
     this.lastMove = { f: m.f, t: m.t }; this.idleAt = now;
@@ -89,7 +90,7 @@ class Session {
   awayStart(c) { return (this.kind === 'bot' || this.kind === 'friend') && c === this.myColor && Away.is() ? Away.since() : null; }
   isGone(c) { return !this.status.over && this.awayStart(c) != null; }
   idleStart() { const c = this.idleMover(); if (!c) return null; const a = this.awayStart(c); return a == null ? null : Math.max(a, this.idleAt); }
-  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, IDLE_MS - (Date.now() - st)); }
+  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, idleMs() - (Date.now() - st)); }
   idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
@@ -122,12 +123,13 @@ class BotSession extends Session {
     this.chat = [];
   }
   start() { this.maybeThink(); }
-  userMove(m) { const ok = this.applyMove(m); if (ok) this.maybeThink(); return ok; }
-  maybeThink() { if (!this.status.over && this.pos.turn === this.botColor) this.think(); }
+  userMove(m) { if (this.pos.turn === this.botColor && this.thinking) { this.tok++; this.thinking = false; this.emit('think', false); } /* staff only: moving for the bot */ const ok = this.applyMove(m); if (ok) this.maybeThink(); return ok; }
+  maybeThink() { if (StaffHook && StaffHook.hold(this)) return; if (!this.status.over && this.pos.turn === this.botColor) this.think(); }
   delayFor() {
     const n = this.moves.length;
     let d = rnd(350, n < 10 ? 1100 : 2200);
     if (this.kind === 'computer') d = rnd(250, 800);
+    d = d * CFG.v('botThink', 100) / 100;
     if (this.tc) { const rem = this.remaining(this.botColor); d = Math.min(d, Math.max(80, rem * 0.07)); }
     return d;
   }
@@ -148,7 +150,7 @@ class BotSession extends Session {
   async offerDraw() {
     const r = await EngPlay.best(toFEN(this.pos), { depth: 2, ms: 300, full: true });
     const botScore = this.pos.turn === this.botColor ? r.score : -r.score;
-    const accept = this.moves.length >= 24 && botScore < 40 || botScore < -250;
+    const accept = CFG.v('botDraws', true) && (this.moves.length >= 24 && botScore < 40 || botScore < -250);
     if (accept) this.finish('1/2-1/2', 'agreement');
     return accept;
   }
@@ -268,7 +270,7 @@ class FriendSession extends Session {
     const loser = c === 'w' ? '0-1' : '1-0';
     if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
     // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
-    if (Date.now() - this.idleStart() > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    if (Date.now() - this.idleStart() > idleMs() + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
     return false;
   }
   async idleOpp(c, loser) {

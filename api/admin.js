@@ -24,18 +24,18 @@ const ACTIONS = {
     const idx = (await get('pa:idx')) || [], cfg = ctx.cfg;
     const docs = idx.length ? (await run(idx.map(u => ['GET', 'pa:u:' + u]))).map(L.parse).filter(Boolean) : [];
     const day = Date.now() - DAY, week = Date.now() - 7 * DAY;
-    const top = {}; for (const c of CATS) top[c] = docs.filter(a => a.ratings && a.ratings[c] && a.ratings[c].n > 0).sort((x, y) => y.ratings[c].r - x.ratings[c].r).slice(0, 5).map(a => ({ u: a.u, r: Math.round(a.ratings[c].r), n: a.ratings[c].n }));
+    const top = {}; for (const c of CATS) top[c] = docs.filter(a => a.ratings && a.ratings[c] && a.ratings[c].n > 0).sort((x, y) => y.ratings[c].r - x.ratings[c].r).slice(0, ctx.set.statsTop).map(a => ({ u: a.u, r: Math.round(a.ratings[c].r), n: a.ratings[c].n }));
     return { accounts: docs.length, banned: docs.filter(a => a.banned).length, new24h: docs.filter(a => a.created > day).length, new7d: docs.filter(a => a.created > week).length,
       withPicture: docs.filter(a => a.img).length, rated: docs.filter(a => a.ratings && CATS.some(c => a.ratings[c] && a.ratings[c].n > 0)).length, badgeHolders: Object.keys(cfg.holders).length,
       presets: Object.keys(cfg.presets).length, boards: cfg.boards.length, psets: cfg.psets.length, badges: Object.keys(cfg.badges).length, hasLogo: !!cfg.logoVer, top, rev: cfg.rev, admins: L.admins(), configured: true };
   },
-  async users(b) {
+  async users(b, ctx) {
     const idx = (await get('pa:idx')) || [], q = txt(b.q, 30).toLowerCase();
     const docs = idx.length ? (await run(idx.map(u => ['GET', 'pa:u:' + u]))).map(L.parse).filter(Boolean) : [];
     let list = docs.filter(a => !q || a.u.includes(q) || String(a.name || '').toLowerCase().includes(q));
     if (b.only === 'banned') list = list.filter(a => a.banned); else if (b.only === 'badged') list = list.filter(a => a.badges && a.badges.length);
     const key = b.sort === 'name' ? (a, c) => a.u.localeCompare(c.u) : b.sort === 'rating' ? (a, c) => Math.max(0, ...CATS.map(k => (c.ratings && c.ratings[k] || { r: 0 }).r)) - Math.max(0, ...CATS.map(k => (a.ratings && a.ratings[k] || { r: 0 }).r)) : (a, c) => c.created - a.created;
-    list.sort(key); return { total: docs.length, users: list.slice(0, 200).map(row) };
+    list.sort(key); return { total: docs.length, users: list.slice(0, ctx.set.usersPage).map(row) };
   },
   async user(b) { return { user: row(await user(b.u)) }; },
   /* accounts made before the username list existed are found by name and added to it */
@@ -85,7 +85,7 @@ const ACTIONS = {
   },
   async 'badge.give'(b, ctx) {
     const a = await user(b.u), id = String(b.id || ''); if (id === 'admin' || !ctx.cfg.badges[id]) throw bad('Pick a badge.'); a.badges = a.badges || [];
-    if (a.badges.includes(id)) throw bad(a.u + ' already has that badge.'); if (a.badges.length >= 8) throw bad('Eight badges is the most one account can hold.');
+    if (a.badges.includes(id)) throw bad(a.u + ' already has that badge.'); if (a.badges.length >= ctx.set.maxBadges) throw bad(ctx.set.maxBadges + ' badges is the most one account can hold.');
     a.badges.push(id); await saveUser(a); await mirrorBadges(ctx.cfg, a); await L.saveCfg(ctx.cfg); await L.idxAdd(a.u); await L.audit(ctx.by, 'badge.give', a.u, id); return { user: row(a) };
   },
   async 'badge.take'(b, ctx) {
@@ -140,6 +140,22 @@ const ACTIONS = {
     const off = Math.round(+b.botOffset), st = Math.round(+b.startRating); if (!Number.isFinite(off) || !Number.isFinite(st)) throw bad('Enter numbers.');
     ctx.cfg.botOffset = clamp(off, -800, 800); ctx.cfg.startRating = clamp(st, 100, 3000); await L.saveCfg(ctx.cfg); await L.audit(ctx.by, 'tuning', '', 'bots ' + ctx.cfg.botOffset + ', start ' + ctx.cfg.startRating); return {};
   },
+  /* ---- settings (schema in _settings.js) ---- */
+  async settings(b, ctx) { return { schema: L.SET.schemaPublic(), groups: L.SET.GROUPS, values: ctx.set, saved: Object.keys(ctx.cfg.set || {}) }; },
+  async 'settings.save'(b, ctx) {
+    const ch = b.changes; if (!ch || typeof ch !== 'object' || Array.isArray(ch)) throw bad('Nothing to save.'); const keys = Object.keys(ch); if (!keys.length || keys.length > 80) throw bad('Nothing to save.');
+    const next = Object.assign({}, ctx.cfg.set), clean = {};
+    for (const k of keys) { try { clean[k] = L.SET.check(k, ch[k]); } catch (e) { throw bad(e.message); } }
+    Object.assign(next, clean); const eff = L.SET.values(next), raw = k => (k in next ? next[k] : L.SET.BY[k].def);
+    if (raw('botMin') > raw('botMax')) throw bad('The weakest bot cannot be stronger than the strongest bot.'); if (raw('ratingFloor') > raw('ratingCeil')) throw bad('The rating floor cannot be above the ceiling.');
+    ctx.cfg.set = next; await L.saveCfg(ctx.cfg); await L.audit(ctx.by, 'settings', '', keys.map(k => k + '=' + String(clean[k]).slice(0, 24)).join(', ')); return { values: eff, saved: Object.keys(next) };
+  },
+  async 'settings.reset'(b, ctx) {
+    const keys = Array.isArray(b.keys) ? b.keys.map(String) : null; if (keys) { for (const k of keys) delete ctx.cfg.set[k]; } else ctx.cfg.set = {};
+    await L.saveCfg(ctx.cfg); await L.audit(ctx.by, 'settings.reset', '', keys ? keys.join(', ') : 'all'); return { values: L.SET.values(ctx.cfg.set), saved: Object.keys(ctx.cfg.set) };
+  },
+  /* the console and staff tools code. It is only ever sent from here, to a verified admin. */
+  async ui() { const u = require('./_adminui'); return { js: u.js, css: u.css }; },
   async log() { return { log: (await get('pa:log')) || [] }; },
   async export(b, ctx) { const c = Object.assign({}, ctx.cfg); delete c.holders; delete c.rev; return { config: c }; },
   async import(b, ctx) {
@@ -151,6 +167,7 @@ const ACTIONS = {
     if (c.flags && typeof c.flags === 'object') for (const k of ['online', 'rated', 'friends', 'signup']) if (typeof c.flags[k] === 'boolean') cfg.flags[k] = c.flags[k];
     if (Number.isFinite(+c.botOffset)) cfg.botOffset = clamp(Math.round(+c.botOffset), -800, 800); if (Number.isFinite(+c.startRating)) cfg.startRating = clamp(Math.round(+c.startRating), 100, 3000);
     if (typeof c.defaultPreset === 'string' && (!c.defaultPreset || cfg.presets[c.defaultPreset])) cfg.defaultPreset = c.defaultPreset;
+    if (c.set && typeof c.set === 'object') for (const k of Object.keys(c.set)) { try { cfg.set[k] = L.SET.check(k, c.set[k]); } catch (e) { } }
     await L.saveCfg(cfg); await L.audit(ctx.by, 'import', '', 'config'); return {};
   }
 };
@@ -163,7 +180,7 @@ module.exports = async (req, res) => {
     const s = await L.session(b.token);
     if (!s || !L.isAdmin(s.a.u) || s.a.banned) return notFound(res);   /* same answer for everyone who is not an admin */
     const f = ACTIONS[String(b.a || '')]; if (!f) return out(res, 400, { ok: false, error: 'Unknown action.' });
-    const ctx = { by: s.a.u, cfg: await L.getCfg() };
+    const cfg = await L.getCfg(), ctx = { by: s.a.u, cfg, set: L.eff(cfg) };
     return out(res, 200, Object.assign({ ok: true }, await f(b, ctx)));
   } catch (e) { return e.user ? out(res, 400, { ok: false, error: e.message }) : out(res, 500, { ok: false, error: 'Something went wrong.' }); }
 };

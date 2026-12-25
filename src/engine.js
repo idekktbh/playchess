@@ -53,6 +53,7 @@ function clonePos(p) { return { b: p.b.slice(), turn: p.turn, cr: p.cr, ep: p.ep
 function posKey(p) { return p.b.map(x => x || '.').join('') + p.turn + p.cr + p.ep; }
 
 function attacked(p, sq, by) {
+  if (sq < 0) return false; /* no king on the board (only after staff tools) */
   const b = p.b, r = sq >> 3, f = sq & 7;
   const w = by === 'w';
   const P = w ? 'P' : 'p', N = w ? 'N' : 'n', K = w ? 'K' : 'k', B = w ? 'B' : 'b', R = w ? 'R' : 'r', Q = w ? 'Q' : 'q';
@@ -217,6 +218,7 @@ function insufficient(p) {
   return false;
 }
 function gameStatus(p, keys) {
+  if (p.k.w < 0) return { over: true, res: '0-1', why: 'king captured' }; if (p.k.b < 0) return { over: true, res: '1-0', why: 'king captured' };
   const lm = legal(p);
   if (!lm.length) return inCheck(p) ? { over: true, res: p.turn === 'w' ? '0-1' : '1-0', why: 'checkmate' } : { over: true, res: '1/2-1/2', why: 'stalemate' };
   if (insufficient(p)) return { over: true, res: '1/2-1/2', why: 'insufficient material' };

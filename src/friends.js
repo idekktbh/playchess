@@ -105,10 +105,11 @@ const Social = {
     if (CFG.flags.friends === false) { toast('Friends and challenges are switched off for now.'); return; }
     if (!this.ready) { toast(window.claude ? 'Challenges need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
+    if (!CFG.tcOpen(Play.tc)) return;
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false && CFG.v('friendsRated', true), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -120,7 +121,7 @@ const Social = {
       const q = await this.net.db.doc('ids/' + opp.uid).get();
       if (!q.exists) { toast('Could not find your opponent.'); return false; }
       const oid = q.data().id, key = oid + '_' + this.id;
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated, to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
       toast('Rematch request sent'); return true;
     } catch (e) { toast('Could not send the rematch request.'); return false; }
   },
@@ -169,7 +170,7 @@ const Social = {
       h += '<div class="card center"><div class="spin"></div><h3>Waiting for ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
       h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
-        '</div>' + Play.ratedSeg() + '<label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '</div>' + Play.ratedSeg('friend') + '<label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
         '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>' + this.friendsCard();
     }
     return h;
@@ -224,6 +225,7 @@ Object.assign(Social, {
   async addFriend(idStr) {
     if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
+    if (this.friends.length >= CFG.v('maxFriends', 100)) { toast('You can have up to ' + CFG.v('maxFriends', 100) + ' friends.'); return false; }
     const u = await this.lookup(idStr); if (!u) return false;
     if (this.friends.includes(u.id)) { toast('You are already friends with ' + u.id + '.'); return false; }
     if (this.frOut.some(x => x.id === u.id)) { toast('You already sent ' + u.id + ' a request.'); return false; }

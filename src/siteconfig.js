@@ -9,16 +9,39 @@ const BADGE_ICONS = {
   sun: 'M12 7a5 5 0 100 10 5 5 0 000-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3z', leaf: 'M5 19C5 9 11 4 20 4c0 9-5 15-15 15z',
   pawn: 'M12 3a3 3 0 00-1.8 5.400C8.5 9.2 8 10.5 8 12h2c-.3 3-2 5-3 7h10c-1-2-2.7-4-3-7h2c0-1.5-.5-2.8-2.2-3.600A3 3 0 0012 3z'
 };
+const ADMIN_ROUTE = 'staff-q7k29x';
+/* routes the staff can close, and the setting that controls each */
+const CLOSABLE = { bots: 'allowComputer', local: 'allowLocal', watch: 'allowWatch', analysis: 'allowAnalysis', theme: 'allowThemeEdit' };
 const CFG = {
   site: !window.claude, d: null, flags: { online: true, rated: true, friends: true, signup: true }, botOffset: 0, holders: {}, psets: [], banner: null, logoVer: 0,
   badges: { admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } },
   _p: [], _b: [], _origLogo: null, _sets: {},
+  /* a site setting (see api/_settings.js). The caller passes the default, which is used until the settings arrive. */
+  v(k, d) { const s = this.d && this.d.set; return s && k in s ? s[k] : d; },
+  isAdmin() { return !!(typeof Acc !== 'undefined' && Acc.me && Acc.me.admin); },
+  /* is this page open to visitors? Admin accounts can always open everything. */
+  open(r) { return !CLOSABLE[r] || this.v(CLOSABLE[r], true) !== false || this.isAdmin(); },
+  tcOpen(tc) { if (!tc || this.isAdmin()) return true; const c = ccCat(tc); if (this.v('allow' + c[0].toUpperCase() + c.slice(1), true) === false) { toast(CAT_NAME[c] + ' games are closed right now.'); return false; } return true; },
+  taglineHTML() { const t = this.v('homeTagline', ''); return t ? '<p class="fine tagline">' + esc(t) + '</p>' : ''; },
+  /* visitors see a message instead of the site while maintenance mode is on. The log-in page stays reachable for staff. */
+  maintenance(route) { return this.v('maintenance', false) === true && !this.isAdmin() && route !== 'login' && route !== ADMIN_ROUTE; },
+  maintHTML() { return '<div class="page narrow"><div class="card maint"><h1>Back soon</h1><p>' + esc(this.v('maintenanceText', 'playchess is being updated. Please check back soon.')) + '</p><a class="btn sm" href="#login">Staff log in</a></div></div>'; },
+  /* switches the links to closed pages off with one style rule per page, so every menu and tile follows */
+  gateUI() {
+    const closed = Object.keys(CLOSABLE).filter(r => this.v(CLOSABLE[r], true) === false && !this.isAdmin());
+    if (this.v('allowRematch', true) === false) closed.push('rematch'); if (this.v('allowCustomPieces', true) === false) closed.push('mypieces');
+    document.documentElement.dataset.closed = closed.join(' ');
+  },
+  applyDefaults() {
+    const b = (k, d) => this.v(k, d) !== false; S.sound = b('defSound'); S.legal = b('defLegal'); S.coords = b('defCoords'); S.autoQueen = this.v('defAutoQueen', false) === true; S.anim = b('defAnim'); saveS();
+    const m = /^(\d+)\+(\d+)$/.exec(String(this.v('defTc', '300+0'))); if (m && typeof Play !== 'undefined') Play.tc = { base: +m[1], inc: +m[2] };
+  },
   load() {
     if (!this.site) return;
     const c = store.get('cfg', null); if (c) this.apply(c);
     fetch('/api/config').then(r => r.json()).then(j => {
-      if (!j || !j.ok || !j.cfg) return; const changed = !this.d || this.d.rev !== j.cfg.rev;
-      this.apply(j.cfg); try { store.set('cfg', j.cfg); } catch (e) { } if (changed && curRoute && curRoute !== 'game') this.refreshUI();
+      if (!j || !j.ok || !j.cfg) return; const changed = !this.d || this.d.rev !== j.cfg.rev, was = this.maintenance(curRoute);
+      this.apply(j.cfg); try { store.set('cfg', j.cfg); } catch (e) { } if (changed && curRoute && curRoute !== 'game') { if (this.maintenance(curRoute) !== was || !this.open(curRoute)) route(); else this.refreshUI(); }
     }).catch(() => { });
   },
   apply(c) {
@@ -34,8 +57,10 @@ const CFG = {
     /* a piece set that was removed falls back to the default pieces */
     if (/^s_/.test(S.pieces) && !this.psets.some(p => p.id === S.pieces)) { S.pieces = 'flat'; saveS(); }
     if (/^s_/.test(S.pieces)) this.ensureSet(S.pieces);
-    /* first visit: start from the preset the staff chose */
-    if (c.defaultPreset && PRESETS[c.defaultPreset] && store.get('opts', null) === null && !store.get('defd', 0)) { Acts.presetSet(c.defaultPreset); store.set('defd', 1); }
+    /* first visit: start from the preset and the options the staff chose */
+    if (store.get('opts', null) === null && !store.get('defd', 0)) { if (c.defaultPreset && PRESETS[c.defaultPreset]) Acts.presetSet(c.defaultPreset); this.applyDefaults(); store.set('defd', 1); }
+    this.gateUI(); const nm = this.v('siteName', ''); document.title = nm || 'playchess';
+    const wt = this.v('welcomeToast', ''); if (wt && this.site) { let seen = false; try { seen = sessionStorage.getItem('wt') === wt; sessionStorage.setItem('wt', wt); } catch (e) { } if (!seen) setTimeout(() => toast(wt, 4500), 600); }
     this.applyLogo(c.logoVer || 0);
     if (typeof applyLook === 'function') applyLook();
   },
@@ -60,11 +85,13 @@ const CFG = {
   refreshUI() { if (curRoute && ROUTES[curRoute] && ROUTES[curRoute].render && /^(home|theme|me|friend|play)$/.test(curRoute)) { if (curRoute === 'theme') Theme.refreshBody(); else ROUTES[curRoute].render(); } },
   bannerHTML() {
     const b = this.banner; if (!b || !b.text) return ''; let gone = false; try { gone = sessionStorage.getItem('bnx') === b.text; } catch (e) { }
-    return gone ? '' : '<div class="sbanner" style="--bc:' + esc(b.color) + '" role="status"><span>' + esc(b.text) + '</span><button data-act="bnx" aria-label="Dismiss">\u2715</button></div>';
+    const link = this.v('bannerLink', ''), text = link && /^https:\/\//i.test(link) ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.text) + '</a>' : esc(b.text);
+    return gone ? '' : '<div class="sbanner" style="--bc:' + esc(b.color) + '" role="status"><span>' + text + '</span>' + (this.v('bannerDismiss', true) === false ? '' : '<button data-act="bnx" aria-label="Dismiss">\u2715</button>') + '</div>';
   }
 };
 /* small badge icons shown after a player's name. The badges come from the site configuration, looked up by account name. */
 function badgesHTML(u, max) {
+  if (CFG.v('showBadges', true) === false) return '';
   const ids = u && CFG.holders[u]; if (!ids || !ids.length) return '';
   return '<span class="bdgs">' + ids.slice(0, max || 3).map(id => { const b = CFG.badges[id]; if (!b || !BADGE_ICONS[b.icon]) return ''; return badgeChip(b, true); }).join('') + '</span>';
 }
@@ -73,3 +100,25 @@ function badgeChip(b, small) {
 }
 Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } const b = $('.sbanner'); if (b) b.remove(); };
 Acts.presetSet = k => { const p = PRESETS[k]; if (!p) return; S.preset = k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); };
+
+/* ===== the staff console is not part of this file: an admin account downloads it from the server after the server has checked who they are ===== */
+const AdminGate = {
+  ui: null, p: null,
+  load() {
+    if (this.p) return this.p;
+    this.p = (async () => {
+      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && Acc.me.admin)) return null;
+      let j = null; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'ui', token: Acc.tok }) }); j = r.status === 200 ? await r.json() : null; } catch (e) { }
+      if (!j || !j.ok || typeof j.js !== 'string') return null;
+      try { const st = document.createElement('style'); st.id = 'admcss'; st.textContent = j.css; document.head.appendChild(st); this.ui = new Function(j.js)(); } catch (e) { this.ui = null; }
+      return this.ui;
+    })();
+    this.p.then(u => { if (!u) this.p = null; });
+    return this.p;
+  },
+  async render() {
+    $('#main').innerHTML = ''; const u = await this.load();
+    if (curRoute !== ADMIN_ROUTE) return; if (!u) { location.replace('#home'); return; } u.render();
+  },
+  leave() { }
+};

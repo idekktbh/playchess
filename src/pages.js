@@ -92,7 +92,7 @@ const Profile = {
     const m = Acc.me, joined = new Date(m ? m.created : P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
     const accountCards = m
       ? '<div class="card"><div class="rowb"><h3>Your username</h3><span class="mut">Account</span></div><div class="myid un" id="myid">' + esc(m.u) + '</div><div class="gacts"><button class="btn" data-act="accopy">Copy</button></div><p class="note">Friends can search, watch or send a game request to you with this username.</p></div>' +
-        '<div class="card"><h3>Edit profile</h3><label class="lbl" for="acname">Display name</label><div class="cform"><input id="acname" class="inp" maxlength="24" value="' + esc(m.name) + '" autocomplete="off"><button class="btn primary" data-act="acsave">Save</button></div>' +
+        '<div class="card"><h3>Edit profile</h3><label class="lbl" for="acname">Display name</label><div class="cform"><input id="acname" class="inp" maxlength="' + CFG.v('nameMax', 24) + '" value="' + esc(m.name) + '" autocomplete="off"><button class="btn primary" data-act="acsave">Save</button></div>' +
         '<label class="lbl">Profile picture</label><div class="gacts"><button class="btn" data-act="acpic">' + (m.img ? 'Change picture' : 'Upload picture') + '</button>' + (m.img ? '<button class="btn ghost" data-act="acpicrm">Remove</button>' : '') + '</div><input id="acfile" type="file" accept="image/*" hidden></div>' +
         '<div class="card"><div class="gacts"><button class="btn danger" data-act="aulogout">Log out</button></div></div>'
       : '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +

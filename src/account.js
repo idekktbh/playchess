@@ -13,7 +13,7 @@ const Acc = {
   setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
   /* copy the account into the player profile the rest of the app reads */
   apply(me) {
-    this.me = me; P.acct = me; P.name = me.name; P.nameSet = true;
+    this.me = me; P.acct = me; P.name = me.name; if (me.admin && typeof AdminGate !== 'undefined') setTimeout(() => AdminGate.load(), 0); P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
     this.mergeRatings(me.ratings);
     saveP();
@@ -89,8 +89,8 @@ const Auth = {
         '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Logging in\u2026' : 'Log in') + '</button>' +
         '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="signup">Create account</button></div></form>'
       : '<form id="auform" class="card" novalidate><p class="mut">Pick a username. Friends can search, watch or challenge you with it.</p>' + fld('au-user', 'Username', 'text', 'username', s.user, un) +
-        '<p class="note">3 to 25 letters, numbers, - or _</p>' + fld('au-pass', 'Password', 'password', 'new-password', '', 'minlength="8"') + fld('au-pass2', 'Repeat password', 'password', 'new-password', '', 'minlength="8"') +
-        '<p class="note">At least 8 characters. Keep it safe: there is no way to reset it.</p>' + err +
+        '<p class="note">' + CFG.v('minUser', 3) + ' to 25 letters, numbers, - or _</p>' + fld('au-pass', 'Password', 'password', 'new-password', '', 'minlength="' + CFG.v('minPass', 8) + '"') + fld('au-pass2', 'Repeat password', 'password', 'new-password', '', 'minlength="' + CFG.v('minPass', 8) + '"') +
+        '<p class="note">' + esc(CFG.v('signupNote', '') || 'At least ' + CFG.v('minPass', 8) + ' characters. Keep it safe: there is no way to reset it.') + '</p>' + err +
         '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Creating\u2026' : 'Create account') + '</button>' +
         '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="login">I already have an account</button></div></form>';
     $('#main').innerHTML = h(body);

@@ -549,33 +549,13 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .bdg { display: inline-flex; align-items: center; gap: 5px; color: var(--bc); } .bdg svg { width: 18px; height: 18px; fill: currentColor; flex: none; } .bdg.sm svg { width: 16px; height: 16px; }
 .bdg i { font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 9px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--bc) 16%, transparent); display: inline-flex; align-items: center; gap: 5px; } .bdg:not(.sm) { background: none; }
 .bdg:not(.sm) { padding: 3px 10px 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--bc) 16%, transparent); } .bdg:not(.sm) i { background: none; padding: 0; color: var(--fg); }
-.page.adm { max-width: 1040px; width: 100%; margin: 0 auto; padding-bottom: 80px; display: flex; flex-direction: column; gap: 14px; }
-.admhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .admhead h1 { margin: 0; font-size: 26px; }
-.admtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; } .admtabs button { flex: none; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 600; cursor: pointer; background: var(--surface2); color: var(--fg); } .admtabs button.on { background: var(--accent); color: var(--accent-fg); }
-.atiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; } .atile { background: var(--surface); border-radius: 10px; padding: 14px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; } .atile b { font: 700 26px var(--font-h); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; } .atile span { color: var(--mut); font-size: 13px; }
-.agrid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.trow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .trow .rk { width: 20px; color: var(--mut); font-weight: 700; } .trow a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); } .trow b { font-variant-numeric: tabular-nums; } .trow i { color: var(--mut); font-style: normal; font-size: 12px; }
-.utool { display: flex; gap: 8px; flex-wrap: wrap; } .utool .inp { flex: 1 1 160px; min-width: 0; }
-.usplit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; } @media (min-width: 860px) { .usplit { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); } }
-.ulist { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
-.urow { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 0; border-radius: 8px; background: none; color: var(--fg); cursor: pointer; text-align: left; width: 100%; } .urow:hover, .urow.on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.urow .un { flex: 1; min-width: 0; display: flex; flex-direction: column; } .urow .un b, .urow .un i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .urow .un i { color: var(--mut); font-style: normal; font-size: 12px; } .urow .rt { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--mut); min-width: 34px; text-align: right; }
-.udet h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; } .udet h4 { margin: 18px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
-.erow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 70px 54px auto auto; gap: 6px; align-items: center; padding: 5px 0; } .erow .mut { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) { .erow { grid-template-columns: repeat(4, minmax(0, 1fr)); } .erow > b { grid-column: 1; } .erow .mut { grid-column: 2 / 5; } .erow .btn { padding-inline: 6px; } }
-.inp.sm { padding: 7px 8px; min-width: 0; width: 100%; } .inp.mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; } textarea.inp { resize: vertical; width: 100%; }
-.bchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .bchip { display: inline-flex; align-items: center; gap: 4px; } .bchip button { border: 0; background: none; color: var(--mut); cursor: pointer; font-size: 14px; }
-.bdprev { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface2); margin-bottom: 8px; }
-.cpair { display: flex; gap: 8px; } .cpair .admc { width: 48px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; flex: none; } .cpair .inp { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; }
-.icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; } .ico { aspect-ratio: 1; border: 2px solid transparent; border-radius: 8px; background: var(--surface2); cursor: pointer; display: grid; place-items: center; color: var(--fg); } .ico svg { width: 22px; height: 22px; fill: currentColor; } .ico.on { border-color: var(--accent); color: var(--accent); }
-.blist { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); } .blist:first-of-type { border-top: 0; } .blist > .mut { flex: 1 1 120px; min-width: 0; font-size: 13px; } .blist > b { flex: 1 1 100px; min-width: 0; } .blist > i { font-style: normal; color: var(--mut); font-size: 12px; margin-left: auto; }
-.ppv { border-radius: 10px; padding: 10px; display: grid; grid-template-columns: 1fr 74px; grid-template-rows: 18px 1fr; gap: 8px; height: 120px; } .ppbar { grid-column: 1 / 3; border-radius: 6px; } .ppcard { border-radius: 8px; padding: 10px; display: flex; align-items: flex-end; } .ppcard span { width: 60%; height: 22px; border-radius: 6px; } .ppbd { display: grid; grid-template-columns: 1fr 1fr; border-radius: 6px; overflow: hidden; align-self: center; aspect-ratio: 1; } .ppbd i { display: block; }
-.bopv, .mini { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; } .bopv { width: 120px; aspect-ratio: 1; border-radius: 8px; margin-bottom: 6px; } .bopv i, .mini i { display: block; aspect-ratio: 1; } .blist .mini { width: 36px; border-radius: 5px; flex: none; }
 .chk { display: flex; gap: 8px; align-items: center; margin: 10px 0; } .seg.wrap { flex-wrap: wrap; } .seg.wrap button { flex: 1 1 90px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; } .spv { width: 22px; height: 22px; object-fit: contain; } .spv.big { width: 36px; height: 36px; }
-.swrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .swrow:first-of-type { border-top: 0; } .swrow span { display: flex; flex-direction: column; } .swrow i { font-style: normal; color: var(--mut); font-size: 13px; } .swrow input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
-.lp2 { background: repeating-conic-gradient(rgba(127,127,127,.18) 0 25%, transparent 0 50%) 0 0 / 16px 16px; border-radius: 10px; padding: 16px; } .lp2 img { max-width: 100%; max-height: 90px; display: block; margin: 0 auto; }
-.lrow2 { display: grid; grid-template-columns: 110px 90px 1fr; gap: 4px 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; } .lrow2 time { color: var(--mut); } .lrow2 i { grid-column: 2 / 4; color: var(--mut); font-style: normal; overflow-wrap: anywhere; } .lrow2:empty { display: none; }
-@media (max-width: 560px) { .lrow2 { grid-template-columns: 1fr 1fr; } .lrow2 span, .lrow2 i { grid-column: 1 / 3; } }
+/* ---------- pages and buttons the staff can close; maintenance card; staff game tools button ---------- */
+:root[data-closed~="bots"] a[href="#bots"], :root[data-closed~="local"] a[href="#local"], :root[data-closed~="watch"] a[href="#watch"], :root[data-closed~="analysis"] a[href="#analysis"], :root[data-closed~="theme"] a[href="#theme"],
+:root[data-closed~="rematch"] [data-act="rematch"], :root[data-closed~="rematch"] [data-act="orematch"], :root[data-closed~="rematch"] [data-act="mrematch"], :root[data-closed~="mypieces"] [data-act="pieces"][data-v="custom"] { display: none !important; }
+.maint { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 28px 18px; } .maint h1 { margin: 0; } .maint p { margin: 0; color: var(--mut); max-width: 38ch; overflow-wrap: anywhere; }
+.sbanner a { color: inherit; text-decoration: underline; }
+.tagline { text-align: center; }
 
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
@@ -650,6 +630,7 @@ function clonePos(p) { return { b: p.b.slice(), turn: p.turn, cr: p.cr, ep: p.ep
 function posKey(p) { return p.b.map(x => x || '.').join('') + p.turn + p.cr + p.ep; }
 
 function attacked(p, sq, by) {
+  if (sq < 0) return false; /* no king on the board (only after staff tools) */
   const b = p.b, r = sq >> 3, f = sq & 7;
   const w = by === 'w';
   const P = w ? 'P' : 'p', N = w ? 'N' : 'n', K = w ? 'K' : 'k', B = w ? 'B' : 'b', R = w ? 'R' : 'r', Q = w ? 'Q' : 'q';
@@ -814,6 +795,7 @@ function insufficient(p) {
   return false;
 }
 function gameStatus(p, keys) {
+  if (p.k.w < 0) return { over: true, res: '0-1', why: 'king captured' }; if (p.k.b < 0) return { over: true, res: '1-0', why: 'king captured' };
   const lm = legal(p);
   if (!lm.length) return inCheck(p) ? { over: true, res: p.turn === 'w' ? '0-1' : '1-0', why: 'checkmate' } : { over: true, res: '1/2-1/2', why: 'stalemate' };
   if (insufficient(p)) return { over: true, res: '1/2-1/2', why: 'insufficient material' };
@@ -1035,6 +1017,7 @@ function clonePos(p) { return { b: p.b.slice(), turn: p.turn, cr: p.cr, ep: p.ep
 function posKey(p) { return p.b.map(x => x || '.').join('') + p.turn + p.cr + p.ep; }
 
 function attacked(p, sq, by) {
+  if (sq < 0) return false; /* no king on the board (only after staff tools) */
   const b = p.b, r = sq >> 3, f = sq & 7;
   const w = by === 'w';
   const P = w ? 'P' : 'p', N = w ? 'N' : 'n', K = w ? 'K' : 'k', B = w ? 'B' : 'b', R = w ? 'R' : 'r', Q = w ? 'Q' : 'q';
@@ -1199,6 +1182,7 @@ function insufficient(p) {
   return false;
 }
 function gameStatus(p, keys) {
+  if (p.k.w < 0) return { over: true, res: '0-1', why: 'king captured' }; if (p.k.b < 0) return { over: true, res: '1-0', why: 'king captured' };
   const lm = legal(p);
   if (!lm.length) return inCheck(p) ? { over: true, res: p.turn === 'w' ? '0-1' : '1-0', why: 'checkmate' } : { over: true, res: '1/2-1/2', why: 'stalemate' };
   if (insufficient(p)) return { over: true, res: '1/2-1/2', why: 'insufficient material' };
@@ -1493,12 +1477,12 @@ function gl_E(r, rj, rdj) { return 1 / (1 + Math.pow(10, -gl_g(rdj) * (r - rj) /
 function glicko(r, rd, rj, rdj, s) {
   const q = RATING.q, g = gl_g(rdj), E = gl_E(r, rj, rdj), d2 = 1 / (q * q * g * g * E * (1 - E));
   const k = q / (1 / (rd * rd) + 1 / d2), nr = r + k * g * (s - E), nrd = Math.sqrt(1 / (1 / (rd * rd) + 1 / d2));
-  return { r: Math.max(RATING.min, nr), rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
+  return { r: Math.min(typeof CFG !== 'undefined' ? CFG.v('ratingCeil', 3200) : 3200, Math.max(RATING.min, typeof CFG !== 'undefined' ? CFG.v('ratingFloor', 100) : 100, nr)), rd: Math.max(RATING.rdMin, Math.min(RATING.rd0, nrd)) };
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
 function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
-function ccTag(cc) { return cc ? (cc.r ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
+function ccTag(cc) { return cc ? (cc.r && CFG.v('showRatings', true) ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
   return '<div class="ratings">' + ['bullet', 'blitz', 'rapid'].map(c => { const x = ratingOf(c), prov = x.n < 1 || rdNow(x) > 110;
@@ -1508,7 +1492,7 @@ function ratingTiles() {
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
   if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
-  if (!s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
+  if (s.tainted || !s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
   const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
@@ -1646,12 +1630,13 @@ const COMPUTER_LEVELS = [
 
 
 /* ---------- away detection: no touch, key or scroll anywhere on the page for AWAY_MS ---------- */
-const AWAY_MS = 120000;
+let StaffHook = null; /* set only for admin accounts, by the staff payload; null for everyone else */
+const awayMs = () => (typeof CFG !== 'undefined' ? CFG.v('awaySecs', 120) : 120) * 1000;
 const Away = {
   last: Date.now(),
   touch() { this.last = Date.now(); },
-  is() { return Date.now() - this.last >= AWAY_MS; },
-  since() { return this.last + AWAY_MS; }
+  is() { return Date.now() - this.last >= awayMs(); },
+  since() { return this.last + awayMs(); }
 };
 ['pointerdown', 'pointermove', 'mousedown', 'touchstart', 'touchmove', 'keydown', 'wheel', 'scroll', 'click'].forEach(ev => window.addEventListener(ev, () => Away.touch(), { passive: true, capture: true }));
 window.addEventListener('focus', () => Away.touch());
@@ -1679,6 +1664,7 @@ class Board {
     if ('pos' in o) { this.pos = o.pos; this.lm = this.interactive ? legal(clonePos(o.pos)) : []; }
     if ('last' in o) this.last = o.last;
     if ('flip' in o) this.flip = o.flip;
+    if ('free' in o) this.free = !!o.free; /* staff tools: illegal moves */
     if ('interactive' in o) { this.interactive = o.interactive; this.lm = this.interactive ? legal(clonePos(this.pos)) : []; }
     if ('hint' in o) this.hint = o.hint;
     if ('badge' in o) this.badge = o.badge;
@@ -1689,6 +1675,7 @@ class Board {
   canPick(i) {
     const pc = this.pos.b[i]; if (!pc || !this.interactive) return false;
     const c = colorOf(pc);
+    if (this.free) return this.interactive === 'both' || c === this.interactive;
     if (c !== this.pos.turn) return false;
     return this.interactive === 'both' || this.interactive === c;
   }
@@ -1765,10 +1752,17 @@ class Board {
     return q && this.grid.contains(q) ? +q.dataset.i : -1;
   }
   select(i) {
-    this.sel = i; this.targets = this.lm.filter(m => m.f === i).map(m => m.t); this.render();
+    this.sel = i; this.targets = this.free ? this.freeTargets(i) : this.lm.filter(m => m.f === i).map(m => m.t); this.render();
+  }
+  /* staff tools: any square that does not hold a piece of the same colour */
+  freeTargets(i) { const pc = this.pos.b[i], col = colorOf(pc), out = []; for (let j = 0; j < 64; j++) { const x = this.pos.b[j]; if (j !== i && !(x && colorOf(x) === col)) out.push(j); } return out; }
+  freeMove(from, to) {
+    const p = this.pos.b[from], d = this.pos.b[to]; if (!p || from === to || (d && colorOf(d) === colorOf(p))) return null;
+    return { f: from, t: to, p, c: d || null, pr: p === 'P' && to >> 3 === 0 ? 'Q' : p === 'p' && to >> 3 === 7 ? 'q' : null, fl: 0, ill: true };
   }
   tryMove(from, to) {
-    const c = this.lm.filter(m => m.f === from && m.t === to);
+    const c = this.lm.filter(m => m.f === from && m.t === to && colorOf(m.p) === this.pos.turn);
+    if (!c.length && this.free) { const m = this.freeMove(from, to); if (!m) return false; this.sel = -1; this.targets = []; this.onMove(m); return true; }
     if (!c.length) return false;
     if (c.length === 1) { this.sel = -1; this.targets = []; this.onMove(c[0]); return true; }
     if (S.autoQueen) { this.sel = -1; this.targets = []; this.onMove(c.find(m => m.pr && m.pr.toUpperCase() === 'Q')); return true; }
@@ -1921,7 +1915,7 @@ function pgnResultText(res, myColor) {
   if (res === '1/2-1/2') return 'draw';
   return (res === '1-0') === (myColor === 'w') ? 'win' : 'loss';
 }
-const IDLE_MS = 60000; // online games: the player to move has this long to move before they resign
+const idleMs = () => (typeof CFG !== 'undefined' ? CFG.v('idleSecs', 60) : 60) * 1000; // online games: the player to move has this long to move before they resign
 const WHY = { checkmate: 'checkmate', stalemate: 'stalemate', timeout: 'timeout', resignation: 'resignation', inactivity: 'inactivity', agreement: 'agreement', aborted: 'abort' };
 
 class Session {
@@ -1953,6 +1947,7 @@ class Session {
     if (this.tc && this.running) { this.clock[mover] -= now - this.turnStart; this.clock[mover] += this.tc.inc * 1000; }
     const plain = { f: m.f, t: m.t, p: m.p, c: m.c, pr: m.pr, fl: m.fl };
     make(this.pos, plain);
+    if (m.c === 'K') this.pos.k.w = -1; else if (m.c === 'k') this.pos.k.b = -1; /* a king taken by an illegal staff move */
     this.keys.push(posKey(this.pos));
     this.moves.push({ san, uci: uci(m), fen: toFEN(this.pos), by: mover, cap: m.c || null, mv: plain });
     this.lastMove = { f: m.f, t: m.t }; this.idleAt = now;
@@ -1996,7 +1991,7 @@ class Session {
   awayStart(c) { return (this.kind === 'bot' || this.kind === 'friend') && c === this.myColor && Away.is() ? Away.since() : null; }
   isGone(c) { return !this.status.over && this.awayStart(c) != null; }
   idleStart() { const c = this.idleMover(); if (!c) return null; const a = this.awayStart(c); return a == null ? null : Math.max(a, this.idleAt); }
-  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, IDLE_MS - (Date.now() - st)); }
+  idleLeft() { const st = this.idleStart(); return st == null ? Infinity : Math.max(0, idleMs() - (Date.now() - st)); }
   idleCheck() { const c = this.idleMover(); if (!c || this.idleLeft() > 0) return false; this.resign(c, 'inactivity'); return true; }
   canAbort() { return this.moves.length < 2 && !this.status.over; }
   abort() { this.finish('*', 'aborted'); }
@@ -2029,12 +2024,13 @@ class BotSession extends Session {
     this.chat = [];
   }
   start() { this.maybeThink(); }
-  userMove(m) { const ok = this.applyMove(m); if (ok) this.maybeThink(); return ok; }
-  maybeThink() { if (!this.status.over && this.pos.turn === this.botColor) this.think(); }
+  userMove(m) { if (this.pos.turn === this.botColor && this.thinking) { this.tok++; this.thinking = false; this.emit('think', false); } /* staff only: moving for the bot */ const ok = this.applyMove(m); if (ok) this.maybeThink(); return ok; }
+  maybeThink() { if (StaffHook && StaffHook.hold(this)) return; if (!this.status.over && this.pos.turn === this.botColor) this.think(); }
   delayFor() {
     const n = this.moves.length;
     let d = rnd(350, n < 10 ? 1100 : 2200);
     if (this.kind === 'computer') d = rnd(250, 800);
+    d = d * CFG.v('botThink', 100) / 100;
     if (this.tc) { const rem = this.remaining(this.botColor); d = Math.min(d, Math.max(80, rem * 0.07)); }
     return d;
   }
@@ -2055,7 +2051,7 @@ class BotSession extends Session {
   async offerDraw() {
     const r = await EngPlay.best(toFEN(this.pos), { depth: 2, ms: 300, full: true });
     const botScore = this.pos.turn === this.botColor ? r.score : -r.score;
-    const accept = this.moves.length >= 24 && botScore < 40 || botScore < -250;
+    const accept = CFG.v('botDraws', true) && (this.moves.length >= 24 && botScore < 40 || botScore < -250);
     if (accept) this.finish('1/2-1/2', 'agreement');
     return accept;
   }
@@ -2175,7 +2171,7 @@ class FriendSession extends Session {
     const loser = c === 'w' ? '0-1' : '1-0';
     if (c === this.myColor) { this.endRemote(loser, 'inactivity'); return true; }
     // the opponent ran out: give them a few seconds of grace, then confirm with the server before ending the game
-    if (Date.now() - this.idleStart() > IDLE_MS + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
+    if (Date.now() - this.idleStart() > idleMs() + 5000 && !this.idleBusy && Date.now() >= (this.idleRetry || 0)) this.idleOpp(c, loser);
     return false;
   }
   async idleOpp(c, loser) {
@@ -2303,6 +2299,7 @@ const Play = {
   leave() { },
   userMove(m) {
     const s = this.sess; if (!s || s.status.over) return;
+    if (StaffHook) StaffHook.moved(s, m);
     s.userMove(m);
   },
   shownPos() { const s = this.sess; if (!s) return fromFEN(START_FEN); return s.view === null ? s.pos : s.posAtPly(s.view); },
@@ -2315,8 +2312,9 @@ const Play = {
     if (s && !s.status.over && s.view === null && s.kind !== 'watch' && s.kind !== 'arena') {
       if (s.kind === 'free') inter = 'both'; else if (s.pos.turn === s.myColor) inter = s.myColor;
     }
-    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, anim: anim || null });
-    this.renderBars(); this.renderPanel(); this.renderStrip();
+    let free = false; if (StaffHook && s && !s.status.over && s.view === null) { const o = StaffHook.board(s, inter); if (o) { inter = o.inter; free = o.free; } }
+    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, free, anim: anim || null });
+    this.renderBars(); this.renderPanel(); this.renderStrip(); if (StaffHook) StaffHook.after(s);
   },
   renderStrip() {
     const s = this.sess, st = $('#mstrip'); if (!s || !st) return; const cur = s.shownPly(), start = fromFEN(s.startFen); let n = start.full, h = '', first = start.turn === 'b';
@@ -2416,7 +2414,7 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
-  ratedSeg() { const r = this.rated !== false && CFG.flags.rated !== false; return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
+  ratedSeg(kind) { const r = this.rated !== false && CFG.flags.rated !== false && (kind !== 'friend' || CFG.v('friendsRated', true)); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -2491,7 +2489,7 @@ const Play = {
       title = o === 'win' ? 'You won' : o === 'loss' ? 'You lost' : 'Draw'; why = (o === 'draw' ? 'Draw by ' : (o === 'win' ? 'Won by ' : 'Lost by ')) + how + '.';
     }
     let h = '<div class="result ' + (solo ? '' : (o || '')) + '"><h2>' + title + '</h2><p>' + esc(why) + '</p>';
-    h += '<div class="gacts">' + (s.kind === 'watch' ? '' : '<button class="btn primary" data-act="review">Game review</button>') + (s.kind === 'watch' ? '' : '<button class="btn" data-act="rematch"' + (s.kind === 'friend' && this.rematchSent === s.code ? ' disabled>Request sent' : '>' + (s.kind === 'arena' ? 'Another game' : 'Rematch')) + '</button>') + '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Back home' : 'New game') + '</button></div>';
+    h += '<div class="gacts">' + (s.kind === 'watch' || s.illegal ? '' : '<button class="btn primary" data-act="review">Game review</button>') + (s.kind === 'watch' ? '' : '<button class="btn" data-act="rematch"' + (s.kind === 'friend' && this.rematchSent === s.code ? ' disabled>Request sent' : '>' + (s.kind === 'arena' ? 'Another game' : 'Rematch')) + '</button>') + '<button class="btn" data-act="newgame">' + (s.kind === 'watch' ? 'Back home' : 'New game') + '</button></div>';
     h += '</div>'; return h;
   },
   /* ---------- session lifecycle ---------- */
@@ -2515,7 +2513,7 @@ const Play = {
     const o = s.outcome();
     if (s.status.why !== 'aborted' && s.kind !== 'watch' && s.kind !== 'arena') {
       if (s.kind !== 'free') { if (o === 'win') P.stats.w++; else if (o === 'loss') P.stats.l++; else P.stats.d++; }
-      HISTORY.unshift(s.record()); saveHistory(); saveP();
+      if (!s.illegal) { HISTORY.unshift(s.record()); saveHistory(); saveP(); }
     }
     if (s.kind === 'bot' || s.kind === 'friend') applyRating(s);
     if (s.kind === 'friend') { store.set('cur', null); Social.setPlaying(null); if (s.status.why !== 'aborted') Social.publishGame(s); }
@@ -2527,7 +2525,7 @@ const Play = {
   showOver(s) {
     this.ovFor = s.id; Analysis.onProg = () => this.ovTiles(); Analysis.onDone = () => this.ovTiles();
     if (Analysis.srcId !== s.id) { Analysis.loadSession(s); Analysis.srcId = s.id; }
-    if (!Analysis.evals && !Analysis.running && s.moves.length) Analysis.review(true);
+    if (!s.illegal && !Analysis.evals && !Analysis.running && s.moves.length) Analysis.review(true);
     this.ovRender();
   },
   closeOver() { const o = $('#govr'); if (o) o.remove(); this.ovFor = null; },
@@ -2541,7 +2539,7 @@ const Play = {
     o.innerHTML = '<div class="ovcard"><div class="ovtop"><div class="ovicons"><button data-act="oshare" aria-label="Copy game">' + ico('<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="M8.2 11l7.6-3.8M8.2 13l7.6 3.8"/>') + '</button><button data-act="osound" aria-label="Sound">' + ico(S.sound ? '<path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9zM3 3l18 18"/>') + '</button><span></span><button data-act="oclose" aria-label="Close">' + ico('<path d="M6 6l12 12M18 6L6 18"/>') + '</button></div>' +
       '<h2>' + title + '</h2><p class="ovhow">by ' + esc(cap(how)) + '</p><p class="ovvs">vs ' + esc(opp.name) + (opp.bot ? ' <span class="botb">BOT</span>' : '') + '</p>' + this.ratingChip(s) + '</div>' +
       '<div class="ovbody"><div class="ovbtns"><button class="btn" data-act="orematch"' + (sent ? ' disabled' : '') + '>' + (sent ? 'Request sent' : 'Rematch') + '</button><button class="btn" data-act="onew">' + esc(lbl) + '</button></div>' +
-      '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>';
+      '<div class="ovtiles" id="ovtiles"></div><button class="btn primary big ovrev" data-act="oreview">' + ico('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.8 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/>') + 'Game Review</button></div></div>'; if (s.illegal) { const b = o.querySelector('.ovrev'); if (b) b.remove(); }
     this.ovTiles();
   },
   ratingChip(s) {
@@ -2602,10 +2600,11 @@ document.addEventListener('change', e => {
 });
 Acts.findGame = () => {
   if (CFG.flags.online === false) { toast('Online play is paused for a moment. Try again soon.'); return; }
+  if (!CFG.tcOpen(Play.tc)) return;
   const tc = Play.tc; Play.searching = true; if (curRoute === 'game') Play.renderPanel(); else location.hash = 'game';
   Play.searchTimer = setTimeout(() => {
     if (!Play.searching) return; Play.searching = false;
-    const mr = ratingOf(ccCat(tc)).r, target = Math.max(100, Math.min(2100, Math.round((mr + rnd(-130, 130) + CFG.botOffset) / 25) * 25));
+    const sp = CFG.v('botSpread', 130), mr = ratingOf(ccCat(tc)).r, target = Math.max(CFG.v('botMin', 100), Math.min(CFG.v('botMax', 2100), Math.round((mr + rnd(-sp, sp) + CFG.botOffset) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
     Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false && CFG.flags.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
@@ -2613,6 +2612,7 @@ Acts.findGame = () => {
 Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
+  if (!CFG.open('bots')) { toast('Playing the computer is closed right now.'); return; }
   const lv = COMPUTER_LEVELS.find(l => l.n === Play.cLevel), color = Play.cColor === 'r' ? (Math.random() < .5 ? 'w' : 'b') : Play.cColor;
   const tcs = [null, { base: 300, inc: 0 }, { base: 600, inc: 0 }, { base: 900, inc: 10 }], tc = tcs[Play.cTc];
   const dr = DRILLS.find(d => d.id === Play.cDrill);
@@ -2634,7 +2634,7 @@ Acts.nav = el => {
 Acts.goto = el => { const s = Play.sess; const t = +el.dataset.p; s.view = t >= s.moves.length ? null : t; Play.refresh(); };
 Acts.flip = () => { Play.flip = !Play.flip; Play.refresh(); };
 Acts.resign = el => {
-  if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Confirm resign'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  if (CFG.v('confirmResign', true) && !el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Confirm resign'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
   const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
 };
 Acts.abort = () => Play.sess.abort();
@@ -2651,6 +2651,7 @@ Acts.undo = () => { if (!Play.sess.undo()) toast('Nothing to take back'); };
 Acts.newgame = () => { const s = Play.sess; if (s && s.close) s.close(); Play.sess = null; Play.result = null; Play.flip = false; Play.render(); };
 Acts.review = () => { Play.closeOver(); if (Analysis.srcId !== Play.sess.id) Analysis.loadSession(Play.sess); Analysis.openSheetOnLoad = true; location.hash = 'analysis'; };
 Acts.rematch = async () => {
+  if (!CFG.v('allowRematch', true)) { toast('Rematches are switched off right now.'); return; }
   const s = Play.sess;
   if (s.kind === 'free') { Play.startLocal(); return; }
   if (s.kind === 'arena') { s.close(); Play.startArena(); return; }
@@ -2684,7 +2685,7 @@ Acts.mundo = () => { closeMenu(); Acts.undo(); };
 Acts.msound = () => { S.sound = !S.sound; saveS(); closeMenu(); if (S.sound) Snd.ok(); toast(S.sound ? 'Sounds on' : 'Sounds off'); };
 Acts.mresign = el => {
   const b = el.querySelector('b');
-  if (!el.dataset.sure) { el.dataset.sure = 1; b.textContent = 'Tap again to resign'; setTimeout(() => { if (el.isConnected) { b.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
+  if (CFG.v('confirmResign', true) && !el.dataset.sure) { el.dataset.sure = 1; b.textContent = 'Tap again to resign'; setTimeout(() => { if (el.isConnected) { b.textContent = 'Resign'; delete el.dataset.sure; } }, 3000); return; }
   closeMenu(); const s = Play.sess; s.resign(s.kind === 'free' ? s.pos.turn : s.myColor);
 };
 document.addEventListener('click', e => { if (Play.menuOpen && !e.target.closest('#gbar')) closeMenu(); });
@@ -2798,10 +2799,11 @@ const Social = {
     if (CFG.flags.friends === false) { toast('Friends and challenges are switched off for now.'); return; }
     if (!this.ready) { toast(window.claude ? 'Challenges need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return; }
     if (Play.sess && !Play.sess.status.over) { toast('Finish your current game first.'); return; }
+    if (!CFG.tcOpen(Play.tc)) return;
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false, to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false && CFG.v('friendsRated', true), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -2813,7 +2815,7 @@ const Social = {
       const q = await this.net.db.doc('ids/' + opp.uid).get();
       if (!q.exists) { toast('Could not find your opponent.'); return false; }
       const oid = q.data().id, key = oid + '_' + this.id;
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated, to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
       toast('Rematch request sent'); return true;
     } catch (e) { toast('Could not send the rematch request.'); return false; }
   },
@@ -2862,7 +2864,7 @@ const Social = {
       h += '<div class="card center"><div class="spin"></div><h3>Waiting for ' + esc(this.outgoing.to) + '</h3><p class="mut">' + esc(tcLabel(this.outgoing.tc)) + ' \u00b7 they have a request on their screen.</p><button class="btn" data-act="cancelCh">Cancel</button></div>';
     } else {
       h += '<div class="card"><h3>Challenge a player</h3>' + Play.tcButtons(Play.tc, 'tc') + '<div class="seg sm">' + [['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(t => '<button class="' + (Play.fcol === t[0] ? 'on' : '') + '" data-act="fcol" data-v="' + t[0] + '">' + t[1] + '</button>').join('') +
-        '</div>' + Play.ratedSeg() + '<label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
+        '</div>' + Play.ratedSeg('friend') + '<label class="lbl" for="chid">Their username or ID</label><div class="cform"><input id="chid" class="inp" maxlength="25" placeholder="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" value="' + esc(Play.chidDraft || '') + '"><button class="btn primary" data-act="sendCh">Send</button></div>' +
         '<p class="note">They get a request on their screen. If they accept, the game starts straight away.</p></div>' + this.friendsCard();
     }
     return h;
@@ -2917,6 +2919,7 @@ Object.assign(Social, {
   async addFriend(idStr) {
     if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
+    if (this.friends.length >= CFG.v('maxFriends', 100)) { toast('You can have up to ' + CFG.v('maxFriends', 100) + ' friends.'); return false; }
     const u = await this.lookup(idStr); if (!u) return false;
     if (this.friends.includes(u.id)) { toast('You are already friends with ' + u.id + '.'); return false; }
     if (this.frOut.some(x => x.id === u.id)) { toast('You already sent ' + u.id + ' a request.'); return false; }
@@ -2957,7 +2960,7 @@ const Acc = {
   setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
   /* copy the account into the player profile the rest of the app reads */
   apply(me) {
-    this.me = me; P.acct = me; P.name = me.name; P.nameSet = true;
+    this.me = me; P.acct = me; P.name = me.name; if (me.admin && typeof AdminGate !== 'undefined') setTimeout(() => AdminGate.load(), 0); P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
     this.mergeRatings(me.ratings);
     saveP();
@@ -3033,8 +3036,8 @@ const Auth = {
         '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Logging in\u2026' : 'Log in') + '</button>' +
         '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="signup">Create account</button></div></form>'
       : '<form id="auform" class="card" novalidate><p class="mut">Pick a username. Friends can search, watch or challenge you with it.</p>' + fld('au-user', 'Username', 'text', 'username', s.user, un) +
-        '<p class="note">3 to 25 letters, numbers, - or _</p>' + fld('au-pass', 'Password', 'password', 'new-password', '', 'minlength="8"') + fld('au-pass2', 'Repeat password', 'password', 'new-password', '', 'minlength="8"') +
-        '<p class="note">At least 8 characters. Keep it safe: there is no way to reset it.</p>' + err +
+        '<p class="note">' + CFG.v('minUser', 3) + ' to 25 letters, numbers, - or _</p>' + fld('au-pass', 'Password', 'password', 'new-password', '', 'minlength="' + CFG.v('minPass', 8) + '"') + fld('au-pass2', 'Repeat password', 'password', 'new-password', '', 'minlength="' + CFG.v('minPass', 8) + '"') +
+        '<p class="note">' + esc(CFG.v('signupNote', '') || 'At least ' + CFG.v('minPass', 8) + ' characters. Keep it safe: there is no way to reset it.') + '</p>' + err +
         '<button type="submit" class="btn primary big"' + busy + '>' + (s.busy ? 'Creating\u2026' : 'Create account') + '</button>' +
         '<div class="alinks"><button type="button" class="lnk" data-act="aumode" data-m="login">I already have an account</button></div></form>';
     $('#main').innerHTML = h(body);
@@ -3453,7 +3456,7 @@ const PlayMenu = {
     const row = (href, icon, t, act) => '<' + (act ? 'button data-act="' + act + '"' : 'a href="#' + href + '"') + ' class="rowbtn">' + icon + '<b>' + t + '</b></' + (act ? 'button' : 'a') + '>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Play') + '<div class="hero">' + I.piece + '</div>' +
       '<label class="tcsel">' + I.bolt + '<span id="tclab">' + tcLabel(Play.tc) + '</span><select id="tcsel" aria-label="Time control">' + opts + '</select>' + I.chev + '</label>' +
-      Play.ratedSeg() + '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' +
+      Play.ratedSeg() + '<button class="btn primary huge" data-act="findGame" style="margin-bottom: 12px">Start Game</button>' + CFG.taglineHTML() +
       '' +
       row('friend', I.friend, 'Play a Friend') + row('bots', I.bot, 'Play Bots') + row('local', I.two, 'Local 1v1') +
       '<button class="morebtn" data-act="moreRows" aria-expanded="false"><b>More</b>' + I.chev + '</button>' +
@@ -3561,7 +3564,7 @@ const Profile = {
     const m = Acc.me, joined = new Date(m ? m.created : P.joined).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
     const accountCards = m
       ? '<div class="card"><div class="rowb"><h3>Your username</h3><span class="mut">Account</span></div><div class="myid un" id="myid">' + esc(m.u) + '</div><div class="gacts"><button class="btn" data-act="accopy">Copy</button></div><p class="note">Friends can search, watch or send a game request to you with this username.</p></div>' +
-        '<div class="card"><h3>Edit profile</h3><label class="lbl" for="acname">Display name</label><div class="cform"><input id="acname" class="inp" maxlength="24" value="' + esc(m.name) + '" autocomplete="off"><button class="btn primary" data-act="acsave">Save</button></div>' +
+        '<div class="card"><h3>Edit profile</h3><label class="lbl" for="acname">Display name</label><div class="cform"><input id="acname" class="inp" maxlength="' + CFG.v('nameMax', 24) + '" value="' + esc(m.name) + '" autocomplete="off"><button class="btn primary" data-act="acsave">Save</button></div>' +
         '<label class="lbl">Profile picture</label><div class="gacts"><button class="btn" data-act="acpic">' + (m.img ? 'Change picture' : 'Upload picture') + '</button>' + (m.img ? '<button class="btn ghost" data-act="acpicrm">Remove</button>' : '') + '</div><input id="acfile" type="file" accept="image/*" hidden></div>' +
         '<div class="card"><div class="gacts"><button class="btn danger" data-act="aulogout">Log out</button></div></div>'
       : '<div class="card"><div class="rowb"><h3>Your player ID</h3><span class="mut">' + (Social.ready ? 'Registered' : 'Not connected') + '</span></div><div class="myid" id="myid">' + esc(P.id) + '</div>' +
@@ -3700,16 +3703,39 @@ const BADGE_ICONS = {
   sun: 'M12 7a5 5 0 100 10 5 5 0 000-10zM11 1h2v3h-2zm0 19h2v3h-2zM1 11h3v2H1zm19 0h3v2h-3z', leaf: 'M5 19C5 9 11 4 20 4c0 9-5 15-15 15z',
   pawn: 'M12 3a3 3 0 00-1.8 5.400C8.5 9.2 8 10.5 8 12h2c-.3 3-2 5-3 7h10c-1-2-2.7-4-3-7h2c0-1.5-.5-2.8-2.2-3.600A3 3 0 0012 3z'
 };
+const ADMIN_ROUTE = 'staff-q7k29x';
+/* routes the staff can close, and the setting that controls each */
+const CLOSABLE = { bots: 'allowComputer', local: 'allowLocal', watch: 'allowWatch', analysis: 'allowAnalysis', theme: 'allowThemeEdit' };
 const CFG = {
   site: !window.claude, d: null, flags: { online: true, rated: true, friends: true, signup: true }, botOffset: 0, holders: {}, psets: [], banner: null, logoVer: 0,
   badges: { admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } },
   _p: [], _b: [], _origLogo: null, _sets: {},
+  /* a site setting (see api/_settings.js). The caller passes the default, which is used until the settings arrive. */
+  v(k, d) { const s = this.d && this.d.set; return s && k in s ? s[k] : d; },
+  isAdmin() { return !!(typeof Acc !== 'undefined' && Acc.me && Acc.me.admin); },
+  /* is this page open to visitors? Admin accounts can always open everything. */
+  open(r) { return !CLOSABLE[r] || this.v(CLOSABLE[r], true) !== false || this.isAdmin(); },
+  tcOpen(tc) { if (!tc || this.isAdmin()) return true; const c = ccCat(tc); if (this.v('allow' + c[0].toUpperCase() + c.slice(1), true) === false) { toast(CAT_NAME[c] + ' games are closed right now.'); return false; } return true; },
+  taglineHTML() { const t = this.v('homeTagline', ''); return t ? '<p class="fine tagline">' + esc(t) + '</p>' : ''; },
+  /* visitors see a message instead of the site while maintenance mode is on. The log-in page stays reachable for staff. */
+  maintenance(route) { return this.v('maintenance', false) === true && !this.isAdmin() && route !== 'login' && route !== ADMIN_ROUTE; },
+  maintHTML() { return '<div class="page narrow"><div class="card maint"><h1>Back soon</h1><p>' + esc(this.v('maintenanceText', 'playchess is being updated. Please check back soon.')) + '</p><a class="btn sm" href="#login">Staff log in</a></div></div>'; },
+  /* switches the links to closed pages off with one style rule per page, so every menu and tile follows */
+  gateUI() {
+    const closed = Object.keys(CLOSABLE).filter(r => this.v(CLOSABLE[r], true) === false && !this.isAdmin());
+    if (this.v('allowRematch', true) === false) closed.push('rematch'); if (this.v('allowCustomPieces', true) === false) closed.push('mypieces');
+    document.documentElement.dataset.closed = closed.join(' ');
+  },
+  applyDefaults() {
+    const b = (k, d) => this.v(k, d) !== false; S.sound = b('defSound'); S.legal = b('defLegal'); S.coords = b('defCoords'); S.autoQueen = this.v('defAutoQueen', false) === true; S.anim = b('defAnim'); saveS();
+    const m = /^(\d+)\+(\d+)$/.exec(String(this.v('defTc', '300+0'))); if (m && typeof Play !== 'undefined') Play.tc = { base: +m[1], inc: +m[2] };
+  },
   load() {
     if (!this.site) return;
     const c = store.get('cfg', null); if (c) this.apply(c);
     fetch('/api/config').then(r => r.json()).then(j => {
-      if (!j || !j.ok || !j.cfg) return; const changed = !this.d || this.d.rev !== j.cfg.rev;
-      this.apply(j.cfg); try { store.set('cfg', j.cfg); } catch (e) { } if (changed && curRoute && curRoute !== 'game') this.refreshUI();
+      if (!j || !j.ok || !j.cfg) return; const changed = !this.d || this.d.rev !== j.cfg.rev, was = this.maintenance(curRoute);
+      this.apply(j.cfg); try { store.set('cfg', j.cfg); } catch (e) { } if (changed && curRoute && curRoute !== 'game') { if (this.maintenance(curRoute) !== was || !this.open(curRoute)) route(); else this.refreshUI(); }
     }).catch(() => { });
   },
   apply(c) {
@@ -3725,8 +3751,10 @@ const CFG = {
     /* a piece set that was removed falls back to the default pieces */
     if (/^s_/.test(S.pieces) && !this.psets.some(p => p.id === S.pieces)) { S.pieces = 'flat'; saveS(); }
     if (/^s_/.test(S.pieces)) this.ensureSet(S.pieces);
-    /* first visit: start from the preset the staff chose */
-    if (c.defaultPreset && PRESETS[c.defaultPreset] && store.get('opts', null) === null && !store.get('defd', 0)) { Acts.presetSet(c.defaultPreset); store.set('defd', 1); }
+    /* first visit: start from the preset and the options the staff chose */
+    if (store.get('opts', null) === null && !store.get('defd', 0)) { if (c.defaultPreset && PRESETS[c.defaultPreset]) Acts.presetSet(c.defaultPreset); this.applyDefaults(); store.set('defd', 1); }
+    this.gateUI(); const nm = this.v('siteName', ''); document.title = nm || 'playchess';
+    const wt = this.v('welcomeToast', ''); if (wt && this.site) { let seen = false; try { seen = sessionStorage.getItem('wt') === wt; sessionStorage.setItem('wt', wt); } catch (e) { } if (!seen) setTimeout(() => toast(wt, 4500), 600); }
     this.applyLogo(c.logoVer || 0);
     if (typeof applyLook === 'function') applyLook();
   },
@@ -3751,11 +3779,13 @@ const CFG = {
   refreshUI() { if (curRoute && ROUTES[curRoute] && ROUTES[curRoute].render && /^(home|theme|me|friend|play)$/.test(curRoute)) { if (curRoute === 'theme') Theme.refreshBody(); else ROUTES[curRoute].render(); } },
   bannerHTML() {
     const b = this.banner; if (!b || !b.text) return ''; let gone = false; try { gone = sessionStorage.getItem('bnx') === b.text; } catch (e) { }
-    return gone ? '' : '<div class="sbanner" style="--bc:' + esc(b.color) + '" role="status"><span>' + esc(b.text) + '</span><button data-act="bnx" aria-label="Dismiss">\u2715</button></div>';
+    const link = this.v('bannerLink', ''), text = link && /^https:\/\//i.test(link) ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.text) + '</a>' : esc(b.text);
+    return gone ? '' : '<div class="sbanner" style="--bc:' + esc(b.color) + '" role="status"><span>' + text + '</span>' + (this.v('bannerDismiss', true) === false ? '' : '<button data-act="bnx" aria-label="Dismiss">\u2715</button>') + '</div>';
   }
 };
 /* small badge icons shown after a player's name. The badges come from the site configuration, looked up by account name. */
 function badgesHTML(u, max) {
+  if (CFG.v('showBadges', true) === false) return '';
   const ids = u && CFG.holders[u]; if (!ids || !ids.length) return '';
   return '<span class="bdgs">' + ids.slice(0, max || 3).map(id => { const b = CFG.badges[id]; if (!b || !BADGE_ICONS[b.icon]) return ''; return badgeChip(b, true); }).join('') + '</span>';
 }
@@ -3765,268 +3795,40 @@ function badgeChip(b, small) {
 Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } const b = $('.sbanner'); if (b) b.remove(); };
 Acts.presetSet = k => { const p = PRESETS[k]; if (!p) return; S.preset = k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); };
 
-'use strict';
-/* ===== Staff console. Reached only by an admin account; every call is checked again on the server (/api/admin). ===== */
-const ADMIN_ROUTE = 'staff-q7k29x';
-const CATN = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
-const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['log', 'Log and backup']];
-const AV = id => (($('#' + id) || {}).value || '').trim();
-function imgToPng(file, maxW, maxH) {
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => { const r = Math.min(1, maxW / img.width, maxH / img.height), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * r)); c.height = Math.max(1, Math.round(img.height * r)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/png')); };
-    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); }; img.src = url;
-  });
-}
-function shrinkPng(data, size) { return new Promise((res, rej) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size); res(c.toDataURL('image/png')); }; img.onerror = rej; img.src = data; }); }
-const PKEYS = ['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(t => ['w', 'b'].map(c => c + t));
-const PWORD = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' };
-
-const Adm = {
-  tab: 'overview', sub: 'presets', stats: null, users: [], total: 0, q: '', sort: 'new', only: '', sel: null, log: null, exp: '',
-  pr: { id: '', name: '', bg: '#0f1b2d', c1: '#16243b', c2: '#1d2f4d', c3: '#4f8cff', board: 'slate', logo: '' },
-  bo: { id: '', name: '', light: '#eeeed2', dark: '#769656' },
-  bd: { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' },
-  ps: { id: '', name: '', imgs: {} }, logoData: null,
-  async api(a, body) {
-    let j; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ a, token: Acc.tok }, body)) }); j = await r.json(); j.status = r.status; }
-    catch (e) { j = { ok: false, error: 'Could not reach the server.' }; }
-    if (j.status === 404) this.deny(); return j;
+/* ===== the staff console is not part of this file: an admin account downloads it from the server after the server has checked who they are ===== */
+const AdminGate = {
+  ui: null, p: null,
+  load() {
+    if (this.p) return this.p;
+    this.p = (async () => {
+      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && Acc.me.admin)) return null;
+      let j = null; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'ui', token: Acc.tok }) }); j = r.status === 200 ? await r.json() : null; } catch (e) { }
+      if (!j || !j.ok || typeof j.js !== 'string') return null;
+      try { const st = document.createElement('style'); st.id = 'admcss'; st.textContent = j.css; document.head.appendChild(st); this.ui = new Function(j.js)(); } catch (e) { this.ui = null; }
+      return this.ui;
+    })();
+    this.p.then(u => { if (!u) this.p = null; });
+    return this.p;
   },
-  /* anyone who is not an admin ends up exactly where an unknown address would send them */
-  deny() { if (curRoute === ADMIN_ROUTE) location.replace('#home'); },
   async render() {
-    const m = $('#main'); m.innerHTML = '<div class="page adm"><p class="mut">One moment\u2026</p></div>';
-    await Acc.ready; if (!Acc.site || !Acc.tok) return this.deny();
-    const j = await this.api('stats'); if (!j.ok) return this.deny(); if (curRoute !== ADMIN_ROUTE) return;
-    this.stats = j; this.sel = null; this.paint();
+    $('#main').innerHTML = ''; const u = await this.load();
+    if (curRoute !== ADMIN_ROUTE) return; if (!u) { location.replace('#home'); return; } u.render();
   },
-  paint() {
-    $('#main').innerHTML = '<div class="page adm"><div class="admhead"><div><h1>Staff console</h1><p class="mut">Signed in as @' + esc(Acc.me.u) + ' ' + badgesHTML(Acc.me.u, 8) + '</p></div><a class="btn sm" href="#me">Exit</a></div>' +
-      '<div class="admtabs" role="tablist">' + ADM_TABS.map(t => '<button role="tab" class="' + (this.tab === t[0] ? 'on' : '') + '" data-act="adm" data-do="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="admbody"></div></div>';
-    this.body();
-  },
-  async body() {
-    const b = $('#admbody'); if (!b) return; const t = this.tab;
-    if (t === 'overview') { const j = await this.api('stats'); if (j.ok) this.stats = j; b.innerHTML = this.overviewHTML(); }
-    else if (t === 'users') { b.innerHTML = this.usersShell(); await this.loadUsers(); }
-    else if (t === 'badges') b.innerHTML = this.badgesHTML();
-    else if (t === 'themes') b.innerHTML = this.themesHTML();
-    else if (t === 'brand') b.innerHTML = this.brandHTML();
-    else if (t === 'site') b.innerHTML = this.siteHTML();
-    else if (t === 'log') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; const [l, e] = await Promise.all([this.api('log'), this.api('export')]); this.log = l.ok ? l.log : []; this.exp = e.ok ? JSON.stringify(e.config, null, 2) : ''; b.innerHTML = this.logHTML(); }
-  },
-  /* ---------- overview ---------- */
-  overviewHTML() {
-    const s = this.stats, tile = (n, l) => '<div class="atile"><b>' + n + '</b><span>' + l + '</span></div>';
-    const top = c => '<div class="card"><h3>Top ' + CATN[c] + '</h3>' + (s.top[c].length ? s.top[c].map((x, i) => '<div class="trow"><span class="rk">' + (i + 1) + '</span><a href="#" data-act="adm" data-do="goto" data-u="' + esc(x.u) + '">@' + esc(x.u) + '</a><b>' + x.r + '</b><i>' + x.n + ' games</i></div>').join('') : '<p class="mut">Nobody rated yet.</p>') + '</div>';
-    return '<div class="atiles">' + tile(s.accounts, 'Accounts') + tile(s.new24h, 'New today') + tile(s.new7d, 'New this week') + tile(s.rated, 'With a rating') + tile(s.banned, 'Suspended') + tile(s.withPicture, 'With a picture') +
-      tile(s.badgeHolders, 'Have badges') + tile(s.badges, 'Badge types') + tile(s.presets, 'Custom presets') + tile(s.boards, 'Custom boards') + tile(s.psets, 'Piece sets') + tile(s.hasLogo ? 'Custom' : 'Original', 'Logo') + '</div>' +
-      '<div class="agrid3">' + top('bullet') + top('blitz') + top('rapid') + '</div>' +
-      '<div class="card"><h3>Quick actions</h3><div class="gacts">' + [['users', 'Find a player'], ['badges', 'Make a badge'], ['themes', 'New preset'], ['brand', 'Change the logo'], ['site', 'Post a banner']].map(x => '<button class="btn" data-act="adm" data-do="tab" data-v="' + x[0] + '">' + x[1] + '</button>').join('') +
-      '<button class="btn primary" data-act="adm" data-do="goto" data-u="' + esc(Acc.me.u) + '">Edit my own rating</button></div></div>' +
-      '<div class="card"><h3>Who is an admin</h3><p class="mut">' + s.admins.map(u => '@' + esc(u)).join(', ') + '. Change this with the ADMIN_USERS setting on Vercel (comma separated usernames). Accounts made before this console existed appear in Players after they next log in, or when you add them by username.</p><p class="note">Settings revision ' + s.rev + '.</p></div>';
-  },
-  /* ---------- players ---------- */
-  usersShell() {
-    return '<div class="utool"><input id="uq" class="inp" placeholder="Search username or name" value="' + esc(this.q) + '" autocomplete="off" data-live="uq"><select id="usort" class="inp" data-live="usort"><option value="new"' + (this.sort === 'new' ? ' selected' : '') + '>Newest</option><option value="name"' + (this.sort === 'name' ? ' selected' : '') + '>Name</option><option value="rating"' + (this.sort === 'rating' ? ' selected' : '') + '>Highest rating</option></select>' +
-      '<select id="uonly" class="inp" data-live="uonly"><option value="">Everyone</option><option value="badged"' + (this.only === 'badged' ? ' selected' : '') + '>Has badges</option><option value="banned"' + (this.only === 'banned' ? ' selected' : '') + '>Suspended</option></select></div>' +
-      '<div class="utool"><input id="uadd" class="inp" placeholder="Add an existing account by username" autocomplete="off" autocapitalize="none"><button class="btn" data-act="adm" data-do="uadd">Add</button></div>' +
-      '<div class="usplit"><div class="ulist card" id="ulist"></div><div id="udet"></div></div>';
-  },
-  async loadUsers() {
-    const j = await this.api('users', { q: this.q, sort: this.sort, only: this.only }); if (!j.ok) { toast(j.error || 'Could not load players.'); return; }
-    this.users = j.users; this.total = j.total; this.paintList(); if (this.sel) this.showUser(this.sel); else { const d = $('#udet'); if (d) d.innerHTML = '<div class="card"><p class="mut">Pick a player to edit their rating, badges and account.</p></div>'; }
-  },
-  paintList() {
-    const l = $('#ulist'); if (!l) return; const best = u => Math.max(0, ...['bullet', 'blitz', 'rapid'].map(c => (u.ratings[c] || { r: 0 }).r));
-    l.innerHTML = '<p class="note">' + this.users.length + ' of ' + this.total + ' accounts</p>' + (this.users.map(u => '<button class="urow' + (this.sel === u.u ? ' on' : '') + '" data-act="adm" data-do="pick" data-u="' + esc(u.u) + '"><span class="un"><b>' + esc(u.name) + '</b><i>@' + esc(u.u) + '</i></span>' + badgesHTML(u.u, 4) + (u.banned ? '<em class="pill loss">Suspended</em>' : '') + '<span class="rt">' + (best(u) ? Math.round(best(u)) : '') + '</span></button>').join('') || '<p class="mut">No accounts match.</p>');
-  },
-  async showUser(u) {
-    this.sel = u; this.paintList(); const d = $('#udet'); if (!d) return; let x = this.users.find(r => r.u === u);
-    if (!x) { const j = await this.api('user', { u }); if (!j.ok) { toast(j.error); return; } x = j.user; }
-    d.innerHTML = this.userHTML(x); d.scrollIntoView && window.innerWidth < 800 && d.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  },
-  userHTML(x) {
-    const held = x.badges.map(id => { const b = CFG.badges[id]; return b ? '<span class="bchip">' + badgeChip(b) + '<button data-act="adm" data-do="take" data-u="' + esc(x.u) + '" data-id="' + esc(id) + '" aria-label="Remove badge">\u2715</button></span>' : ''; }).join('');
-    const give = Object.keys(CFG.badges).filter(id => id !== 'admin' && !x.badges.includes(id)).map(id => '<option value="' + esc(id) + '">' + esc(CFG.badges[id].name) + '</option>').join('');
-    const rows = ['bullet', 'blitz', 'rapid'].map(c => { const r = x.ratings[c]; return '<div class="erow"><b>' + CATN[c] + '</b><span class="mut">' + (r ? Math.round(r.r) + ' \u00b7 RD ' + Math.round(r.rd) + ' \u00b7 ' + r.n + ' games' : 'not rated yet') + '</span><input class="inp sm" id="ur-' + c + '" inputmode="numeric" placeholder="rating" value="' + (r ? Math.round(r.r) : '') + '"><input class="inp sm" id="ud-' + c + '" inputmode="numeric" placeholder="RD"><button class="btn sm primary" data-act="adm" data-do="elo" data-u="' + esc(x.u) + '" data-c="' + c + '">Set</button><button class="btn sm ghost" data-act="adm" data-do="elor" data-u="' + esc(x.u) + '" data-c="' + c + '">Reset</button></div>'; }).join('');
-    return '<div class="card udet"><div class="rowb"><div><h2>' + esc(x.name) + badgesHTML(x.u, 8) + '</h2><p class="mut">@' + esc(x.u) + ' \u00b7 joined ' + new Date(x.created).toLocaleDateString() + (x.admin ? ' \u00b7 admin' : '') + '</p></div>' + (x.banned ? '<span class="pill loss">Suspended</span>' : '') + '</div>' +
-      (x.banned ? '<p class="note">Suspended' + (x.banned.reason ? ': ' + esc(x.banned.reason) : '') + ' by @' + esc(x.banned.by || '') + ' on ' + new Date(x.banned.at).toLocaleDateString() + '</p>' : '') +
-      '<h4>Ratings</h4>' + rows + '<div class="erow"><b>All</b><span class="mut">Same rating in all three</span><input class="inp sm" id="ur-all" inputmode="numeric" placeholder="rating"><input class="inp sm" id="ud-all" inputmode="numeric" placeholder="RD"><button class="btn sm primary" data-act="adm" data-do="elo" data-u="' + esc(x.u) + '" data-c="all">Set all</button><button class="btn sm ghost" data-act="adm" data-do="elor" data-u="' + esc(x.u) + '" data-c="all">Reset all</button></div>' +
-      '<p class="note">Ratings are 100 to 3200. RD (how unsure the rating is) is optional, 30 to 350; leave it empty to keep it. Guests have no server rating to edit.</p>' +
-      '<h4>Badges</h4><div class="bchips">' + (held || '<span class="mut">None yet.</span>') + '</div>' + (give ? '<div class="cform"><select id="ubg" class="inp">' + give + '</select><button class="btn primary" data-act="adm" data-do="give" data-u="' + esc(x.u) + '">Give badge</button></div>' : '<p class="note">Make more badges in the Badges tab.</p>') +
-      '<h4>Account</h4><div class="cform"><input id="urn" class="inp" maxlength="24" value="' + esc(x.name) + '" aria-label="Display name"><button class="btn" data-act="adm" data-do="rename" data-u="' + esc(x.u) + '">Rename</button>' + (x.hasImg ? '<button class="btn ghost" data-act="adm" data-do="clearpic" data-u="' + esc(x.u) + '">Remove picture</button>' : '') + '</div>' +
-      '<label class="lbl" for="unote">Private note</label><textarea id="unote" class="inp" rows="2" maxlength="300">' + esc(x.note) + '</textarea><div class="gacts"><button class="btn sm" data-act="adm" data-do="note" data-u="' + esc(x.u) + '">Save note</button></div>' +
-      '<h4>Access</h4>' + (x.admin ? '<p class="note">Admin accounts cannot be suspended or deleted.</p>' : '<div class="cform"><input id="ubr" class="inp" maxlength="80" placeholder="Reason (shown to them)" value="">' + (x.banned ? '<button class="btn" data-act="adm" data-do="unban" data-u="' + esc(x.u) + '">Lift suspension</button>' : '<button class="btn danger" data-act="adm" data-do="ban" data-u="' + esc(x.u) + '">Suspend</button>') + '</div>') +
-      '<div class="cform"><input id="upw" class="inp" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button class="btn" data-act="adm" data-do="pw" data-u="' + esc(x.u) + '">Set password</button></div>' +
-      '<div class="gacts"><button class="btn" data-act="adm" data-do="kick" data-u="' + esc(x.u) + '">Log them out everywhere</button></div>' +
-      (x.admin ? '' : '<div class="cform"><input id="udel" class="inp" placeholder="Type @' + esc(x.u) + ' to delete" autocomplete="off"><button class="btn danger" data-act="adm" data-do="del" data-u="' + esc(x.u) + '">Delete account</button></div>') + '</div>';
-  },
-  /* ---------- badges ---------- */
-  badgesHTML() {
-    const f = this.bd, ids = Object.keys(CFG.badges), count = id => Object.keys(CFG.holders).filter(u => CFG.holders[u].includes(id)).length;
-    return '<div class="usplit"><div class="card"><h3>' + (f.id ? 'Edit badge' : 'New badge') + '</h3><div id="bdprev" class="bdprev">' + this.bdPrev() + '</div>' +
-      '<label class="lbl" for="bd-name">Name</label><input id="bd-name" class="inp" maxlength="20" value="' + esc(f.name) + '" data-live="bd" autocomplete="off">' +
-      '<label class="lbl" for="bd-desc">What it means</label><input id="bd-desc" class="inp" maxlength="60" value="' + esc(f.desc) + '" data-live="bd" autocomplete="off">' +
-      '<label class="lbl">Colour</label>' + this.colorPair('bd-color', f.color) + '<label class="lbl">Icon</label><div class="icons">' + Object.keys(BADGE_ICONS).map(k => '<button class="ico' + (f.icon === k ? ' on' : '') + '" data-act="adm" data-do="bicon" data-v="' + k + '" aria-label="' + k + '"><svg viewBox="0 0 24 24"><path d="' + BADGE_ICONS[k] + '"/></svg></button>').join('') + '</div>' +
-      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="bsave">Save badge</button>' + (f.id ? '<button class="btn ghost" data-act="adm" data-do="bnew">New badge</button>' : '') + '</div></div>' +
-      '<div class="card"><h3>All badges</h3>' + ids.map(id => { const b = CFG.badges[id]; return '<div class="blist">' + badgeChip(b) + '<span class="mut">' + esc(b.desc || '') + '</span><i>' + (id === 'admin' ? 'every admin' : count(id) + ' held') + '</i><button class="btn sm" data-act="adm" data-do="bedit" data-id="' + esc(id) + '">Edit</button>' + (id === 'admin' ? '' : '<button class="btn sm ghost" data-act="adm" data-do="bdel" data-id="' + esc(id) + '">Delete</button>') + '</div>'; }).join('') +
-      '<p class="note">Give badges to a player from the Players tab. The Admin badge goes to admin accounts automatically.</p></div></div>';
-  },
-  bdPrev() { const f = this.bd; return BADGE_ICONS[f.icon] ? badgeChip({ name: f.name || 'Badge name', color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#888888', icon: f.icon, desc: f.desc }) + ' <span class="mut">as shown next to a name:</span> ' + badgeChip({ name: f.name, color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : '#888888', icon: f.icon, desc: f.desc }, true) : ''; },
-  colorPair(id, val) { return '<div class="cpair"><input type="color" class="admc" data-for="' + id + '" value="' + esc(val) + '" aria-label="Pick colour"><input id="' + id + '" class="inp admx" maxlength="7" value="' + esc(val) + '" data-live="' + id.split('-')[0] + '" autocomplete="off" spellcheck="false"></div>'; },
-  /* ---------- themes ---------- */
-  themesHTML() {
-    const subs = [['presets', 'Presets'], ['boards', 'Boards'], ['pieces', 'Piece sets']];
-    return '<div class="seg wrap">' + subs.map(s => '<button class="' + (this.sub === s[0] ? 'on' : '') + '" data-act="adm" data-do="sub" data-v="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' + this['sub_' + this.sub]();
-  },
-  prevHTML() {
-    const p = this.pr, bd = BOARDS.find(b => b[0] === p.board) || BOARDS[0], ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888';
-    return '<div class="ppv" style="background:' + ok(p.bg) + '"><div class="ppbar" style="background:' + ok(p.c1) + '"></div><div class="ppcard" style="background:' + ok(p.c2) + '"><span style="background:' + ok(p.c3) + '"></span></div><div class="ppbd"><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i><i style="background:' + bd[3] + '"></i><i style="background:' + bd[2] + '"></i></div></div>';
-  },
-  sub_presets() {
-    const p = this.pr, d = CFG.d ? CFG.d.defaultPreset : '', mine = Object.keys(PRESETS).filter(k => /^x_/.test(k));
-    return '<div class="usplit"><div class="card"><h3>' + (p.id ? 'Edit preset' : 'New preset') + '</h3><div id="prprev">' + this.prevHTML() + '</div><label class="lbl" for="pr-name">Name</label><input id="pr-name" class="inp" maxlength="22" value="' + esc(p.name) + '" data-live="pr" autocomplete="off">' +
-      [['bg', 'Background'], ['c1', 'Bars and inputs'], ['c2', 'Panels'], ['c3', 'Buttons and accent']].map(c => '<label class="lbl">' + c[1] + '</label>' + this.colorPair('pr-' + c[0], p[c[0]])).join('') + '<label class="lbl">Logo colour (optional)</label>' + this.colorPair('pr-logo', p.logo || '#4f8cff') +
-      '<label class="lbl" for="pr-board">Board</label><select id="pr-board" class="inp" data-live="pr">' + BOARDS.map(b => '<option value="' + esc(b[0]) + '"' + (p.board === b[0] ? ' selected' : '') + '>' + esc(b[1]) + '</option>').join('') + '</select>' +
-      '<label class="chk"><input type="checkbox" id="pr-nologo"' + (p.logo ? '' : ' checked') + ' data-live="pr"> Keep the original logo colour</label><div class="gacts"><button class="btn primary" data-act="adm" data-do="prsave">Save preset</button>' + (p.id ? '<button class="btn ghost" data-act="adm" data-do="prnew">New preset</button>' : '') + '</div></div>' +
-      '<div class="card"><h3>Your presets</h3>' + (mine.map(k => { const q = PRESETS[k]; return '<div class="blist"><span class="chipbar"><i style="background:' + q.bg + '"></i><i style="background:' + q.c2 + '"></i><i style="background:' + q.c3 + '"></i></span><b>' + esc(q.name) + '</b>' + (d === k ? '<em class="pill win">Default</em>' : '') + '<button class="btn sm" data-act="adm" data-do="predit" data-id="' + esc(k) + '">Edit</button><button class="btn sm" data-act="adm" data-do="prdef" data-id="' + (d === k ? '' : esc(k)) + '">' + (d === k ? 'Clear default' : 'Make default') + '</button><button class="btn sm ghost" data-act="adm" data-do="prdel" data-id="' + esc(k) + '">Delete</button></div>'; }).join('') || '<p class="mut">No custom presets yet.</p>') +
-      '<p class="note">Presets appear in every player\u2019s Theme page. The default preset is what brand-new visitors start with.</p></div></div>';
-  },
-  sub_boards() {
-    const b = this.bo, ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888', mine = BOARDS.filter(x => /^xb_/.test(x[0]));
-    return '<div class="usplit"><div class="card"><h3>' + (b.id ? 'Edit board' : 'New board') + '</h3><div class="bopv" id="boprev"><i style="background:' + ok(b.light) + '"></i><i style="background:' + ok(b.dark) + '"></i><i style="background:' + ok(b.dark) + '"></i><i style="background:' + ok(b.light) + '"></i></div>' +
-      '<label class="lbl" for="bo-name">Name</label><input id="bo-name" class="inp" maxlength="16" value="' + esc(b.name) + '" data-live="bo" autocomplete="off"><label class="lbl">Light squares</label>' + this.colorPair('bo-light', b.light) + '<label class="lbl">Dark squares</label>' + this.colorPair('bo-dark', b.dark) +
-      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="bosave">Save board</button>' + (b.id ? '<button class="btn ghost" data-act="adm" data-do="bonew">New board</button>' : '') + '</div></div>' +
-      '<div class="card"><h3>Your boards</h3>' + (mine.map(x => '<div class="blist"><span class="mini"><i style="background:' + x[2] + '"></i><i style="background:' + x[3] + '"></i><i style="background:' + x[3] + '"></i><i style="background:' + x[2] + '"></i></span><b>' + esc(x[1]) + '</b><button class="btn sm" data-act="adm" data-do="boedit" data-id="' + esc(x[0]) + '">Edit</button><button class="btn sm ghost" data-act="adm" data-do="bodel" data-id="' + esc(x[0]) + '">Delete</button></div>').join('') || '<p class="mut">No custom boards yet.</p>') + '<p class="note">New boards show up in Theme, Board for everyone and can be picked in presets.</p></div></div>';
-  },
-  sub_pieces() {
-    const s = this.ps, have = PKEYS.filter(k => s.imgs[k]).length;
-    const slots = PKEYS.map(k => '<div class="slot"><div class="thumb' + (k[0] === 'b' ? ' dk' : '') + '"' + (s.imgs[k] ? ' style="background-image:url(' + s.imgs[k] + ')"' : '') + '></div><span class="sn">' + (k[0] === 'w' ? 'White ' : 'Black ') + PIECE_NAMES[k[1]] + '</span><label class="btn sm">Upload<input type="file" accept="image/*" data-pk="' + k + '" hidden></label></div>').join('');
-    return '<div class="card"><h3>' + (s.id ? 'Edit piece set' : 'New piece set') + '</h3><label class="lbl" for="ps-name">Name</label><input id="ps-name" class="inp" maxlength="20" value="' + esc(s.name) + '" data-live="ps" autocomplete="off">' +
-      '<p class="mut">Upload all 12 pieces, one by one or all together. For the bulk option name the files wK.png, wQ.png \u2026 bP.png (w or b, then K Q R B N P) or white-king.png, black-pawn.png and so on. ' + have + ' of 12 ready.</p>' +
-      '<div class="gacts"><label class="btn">Choose 12 files<input type="file" accept="image/*" multiple data-bulk="1" hidden></label></div><div class="slots">' + slots + '</div>' +
-      '<div class="gacts"><button class="btn primary" data-act="adm" data-do="pssave"' + (have === 12 ? '' : ' disabled') + '>Save piece set</button>' + (s.id || have ? '<button class="btn ghost" data-act="adm" data-do="psnew">Start over</button>' : '') + '</div></div>' +
-      '<div class="card"><h3>Your piece sets</h3>' + (CFG.psets.map(p => '<div class="blist"><img class="spv big" alt="" src="' + esc(p.prev) + '"><b>' + esc(p.name) + '</b><button class="btn sm ghost" data-act="adm" data-do="psdel" data-id="' + esc(p.id) + '">Delete</button></div>').join('') || '<p class="mut">No piece sets yet.</p>') + '<p class="note">Players pick them in Theme, Pieces. Large pictures are shrunk to 128 pixels.</p></div>';
-  },
-  /* ---------- logo ---------- */
-  brandHTML() {
-    const cur = CFG.logoVer ? '/api/config?logo=1&v=' + CFG.logoVer : (CFG._origLogo || ASSET.logoLong);
-    return '<div class="card"><h3>Site logo</h3><div class="logoprev lp2"><img src="' + esc(this.logoData || cur) + '" alt="Logo preview"></div><p class="mut">' + (this.logoData ? 'New logo ready. Save it to show it to everyone.' : CFG.logoVer ? 'A custom logo is live.' : 'The original logo is live.') + '</p>' +
-      '<div class="gacts"><label class="btn">Choose a logo<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-logo-file="1" hidden></label><button class="btn primary" data-act="adm" data-do="logosave"' + (this.logoData ? '' : ' disabled') + '>Save logo</button>' + (CFG.logoVer ? '<button class="btn ghost" data-act="adm" data-do="logoreset">Back to original</button>' : '') + '</div>' +
-      '<p class="note">Use a wide image with a transparent background, like the current one. Colour presets recolour only the original logo; a custom logo keeps its own colours. The app icon and browser tab icon stay as they are.</p></div>';
-  },
-  /* ---------- site ---------- */
-  siteHTML() {
-    const b = (CFG.d && CFG.d.banner) || {}, f = CFG.flags, sw = (k, l, d) => '<label class="swrow"><span><b>' + l + '</b><i>' + d + '</i></span><input type="checkbox" id="fl-' + k + '"' + (f[k] !== false ? ' checked' : '') + ' data-act="adm" data-do="flag" data-v="' + k + '"></label>';
-    return '<div class="card"><h3>Banner</h3><p class="mut">A message across the top of the Home page.</p><label class="lbl" for="bn-text">Message</label><input id="bn-text" class="inp" maxlength="160" value="' + esc(b.text || '') + '" autocomplete="off"><label class="lbl">Colour</label>' + this.colorPair('bn-color', b.color || '#3b6df0') +
-      '<label class="lbl" for="bn-hours">Hide it automatically after (hours, 0 = never)</label><input id="bn-hours" class="inp sm" inputmode="numeric" value="0"><div class="gacts"><button class="btn primary" data-act="adm" data-do="bnon">Show banner</button><button class="btn ghost" data-act="adm" data-do="bnoff">Take it down</button></div></div>' +
-      '<div class="card"><h3>Switches</h3>' + sw('online', 'Online games', 'Quick matches against the computer opponents') + sw('rated', 'Rated games', 'When off, every game is unrated and ratings freeze') + sw('friends', 'Friends and challenges', 'Friend requests and challenges') + sw('signup', 'New accounts', 'When off, nobody new can sign up') + '</div>' +
-      '<div class="card"><h3>Tuning</h3><label class="lbl" for="tn-bot">Bot strength offset (\u2212800 to 800)</label><input id="tn-bot" class="inp sm" inputmode="numeric" value="' + (CFG.botOffset || 0) + '"><p class="note">Added to the rating the online bots are matched at. Use a negative number for easier bots.</p>' +
-      '<label class="lbl" for="tn-start">Starting rating for new players (100 to 3000)</label><input id="tn-start" class="inp sm" inputmode="numeric" value="' + (CFG.d ? CFG.d.startRating : 100) + '"><div class="gacts"><button class="btn primary" data-act="adm" data-do="tune">Save tuning</button></div></div>';
-  },
-  /* ---------- log and backup ---------- */
-  logHTML() {
-    return '<div class="card"><h3>Backup</h3><p class="mut">Presets, boards, badge types, switches and tuning as text. Piece set images, the logo and who holds which badge are not included.</p><textarea id="exp" class="inp mono" rows="6" readonly>' + esc(this.exp) + '</textarea><div class="gacts"><button class="btn" data-act="adm" data-do="expcopy">Copy</button></div>' +
-      '<label class="lbl" for="imp">Restore from a backup</label><textarea id="imp" class="inp mono" rows="4" placeholder="Paste a backup here"></textarea><div class="gacts"><button class="btn primary" data-act="adm" data-do="import">Restore</button></div></div>' +
-      '<div class="card"><h3>What staff did</h3>' + (this.log.length ? this.log.slice(0, 120).map(x => '<div class="lrow2"><time>' + new Date(x.t).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) + '</time><b>@' + esc(x.by) + '</b><span>' + esc(x.a) + (x.u ? ' \u00b7 @' + esc(x.u) : '') + '</span><i>' + esc(x.d) + '</i></div>').join('') : '<p class="mut">Nothing yet.</p>') + '</div>';
-  },
-  /* ---------- actions ---------- */
-  async call(a, body, okMsg) { const j = await this.api(a, body); if (!j.ok) { toast(j.error || 'That did not work.'); return j; } if (okMsg) toast(okMsg); return j; },
-  async cfgRefresh() { try { const j = await (await fetch('/api/config', { cache: 'no-store' })).json(); if (j.ok && j.cfg) { CFG.apply(j.cfg); store.set('cfg', j.cfg); } } catch (e) { } },
-  async act(el) {
-    const d = el.dataset, u = d.u, k = d.do, up = j => { if (j.ok && j.user) { const i = this.users.findIndex(r => r.u === j.user.u); if (i >= 0) this.users[i] = j.user; else this.users.unshift(j.user); this.showUser(j.user.u); } return j; };
-    switch (k) {
-      case 'tab': this.tab = d.v; this.paint(); break;
-      case 'sub': this.sub = d.v; this.body(); break;
-      case 'goto': this.tab = 'users'; this.q = ''; this.only = ''; this.sel = u; this.paint(); break;
-      case 'pick': this.showUser(u); break;
-      case 'uadd': { const n = AV('uadd').replace(/^@/, '').toLowerCase(); if (!n) return; const j = await this.call('user.add', { u: n }, 'Added @' + n); if (j.ok) { this.sel = n; await this.loadUsers(); } break; }
-      case 'elo': { const c = d.c, r = AV('ur-' + c); if (!r) { toast('Enter a rating.'); return; } up(await this.call('user.elo', { u, cat: c, r, rd: AV('ud-' + c) }, 'Rating set')); break; }
-      case 'elor': up(await this.call('user.elo.reset', { u, cat: d.c }, 'Rating reset')); break;
-      case 'give': up(await this.call('badge.give', { u, id: AV('ubg') }, 'Badge given')); await this.cfgRefresh(); this.paintList(); break;
-      case 'take': up(await this.call('badge.take', { u, id: d.id }, 'Badge removed')); await this.cfgRefresh(); break;
-      case 'rename': up(await this.call('user.rename', { u, name: AV('urn') }, 'Renamed')); break;
-      case 'clearpic': up(await this.call('user.clearpic', { u }, 'Picture removed')); break;
-      case 'note': up(await this.call('user.note', { u, note: ($('#unote') || {}).value }, 'Note saved')); break;
-      case 'ban': up(await this.call('user.ban', { u, reason: AV('ubr') }, 'Suspended')); this.paintList(); break;
-      case 'unban': up(await this.call('user.unban', { u }, 'Suspension lifted')); this.paintList(); break;
-      case 'kick': up(await this.call('user.kick', { u }, 'Logged out everywhere')); break;
-      case 'pw': { const j = await this.call('user.password', { u, password: ($('#upw') || {}).value }, 'Password changed. They are logged out.'); if (j.ok) $('#upw').value = ''; break; }
-      case 'del': { const j = await this.call('user.delete', { u, confirm: AV('udel').replace(/^@/, '') }, 'Account deleted'); if (j.ok) { this.sel = null; await this.loadUsers(); } break; }
-      case 'bicon': this.bd.icon = d.v; this.syncBd(); this.body(); break;
-      case 'bsave': { this.syncBd(); const f = this.bd, j = await this.call('badge.save', { id: f.id, name: f.name, color: f.color, icon: f.icon, desc: f.desc }, 'Badge saved'); if (j.ok) { this.bd = { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' }; await this.cfgRefresh(); this.body(); } break; }
-      case 'bnew': this.bd = { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' }; this.body(); break;
-      case 'bedit': { const b = CFG.badges[d.id]; this.bd = { id: d.id, name: b.name, color: b.color, icon: b.icon, desc: b.desc || '' }; this.body(); break; }
-      case 'bdel': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Sure?'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Delete'; delete el.dataset.sure; } }, 3000); return; } const j = await this.call('badge.delete', { id: d.id }, 'Badge deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-      case 'prsave': { this.syncPr(); const p = this.pr, j = await this.call('preset.save', { id: p.id, name: p.name, bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3, board: p.board, logo: p.logo }, 'Preset saved'); if (j.ok) { await this.cfgRefresh(); this.pr = Object.assign({}, this.pr, { id: j.id }); this.body(); } break; }
-      case 'prnew': this.pr = { id: '', name: '', bg: '#0f1b2d', c1: '#16243b', c2: '#1d2f4d', c3: '#4f8cff', board: 'slate', logo: '' }; this.body(); break;
-      case 'predit': { const q = PRESETS[d.id]; this.pr = { id: d.id, name: q.name, bg: q.bg, c1: q.c1, c2: q.c2, c3: q.c3, board: q.board, logo: q.logo || '' }; this.body(); break; }
-      case 'prdel': { const j = await this.call('preset.delete', { id: d.id }, 'Preset deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-      case 'prdef': { const j = await this.call('preset.default', { id: d.id }, d.id ? 'New visitors will start with it' : 'Default cleared'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-      case 'bosave': { this.syncBo(); const b = this.bo, j = await this.call('board.save', { id: b.id, name: b.name, light: b.light, dark: b.dark }, 'Board saved'); if (j.ok) { await this.cfgRefresh(); this.bo = { id: j.id, name: b.name, light: b.light, dark: b.dark }; this.body(); } break; }
-      case 'bonew': this.bo = { id: '', name: '', light: '#eeeed2', dark: '#769656' }; this.body(); break;
-      case 'boedit': { const x = BOARDS.find(y => y[0] === d.id); this.bo = { id: x[0], name: x[1], light: x[2], dark: x[3] }; this.body(); break; }
-      case 'bodel': { const j = await this.call('board.delete', { id: d.id }, 'Board deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-      case 'pssave': { this.ps.name = AV('ps-name'); const s = this.ps, prev = await shrinkPng(s.imgs.wN, 40), j = await this.call('pset.save', { id: s.id, name: s.name, imgs: s.imgs, prev }, 'Piece set saved'); if (j.ok) { this.ps = { id: '', name: '', imgs: {} }; await this.cfgRefresh(); this.body(); } break; }
-      case 'psnew': this.ps = { id: '', name: '', imgs: {} }; this.body(); break;
-      case 'psdel': { const j = await this.call('pset.delete', { id: d.id }, 'Piece set deleted'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-      case 'logosave': { const j = await this.call('logo.set', { data: this.logoData }, 'Logo updated'); if (j.ok) { this.logoData = null; await this.cfgRefresh(); this.body(); } break; }
-      case 'logoreset': { const j = await this.call('logo.reset', {}, 'Original logo restored'); if (j.ok) { this.logoData = null; await this.cfgRefresh(); this.body(); } break; }
-      case 'bnon': { const j = await this.call('banner.set', { on: true, text: AV('bn-text'), color: AV('bn-color'), hours: AV('bn-hours') }, 'Banner is live'); if (j.ok) await this.cfgRefresh(); break; }
-      case 'bnoff': { const j = await this.call('banner.set', { on: false, text: AV('bn-text'), color: AV('bn-color') }, 'Banner taken down'); if (j.ok) await this.cfgRefresh(); break; }
-      case 'flag': { const j = await this.call('flags.set', { [d.v]: el.checked }, 'Saved'); if (j.ok) await this.cfgRefresh(); else el.checked = !el.checked; break; }
-      case 'tune': { const j = await this.call('tuning.set', { botOffset: AV('tn-bot'), startRating: AV('tn-start') }, 'Saved'); if (j.ok) await this.cfgRefresh(); break; }
-      case 'expcopy': { try { await navigator.clipboard.writeText(this.exp); toast('Copied'); } catch (e) { const t = $('#exp'); if (t) { t.select(); toast('Press copy on your keyboard'); } } break; }
-      case 'import': { let c; try { c = JSON.parse(($('#imp') || {}).value); } catch (e) { toast('That is not valid backup text.'); return; } const j = await this.call('import', { config: c }, 'Restored'); if (j.ok) { await this.cfgRefresh(); this.body(); } break; }
-    }
-  },
-  /* read the form fields back into the working copies */
-  syncBd() { const g = id => $('#' + id); if (g('bd-name')) { this.bd.name = AV('bd-name'); this.bd.desc = AV('bd-desc'); this.bd.color = AV('bd-color'); } },
-  syncPr() { const g = id => $('#' + id); if (!g('pr-name')) return; const p = this.pr; p.name = AV('pr-name'); p.bg = AV('pr-bg'); p.c1 = AV('pr-c1'); p.c2 = AV('pr-c2'); p.c3 = AV('pr-c3'); p.board = AV('pr-board'); p.logo = g('pr-nologo').checked ? '' : AV('pr-logo'); },
-  syncBo() { if ($('#bo-name')) { this.bo.name = AV('bo-name'); this.bo.light = AV('bo-light'); this.bo.dark = AV('bo-dark'); } },
-  live(kind) {
-    if (kind === 'bd') { this.syncBd(); const p = $('#bdprev'); if (p) p.innerHTML = this.bdPrev(); }
-    else if (kind === 'pr') { this.syncPr(); const p = $('#prprev'); if (p) p.innerHTML = this.prevHTML(); }
-    else if (kind === 'bo') { this.syncBo(); const p = $('#boprev'); if (p) { const ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#888888'; p.innerHTML = '<i style="background:' + ok(this.bo.light) + '"></i><i style="background:' + ok(this.bo.dark) + '"></i><i style="background:' + ok(this.bo.dark) + '"></i><i style="background:' + ok(this.bo.light) + '"></i>'; } }
-  }
+  leave() { }
 };
-Acts.adm = (el, e) => { if (el.tagName === 'A' && e) e.preventDefault(); if (curRoute === ADMIN_ROUTE) Adm.act(el); };
-document.addEventListener('input', e => {
-  const t = e.target; if (curRoute !== ADMIN_ROUTE || !t.classList) return;
-  if (t.classList.contains('admc')) { const x = $('#' + t.dataset.for); if (x) { x.value = t.value; x.dispatchEvent(new Event('input', { bubbles: true })); } return; }
-  if (t.classList.contains('admx')) { const c = $('.admc[data-for="' + t.id + '"]'); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
-  const l = t.dataset && t.dataset.live; if (!l) return;
-  if (l === 'uq' || l === 'usort' || l === 'uonly') { Adm.q = AV('uq'); Adm.sort = $('#usort').value; Adm.only = $('#uonly').value; clearTimeout(Adm._t); Adm._t = setTimeout(() => Adm.loadUsers(), 220); return; }
-  Adm.live(l);
-});
-document.addEventListener('change', async e => {
-  const t = e.target; if (curRoute !== ADMIN_ROUTE || t.type !== 'file' || !t.files || !t.files[0]) return;
-  if (t.dataset.logoFile) { try { let d = await imgToPng(t.files[0], 1040, 260); if (d.length > 380000) d = await imgToPng(t.files[0], 700, 180); if (d.length > 380000) { toast('That logo is too detailed. Try a simpler or smaller image.'); return; } Adm.logoData = d; Adm.body(); } catch (x) { toast('That file could not be read as an image.'); } return; }
-  if (t.dataset.pk) { try { Adm.ps.name = AV('ps-name') || Adm.ps.name; Adm.ps.imgs[t.dataset.pk] = await fileToPng(t.files[0], 128); Adm.body(); } catch (x) { toast('That file could not be read as an image.'); } return; }
-  if (t.dataset.bulk) {
-    Adm.ps.name = AV('ps-name') || Adm.ps.name; let hit = 0;
-    for (const f of t.files) {
-      const stem = f.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[\s_-]+/g, ''); let k = null, m;
-      if ((m = /^([wb])([kqrbnp])$/.exec(stem))) k = m[1] + m[2].toUpperCase(); else if ((m = /^(white|black)(king|queen|rook|bishop|knight|pawn)$/.exec(stem))) k = m[1][0] + PWORD[m[2]];
-      if (!k) continue; try { Adm.ps.imgs[k] = await fileToPng(f, 128); hit++; } catch (x) { }
-    }
-    toast(hit ? hit + ' of ' + t.files.length + ' files matched' : 'No file names matched. Use wK.png, bP.png \u2026'); Adm.body();
-  }
-});
 
 'use strict';
 /* ===== app shell: router, nav, global events ===== */
-const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: Adm };
+const ROUTES = { home: Home, play: PlayMenu, friend: FriendPage, bots: BotsPage, game: Play, more: More, local: Local, watch: Watch, analysis: Analysis, me: Profile, login: Auth, theme: Theme, options: Options, [ADMIN_ROUTE]: AdminGate };
 let curRoute = null;
 function route() {
   const h = location.hash.slice(1) || 'home', name = ROUTES[h] ? h : 'home';
+  if (!CFG.open(name)) { toast('That page is closed right now.'); location.replace('#home'); return; }
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
-  curRoute = name; Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
+  curRoute = name; if (StaffHook) StaffHook.after(null); Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
   const tab = /^(home|play|friend|bots|game|local|login)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
-  ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
+  if (CFG.maintenance(name)) $('#main').innerHTML = CFG.maintHTML(); else ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
 }
 document.addEventListener('click', e => {

@@ -20,6 +20,7 @@ class Board {
     if ('pos' in o) { this.pos = o.pos; this.lm = this.interactive ? legal(clonePos(o.pos)) : []; }
     if ('last' in o) this.last = o.last;
     if ('flip' in o) this.flip = o.flip;
+    if ('free' in o) this.free = !!o.free; /* staff tools: illegal moves */
     if ('interactive' in o) { this.interactive = o.interactive; this.lm = this.interactive ? legal(clonePos(this.pos)) : []; }
     if ('hint' in o) this.hint = o.hint;
     if ('badge' in o) this.badge = o.badge;
@@ -30,6 +31,7 @@ class Board {
   canPick(i) {
     const pc = this.pos.b[i]; if (!pc || !this.interactive) return false;
     const c = colorOf(pc);
+    if (this.free) return this.interactive === 'both' || c === this.interactive;
     if (c !== this.pos.turn) return false;
     return this.interactive === 'both' || this.interactive === c;
   }
@@ -106,10 +108,17 @@ class Board {
     return q && this.grid.contains(q) ? +q.dataset.i : -1;
   }
   select(i) {
-    this.sel = i; this.targets = this.lm.filter(m => m.f === i).map(m => m.t); this.render();
+    this.sel = i; this.targets = this.free ? this.freeTargets(i) : this.lm.filter(m => m.f === i).map(m => m.t); this.render();
+  }
+  /* staff tools: any square that does not hold a piece of the same colour */
+  freeTargets(i) { const pc = this.pos.b[i], col = colorOf(pc), out = []; for (let j = 0; j < 64; j++) { const x = this.pos.b[j]; if (j !== i && !(x && colorOf(x) === col)) out.push(j); } return out; }
+  freeMove(from, to) {
+    const p = this.pos.b[from], d = this.pos.b[to]; if (!p || from === to || (d && colorOf(d) === colorOf(p))) return null;
+    return { f: from, t: to, p, c: d || null, pr: p === 'P' && to >> 3 === 0 ? 'Q' : p === 'p' && to >> 3 === 7 ? 'q' : null, fl: 0, ill: true };
   }
   tryMove(from, to) {
-    const c = this.lm.filter(m => m.f === from && m.t === to);
+    const c = this.lm.filter(m => m.f === from && m.t === to && colorOf(m.p) === this.pos.turn);
+    if (!c.length && this.free) { const m = this.freeMove(from, to); if (!m) return false; this.sel = -1; this.targets = []; this.onMove(m); return true; }
     if (!c.length) return false;
     if (c.length === 1) { this.sel = -1; this.targets = []; this.onMove(c[0]); return true; }
     if (S.autoQueen) { this.sel = -1; this.targets = []; this.onMove(c.find(m => m.pr && m.pr.toUpperCase() === 'Q')); return true; }

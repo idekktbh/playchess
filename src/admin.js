@@ -1,8 +1,7 @@
 'use strict';
-/* ===== Staff console. Reached only by an admin account; every call is checked again on the server (/api/admin). ===== */
-const ADMIN_ROUTE = 'staff-q7k29x';
+/* ===== Staff console. This file is NOT part of the public site: the server sends it only to admin accounts (admin action 'ui'), and every call is checked again on the server. ===== */
 const CATN = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
-const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['log', 'Log and backup']];
+const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['settings', 'Settings'], ['log', 'Log and backup']];
 const AV = id => (($('#' + id) || {}).value || '').trim();
 function imgToPng(file, maxW, maxH) {
   return new Promise((res, rej) => {
@@ -16,7 +15,7 @@ const PKEYS = ['K', 'Q', 'R', 'B', 'N', 'P'].flatMap(t => ['w', 'b'].map(c => c 
 const PWORD = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: 'P' };
 
 const Adm = {
-  tab: 'overview', sub: 'presets', stats: null, users: [], total: 0, q: '', sort: 'new', only: '', sel: null, log: null, exp: '',
+  tab: 'overview', sub: 'presets', sch: [], grp: {}, sv: {}, saved: new Set(), dirty: {}, sq: '', stats: null, users: [], total: 0, q: '', sort: 'new', only: '', sel: null, log: null, exp: '',
   pr: { id: '', name: '', bg: '#0f1b2d', c1: '#16243b', c2: '#1d2f4d', c3: '#4f8cff', board: 'slate', logo: '' },
   bo: { id: '', name: '', light: '#eeeed2', dark: '#769656' },
   bd: { id: '', name: '', color: '#f5b73b', icon: 'star', desc: '' },
@@ -47,6 +46,7 @@ const Adm = {
     else if (t === 'themes') b.innerHTML = this.themesHTML();
     else if (t === 'brand') b.innerHTML = this.brandHTML();
     else if (t === 'site') b.innerHTML = this.siteHTML();
+    else if (t === 'settings') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; if (!(await this.loadSettings())) { b.innerHTML = '<p class="mut">Could not load the settings.</p>'; return; } b.innerHTML = this.settingsHTML(); this.barPaint(); }
     else if (t === 'log') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; const [l, e] = await Promise.all([this.api('log'), this.api('export')]); this.log = l.ok ? l.log : []; this.exp = e.ok ? JSON.stringify(e.config, null, 2) : ''; b.innerHTML = this.logHTML(); }
   },
   /* ---------- overview ---------- */
@@ -159,6 +159,33 @@ const Adm = {
       '<div class="card"><h3>Tuning</h3><label class="lbl" for="tn-bot">Bot strength offset (\u2212800 to 800)</label><input id="tn-bot" class="inp sm" inputmode="numeric" value="' + (CFG.botOffset || 0) + '"><p class="note">Added to the rating the online bots are matched at. Use a negative number for easier bots.</p>' +
       '<label class="lbl" for="tn-start">Starting rating for new players (100 to 3000)</label><input id="tn-start" class="inp sm" inputmode="numeric" value="' + (CFG.d ? CFG.d.startRating : 100) + '"><div class="gacts"><button class="btn primary" data-act="adm" data-do="tune">Save tuning</button></div></div>';
   },
+  /* ---------- settings: the form is drawn from the schema the server sends (api/_settings.js) ---------- */
+  async loadSettings() { const j = await this.api('settings'); if (!j.ok) return false; this.sch = j.schema; this.grp = j.groups; this.sv = j.values; this.saved = new Set(j.saved); this.dirty = {}; return true; },
+  ctl(s) {
+    const k = s.key, v = k in this.dirty ? this.dirty[k] : this.sv[k], id = 'sk-' + k, a = ' id="' + id + '" data-sk="' + esc(k) + '" aria-label="' + esc(s.label) + '"';
+    if (s.type === 'bool') return '<input type="checkbox"' + a + (v ? ' checked' : '') + '>';
+    if (s.type === 'int') return '<span class="nctl"><input class="inp sm" inputmode="numeric"' + a + ' value="' + esc(v) + '"><i class="mut">' + esc(s.unit || '') + ' ' + s.min + '\u2013' + s.max + '</i></span>';
+    if (s.type === 'select') return '<select class="inp sm"' + a + '>' + s.options.map(o => '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(tcLabel({ base: +o.split('+')[0], inc: +o.split('+')[1] })) + '</option>').join('') + '</select>';
+    return '<input class="inp"' + a + ' maxlength="' + s.len + '" value="' + esc(v) + '" autocomplete="off">';
+  },
+  settingsHTML() {
+    const q = this.sq.toLowerCase(), by = {}; let n = 0;
+    for (const s of this.sch) { if (q && !(s.label + ' ' + s.desc + ' ' + s.key + ' ' + this.grp[s.group]).toLowerCase().includes(q)) continue; (by[s.group] = by[s.group] || []).push(s); n++; }
+    const groups = Object.keys(this.grp).filter(g => by[g]).map(g => '<div class="card"><h3>' + esc(this.grp[g]) + '</h3>' + by[g].map(s =>
+      '<div class="srow' + (this.saved.has(s.key) ? ' mod' : '') + '" data-row="' + esc(s.key) + '"><span class="sl"><b>' + esc(s.label) + (this.saved.has(s.key) ? ' <em>changed</em>' : '') + '</b><i>' + esc(s.desc) + '</i></span><span class="sc">' + this.ctl(s) +
+      (this.saved.has(s.key) ? '<button class="lnk" data-act="adm" data-do="sreset" data-k="' + esc(s.key) + '">Reset</button>' : '') + '</span></div>').join('') + '</div>').join('');
+    return '<div class="card"><div class="utool"><input id="sq" class="inp" placeholder="Search ' + this.sch.length + ' settings" value="' + esc(this.sq) + '" data-live="sq" autocomplete="off"><button class="btn sm ghost" data-act="adm" data-do="sresetall">Reset everything</button></div>' +
+      '<p class="note">' + n + ' shown. Changes apply to everyone after you press Save. Admin accounts are never held back by the page and mode switches.</p></div>' + (groups || '<div class="card"><p class="mut">No setting matches that search.</p></div>') + '<div class="sbar" id="sbar" hidden></div>';
+  },
+  barPaint() {
+    const b = $('#sbar'); if (!b) return; const n = Object.keys(this.dirty).length; b.hidden = !n;
+    b.innerHTML = n ? '<span><b>' + n + '</b> unsaved change' + (n === 1 ? '' : 's') + '</span><span class="gacts"><button class="btn ghost sm" data-act="adm" data-do="sdiscard">Discard</button><button class="btn primary sm" data-act="adm" data-do="ssave">Save</button></span>' : '';
+  },
+  setDirty(t) {
+    const k = t.dataset.sk, s = this.sch.find(x => x.key === k); if (!s) return; let v = s.type === 'bool' ? t.checked : t.value;
+    const cur = this.sv[k], same = s.type === 'int' ? String(v).trim() !== '' && Math.round(+v) === cur : v === cur;
+    if (same) delete this.dirty[k]; else this.dirty[k] = v; this.barPaint();
+  },
   /* ---------- log and backup ---------- */
   logHTML() {
     return '<div class="card"><h3>Backup</h3><p class="mut">Presets, boards, badge types, switches and tuning as text. Piece set images, the logo and who holds which badge are not included.</p><textarea id="exp" class="inp mono" rows="6" readonly>' + esc(this.exp) + '</textarea><div class="gacts"><button class="btn" data-act="adm" data-do="expcopy">Copy</button></div>' +
@@ -172,6 +199,10 @@ const Adm = {
     const d = el.dataset, u = d.u, k = d.do, up = j => { if (j.ok && j.user) { const i = this.users.findIndex(r => r.u === j.user.u); if (i >= 0) this.users[i] = j.user; else this.users.unshift(j.user); this.showUser(j.user.u); } return j; };
     switch (k) {
       case 'tab': this.tab = d.v; this.paint(); break;
+      case 'ssave': { const j = await this.call('settings.save', { changes: this.dirty }, 'Settings saved'); if (j.ok) { this.sv = j.values; this.saved = new Set(j.saved); this.dirty = {}; await this.cfgRefresh(); $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); } break; }
+      case 'sdiscard': this.dirty = {}; $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); break;
+      case 'sreset': { const j = await this.call('settings.reset', { keys: [d.k] }, 'Back to the default'); if (j.ok) { this.sv = j.values; this.saved = new Set(j.saved); delete this.dirty[d.k]; await this.cfgRefresh(); $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); } break; }
+      case 'sresetall': { if (!el.dataset.sure) { el.dataset.sure = 1; el.textContent = 'Tap again to reset all'; setTimeout(() => { if (el.isConnected) { el.textContent = 'Reset everything'; delete el.dataset.sure; } }, 3000); return; } const j = await this.call('settings.reset', {}, 'Every setting is back to its default'); if (j.ok) { this.sv = j.values; this.saved = new Set(j.saved); this.dirty = {}; await this.cfgRefresh(); $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); } break; }
       case 'sub': this.sub = d.v; this.body(); break;
       case 'goto': this.tab = 'users'; this.q = ''; this.only = ''; this.sel = u; this.paint(); break;
       case 'pick': this.showUser(u); break;
@@ -230,7 +261,9 @@ document.addEventListener('input', e => {
   const t = e.target; if (curRoute !== ADMIN_ROUTE || !t.classList) return;
   if (t.classList.contains('admc')) { const x = $('#' + t.dataset.for); if (x) { x.value = t.value; x.dispatchEvent(new Event('input', { bubbles: true })); } return; }
   if (t.classList.contains('admx')) { const c = $('.admc[data-for="' + t.id + '"]'); if (c && /^#[0-9a-f]{6}$/i.test(t.value)) c.value = t.value; }
+  if (t.dataset && t.dataset.sk) { Adm.setDirty(t); return; }
   const l = t.dataset && t.dataset.live; if (!l) return;
+  if (l === 'sq') { Adm.sq = t.value; clearTimeout(Adm._t); Adm._t = setTimeout(() => { const b = $('#admbody'); if (b) { b.innerHTML = Adm.settingsHTML(); Adm.barPaint(); const i = $('#sq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }, 200); return; }
   if (l === 'uq' || l === 'usort' || l === 'uonly') { Adm.q = AV('uq'); Adm.sort = $('#usort').value; Adm.only = $('#uonly').value; clearTimeout(Adm._t); Adm._t = setTimeout(() => Adm.loadUsers(), 220); return; }
   Adm.live(l);
 });
