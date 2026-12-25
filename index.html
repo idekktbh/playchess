@@ -2960,7 +2960,7 @@ const Acc = {
   setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
   /* copy the account into the player profile the rest of the app reads */
   apply(me) {
-    this.me = me; P.acct = me; P.name = me.name; if (me.admin && typeof AdminGate !== 'undefined') setTimeout(() => AdminGate.load(), 0); P.nameSet = true;
+    this.me = me; P.acct = me; P.name = me.name; if (me.admin) setTimeout(() => { if (typeof AdminGate !== 'undefined') AdminGate.load(); }, 0); /* the check runs later: AdminGate is declared after this file */ P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
     this.mergeRatings(me.ratings);
     saveP();
