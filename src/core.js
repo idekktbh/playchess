@@ -41,7 +41,7 @@ function applyTheme() {
   const set = (k, v) => r.setProperty(k, Array.isArray(v) ? toHex(v) : v);
   set('--bg', bg); set('--rail', c1); set('--surface', c2); set('--surface2', c1); set('--accent', c3); set('--accent-dk', mixc(c3, [0, 0, 0], .32)); set('--accent-fg', fg3);
   set('--fg', fg); set('--mut', mixc(c2, fg, .78)); set('--line', mixc(c2, fg, .24)); set('--fg1', fg1); set('--mut1', mixc(c1, fg1, .74)); set('--fgb', fgb); set('--mutb', mixc(bg, fgb, .82));
-  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; document.documentElement.dataset.preset = S.preset || ''; if (typeof setIcons === 'function') setIcons(light);
+  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; document.documentElement.dataset.preset = S.preset || ''; setTimeout(() => { try { GlassFX.sync(); } catch (e) { } }, 0); if (typeof setIcons === 'function') setIcons(light);
   set('--row', c2); set('--row-dk', mixc(c2, [0, 0, 0], .4)); set('--gbg', mixc(c2, [0, 0, 0], .18)); set('--gfill', 'rgba(' + fg.join(',') + ',.2)'); set('--accent2', mixc(c3, fg, .25));
 }
 

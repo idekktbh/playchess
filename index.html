@@ -619,6 +619,13 @@ html[data-preset="glass"] #gate { background: rgba(236, 241, 252, .62); -webkit-
 html[data-preset="glass"] .modal { background: rgba(214, 224, 245, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 html[data-preset="glass"] #banner .sbanner { box-shadow: 0 2px 14px rgba(40, 62, 120, .18); }
 
+/* liquid glass library layer: the glass panes live behind the page and follow each panel */
+#lgroot { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+#lgroot .lgbg { position: absolute; inset: 0; background: radial-gradient(52vmax 44vmax at 6% -4%, rgba(120, 170, 255, .45), transparent 62%), radial-gradient(46vmax 40vmax at 100% 6%, rgba(200, 160, 255, .38), transparent 62%), radial-gradient(54vmax 46vmax at 78% 104%, rgba(130, 225, 205, .38), transparent 62%), radial-gradient(40vmax 34vmax at 0% 100%, rgba(255, 200, 170, .30), transparent 62%), #fbfcff; }
+#lgroot .lgpane { position: absolute; left: 0; top: 0; }
+html[data-glassfx] .app { position: relative; z-index: 1; }
+html[data-glassfx] :is(.rail, .card, .mcard, .lcard, .rcard, .tabs, .clk, .inc, .promo, .result) { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -1465,7 +1472,7 @@ function applyTheme() {
   const set = (k, v) => r.setProperty(k, Array.isArray(v) ? toHex(v) : v);
   set('--bg', bg); set('--rail', c1); set('--surface', c2); set('--surface2', c1); set('--accent', c3); set('--accent-dk', mixc(c3, [0, 0, 0], .32)); set('--accent-fg', fg3);
   set('--fg', fg); set('--mut', mixc(c2, fg, .78)); set('--line', mixc(c2, fg, .24)); set('--fg1', fg1); set('--mut1', mixc(c1, fg1, .74)); set('--fgb', fgb); set('--mutb', mixc(bg, fgb, .82));
-  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; document.documentElement.dataset.preset = S.preset || ''; if (typeof setIcons === 'function') setIcons(light);
+  const light = lum(bg) > .5; r.setProperty('color-scheme', light ? 'light' : 'dark'); document.documentElement.dataset.look = light ? 'light' : 'dark'; document.documentElement.dataset.preset = S.preset || ''; setTimeout(() => { try { GlassFX.sync(); } catch (e) { } }, 0); if (typeof setIcons === 'function') setIcons(light);
   set('--row', c2); set('--row-dk', mixc(c2, [0, 0, 0], .4)); set('--gbg', mixc(c2, [0, 0, 0], .18)); set('--gfill', 'rgba(' + fg.join(',') + ',.2)'); set('--accent2', mixc(c3, fg, .25));
 }
 
@@ -3770,7 +3777,7 @@ const Theme = {
   chips(key, list, cur) { return '<div class="chips">' + list.map(c => '<button class="cchip' + (cur && c.toLowerCase() === cur.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" data-act="setcol" data-k="' + key + '" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>'; },
   body() {
     const T = S.colors, tab = this.tab, ap = activePreset();
-    if (tab === 'presets') return '<div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k], bd = BOARDS.find(x => x[0] === p.board) || BOARDS[0]; return '<button class="sw' + (ap === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div><p class="note">A preset sets the app colours, the board and the logo colour together. Change any of them afterwards in the other tabs.</p>';
+    if (tab === 'presets') return '<div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k], bd = BOARDS.find(x => x[0] === p.board) || BOARDS[0]; return '<button class="sw' + (ap === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div>' + (S.preset === 'glass' ? '<div class="card"><div class="rowb"><div><b>Liquid glass effect</b><p class="mut" style="margin:2px 0 0">' + (GlassFX.failed ? 'Could not load here, so the simple glass look is used.' : GlassFX.active ? 'On. Panels bend the light behind them.' : 'Panels bend the light behind them. Turn off if your phone feels slow.') + '</p></div><button class="btn ' + (P.glassfx === false ? '' : 'primary') + '" data-act="glassfx">' + (P.glassfx === false ? 'Off' : 'On') + '</button></div></div>' : '') + '<p class="note">A preset sets the app colours, the board and the logo colour together. Change any of them afterwards in the other tabs.</p>';
     if (tab === 'board') return '<div class="bsw">' + BOARDS.map(b => '<button class="bs' + (S.board === b[0] ? ' on' : '') + '" data-act="board" data-v="' + b[0] + '" aria-label="' + b[1] + ' board"><span class="mini"><i style="background:' + b[2] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[2] + '"></i></span>' + b[1] + '</button>').join('') + '</div>';
     if (tab === 'pieces') {
       let slots = '';
@@ -3975,6 +3982,71 @@ const AdminGate = {
   },
   leave() { }
 };
+
+/* Liquid glass preset: real refraction, edge light and colour fringing from the ybouane/liquidglass library, loaded only when the Liquid glass preset is on.
+   Panels stay normal page elements; a glass pane is laid behind each visible one and follows it. If the library cannot load or WebGL is missing,
+   everything falls back to the CSS glass in style.css and nothing else changes. */
+const GlassFX = {
+  URL: 'https://cdn.jsdelivr.net/npm/@ybouane/liquidglass/dist/index.js',
+  SEL: '.rail, .card, .mcard, .lcard, .rcard, .tabs, .clk, .inc, .promo, .result',
+  active: false, starting: false, failed: false, busy: false, again: false, panes: [], inst: null, root: null, lib: null, raf: 0, mo: null, t: 0,
+  want() {
+    let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+    return document.documentElement.dataset.preset === 'glass' && P.glassfx !== false && !rm && !!window.WebGLRenderingContext;
+  },
+  sync() { const w = this.want(); if (w && !this.active && !this.starting && !this.failed) this.start(); else if (!w && (this.active || this.starting)) this.stop(); },
+  cfg(el) {
+    const cs = getComputedStyle(el), r = parseFloat(cs.borderTopLeftRadius) || 0;
+    return { cornerRadius: Math.min(r, 40), zRadius: Math.min(Math.max(r, 12), 28), refraction: 0.6, blurAmount: 0.35, chromAberration: 0.04, edgeHighlight: 0.1, specular: 0.35, fresnel: 1, tintStrength: 0.08, brightness: 0.12, saturation: 0.25, shadowOpacity: 0.14, shadowSpread: 14, shadowOffsetY: 6 };
+  },
+  async start() {
+    this.starting = true;
+    try {
+      if (!this.lib) this.lib = await import(this.URL);
+      if (!this.starting) return;
+      this.active = true; this.starting = false; document.documentElement.dataset.glassfx = '1';
+      const m = document.getElementById('main'); this.mo = new MutationObserver(() => this.later()); if (m) this.mo.observe(m, { childList: true });
+      this.onResize = () => this.later(); addEventListener('resize', this.onResize);
+      await this.build(); this.loop();
+    } catch (e) { this.failed = true; this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } }
+    this.starting = false;
+  },
+  later() { clearTimeout(this.t); this.t = setTimeout(() => { if (this.active) this.build(); }, 350); },
+  visible(el) { const r = el.getBoundingClientRect(); return r.width > 24 && r.height > 24 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; },
+  teardown() { try { if (this.inst && this.inst.destroy) this.inst.destroy(); } catch (e) { } this.inst = null; if (this.root) this.root.remove(); this.root = null; this.panes = []; },
+  async build() {
+    if (this.busy) { this.again = true; return; } this.busy = true;
+    try {
+      this.teardown();
+      const root = document.createElement('div'); root.id = 'lgroot'; root.innerHTML = '<div class="lgbg"></div>';
+      const els = [...document.querySelectorAll(this.SEL)].filter(el => this.visible(el)).slice(0, innerWidth < 600 ? 10 : 16);
+      this.panes = els.map(el => { const d = document.createElement('div'); d.className = 'lgpane'; d.dataset.config = JSON.stringify(this.cfg(el)); root.appendChild(d); return { el, d, k: '' }; });
+      document.body.insertBefore(root, document.body.firstChild); this.root = root; this.place(true);
+      if (!this.panes.length) return;
+      const LG = this.lib.default || this.lib.LiquidGlass || this.lib, ds = this.panes.map(p => p.d);
+      try { this.inst = await LG.init({ root, glassElements: ds }); }
+      catch (e) { try { if (this.inst && this.inst.destroy) this.inst.destroy(); } catch (x) { } this.inst = await LG.init({ root, glassElements: '.lgpane' }); }
+    } catch (e) { this.failed = true; this.busy = false; this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } return; }
+    this.busy = false; if (this.again) { this.again = false; this.later(); }
+  },
+  /* keep every pane on top of its panel */
+  place(first) {
+    for (const p of this.panes) {
+      if (!p.el.isConnected) { p.d.style.display = 'none'; continue; }
+      const r = p.el.getBoundingClientRect(), k = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
+      if (k === p.k) continue; const sized = !p.k || p.k.split(',').slice(2).join() !== k.split(',').slice(2).join(); p.k = k;
+      p.d.style.cssText = 'transform:translate(' + Math.round(r.left) + 'px,' + Math.round(r.top) + 'px);width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px';
+      if (!first && this.inst && this.inst.markChanged && sized) { try { this.inst.markChanged(p.d); } catch (e) { } }
+    }
+  },
+  loop() { cancelAnimationFrame(this.raf); const f = () => { if (!this.active) return; if (!this.busy) this.place(false); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); },
+  stop() {
+    this.active = false; this.starting = false; cancelAnimationFrame(this.raf); clearTimeout(this.t);
+    if (this.mo) { this.mo.disconnect(); this.mo = null; } if (this.onResize) { removeEventListener('resize', this.onResize); this.onResize = null; }
+    this.teardown(); document.documentElement.removeAttribute('data-glassfx');
+  }
+};
+Acts.glassfx = () => { P.glassfx = P.glassfx === false; saveP(); GlassFX.failed = false; GlassFX.sync(); Theme.render(); };
 
 'use strict';
 /* ===== app shell: router, nav, global events ===== */
