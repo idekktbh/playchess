@@ -565,3 +565,37 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .hfr .hfrrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .hfr .hfrt { margin: 0; font-size: 15px; }
 .gnote { margin: 4px 0 0; font-size: 12.5px; }
 #gate [hidden] { display: none !important; } #gate #g-done, #gate #g-wait { display: flex; flex-direction: column; gap: 14px; }
+
+/* ===== Liquid glass preset: white, with frosted panels floating over soft colour ===== */
+html[data-preset="glass"] {
+  --surface: rgba(255, 255, 255, .56) !important; --surface2: rgba(255, 255, 255, .44) !important; --rail: rgba(255, 255, 255, .60) !important;
+  --gbg: rgba(255, 255, 255, .55) !important; --row: rgba(255, 255, 255, .6) !important; --line: rgba(86, 110, 165, .20) !important;
+  --shadow: 0 12px 32px rgba(40, 62, 120, .10), 0 1px 2px rgba(40, 62, 120, .08) !important;
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(255, 255, 255, .5);
+}
+:root[data-preset="glass"][data-look] :is(body, .rsheet, .govr, .ovcard) {
+  background: radial-gradient(52vmax 44vmax at 6% -4%, rgba(120, 170, 255, .45), transparent 62%), radial-gradient(46vmax 40vmax at 100% 6%, rgba(200, 160, 255, .38), transparent 62%),
+    radial-gradient(54vmax 46vmax at 78% 104%, rgba(130, 225, 205, .38), transparent 62%), radial-gradient(40vmax 34vmax at 0% 100%, rgba(255, 200, 170, .30), transparent 62%), #fbfcff;
+  background-attachment: fixed;
+}
+html[data-preset="glass"] :is(.card, .rail, .mcard, .tabs, .lcard, .grow, .rcard, .mlist, .inc, .gcard, .promo, .result, .rec > div, .clk, #gate .gbox) {
+  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
+  border: 1px solid rgba(255, 255, 255, .72); box-shadow: var(--glass-edge), var(--shadow);
+}
+html[data-preset="glass"] .rail { border-width: 0 1px 0 0; border-radius: 0; }
+@media (max-width: 720px) { html[data-preset="glass"] .rail { border-width: 1px 0 0 0; } }
+html[data-preset="glass"] :is(.inp, .chip, .tcb, .lv, .sw, .slot, .bs, .goal, .banner, .accs > div, .moves, .seg button, .myid, .bigcode) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); border-color: rgba(86, 110, 165, .2); }
+html[data-preset="glass"] .seg { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(40, 62, 120, .06); }
+html[data-preset="glass"] .seg button.on, html[data-preset="glass"] .tab.on { background: linear-gradient(180deg, #6aa8ff, #2f7cf6); color: #fff; }
+html[data-preset="glass"] .btn { background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .5)); color: #1f3a70; border: 1px solid rgba(86, 110, 165, .24); box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(40, 62, 120, .12); margin-bottom: 0; }
+html[data-preset="glass"] .btn:active { transform: scale(.98); box-shadow: inset 0 2px 4px rgba(40, 62, 120, .18); }
+html[data-preset="glass"] .btn.primary { background: linear-gradient(180deg, #74afff 0%, #2f7cf6 55%, #2468d8 100%); color: #fff; border-color: rgba(255, 255, 255, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -10px 16px rgba(20, 60, 160, .22), 0 8px 20px rgba(47, 124, 246, .35); margin-bottom: 0; }
+html[data-preset="glass"] .btn.primary:hover { background: linear-gradient(180deg, #74afff 0%, #2f7cf6 55%, #2468d8 100%); filter: brightness(1.05); }
+html[data-preset="glass"] .btn.danger { background: linear-gradient(180deg, #fff, #ffe7e5); color: #c3362c; } html[data-preset="glass"] .btn.danger:hover { background: #ffd9d6; color: #a4271e; }
+html[data-preset="glass"] .btn.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--fg); }
+html[data-preset="glass"] .rail a.on { color: #2f7cf6; background: rgba(47, 124, 246, .10); border-left-color: #2f7cf6; } html[data-preset="glass"] .rail a:hover { background: rgba(47, 124, 246, .07); color: #2f7cf6; }
+@media (max-width: 720px) { html[data-preset="glass"] .rail a.on { border-left: 0; border-top-color: #2f7cf6; background: none; } }
+html[data-preset="glass"] .board { box-shadow: 0 0 0 5px rgba(255, 255, 255, .65), 0 22px 50px rgba(40, 62, 120, .20); border-radius: 10px; }
+html[data-preset="glass"] #gate { background: rgba(236, 241, 252, .62); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-preset="glass"] .modal { background: rgba(214, 224, 245, .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+html[data-preset="glass"] #banner .sbanner { box-shadow: 0 2px 14px rgba(40, 62, 120, .18); }
