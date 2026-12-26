@@ -7,7 +7,7 @@ function route() {
   if (!CFG.open(name)) { toast('That page is closed right now.'); location.replace('#home'); return; }
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
   curRoute = name; if (StaffHook) StaffHook.after(null); Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
-  const tab = /^(home|play|friend|bots|game|local|login)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
+  const tab = /^(home|play|bots|game|local|login)$/.test(name) ? 'home' : name === 'friend' ? 'friend' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
   if (CFG.maintenance(name)) $('#main').innerHTML = CFG.maintHTML(); else ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');

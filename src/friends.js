@@ -109,7 +109,7 @@ const Social = {
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false && CFG.v('friendsRated', true), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.isRated('friend'), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -121,7 +121,7 @@ const Social = {
       const q = await this.net.db.doc('ids/' + opp.uid).get();
       if (!q.exists) { toast('Could not find your opponent.'); return false; }
       const oid = q.data().id, key = oid + '_' + this.id;
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && ratingsOn() && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
       toast('Rematch request sent'); return true;
     } catch (e) { toast('Could not send the rematch request.'); return false; }
   },
@@ -221,7 +221,16 @@ Object.assign(Social, {
     if (this.frOut.length) h += '<p class="note">Request sent to ' + this.frOut.map(x => esc(x.id)).join(', ') + '.</p>';
     return h;
   },
-  renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; },
+  renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; this.paintFriendHints(); },
+  /* the Friends item in the menu shows how many requests wait; the Home card shows the count */
+  paintFriendHints() {
+    const n = this.frIn.length, bd = $('#frbadge'); if (bd) { bd.hidden = !n; bd.textContent = n > 9 ? '9+' : n; }
+    const h = $('#hfr'); if (h) h.innerHTML = this.homeCardInner();
+  },
+  homeCardInner() {
+    const f = this.friends.length, r = this.frIn.length;
+    return '<div class="rowb"><h3>Friends</h3><span class="chip">' + f + '</span></div><div class="hfrrow"><p class="hfrt">' + (r ? '<b>' + r + ' friend request' + (r > 1 ? 's' : '') + ' waiting.</b>' : f ? 'You have ' + f + ' friend' + (f > 1 ? 's' : '') + '. Challenge one to a game.' : 'Add a friend by username and play them.') + '</p><a class="btn primary" href="#friend">' + (r ? 'See requests' : f ? 'Open friends' : 'Add a friend') + '</a></div>';
+  },
   async addFriend(idStr) {
     if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }

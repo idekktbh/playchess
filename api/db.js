@@ -17,7 +17,8 @@ async function guard(path, b) {
   if (!acc || acc === 'null') return true;
   const tok = String(b.tok || ''); if (!/^[a-f0-9]{48}$/.test(tok)) return false;
   const ss = (await run([['GET', 'pa:s:' + tok]]))[0]; const j = ss ? parse(ss) : null;
-  return !!j && j.u === seg[1].toLowerCase();
+  if (!j || j.u !== seg[1].toLowerCase()) return false;
+  const a = parse(acc); return !(a && a.banned); /* a suspended account cannot write its own documents */
 }
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 function matches(d, filters) { return (filters || []).every(f => { const v = d[f[0]]; return f[1] === '==' ? v === f[2] : true; }); }

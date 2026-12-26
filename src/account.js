@@ -8,15 +8,16 @@ const Acc = {
     let j = null;
     try { const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ a, token: this.tok || undefined }, body)) }); j = await r.json(); j.status = r.status; }
     catch (e) { }
+    if (j && j.banned && j.me) { this.me = P.acct = j.me; setTimeout(() => Notices.paint(), 0); }
     return j || { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
   },
   setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
   /* copy the account into the player profile the rest of the app reads */
   apply(me) {
-    this.me = me; P.acct = me; P.name = me.name; if (me.admin) setTimeout(() => { if (typeof AdminGate !== 'undefined') AdminGate.load(); }, 0); /* the check runs later: AdminGate is declared after this file */ P.nameSet = true;
+    this.me = me; P.acct = me; P.name = me.name; if (me.admin || me.mod) setTimeout(() => { if (typeof AdminGate !== 'undefined') AdminGate.load(); }, 0); /* the check runs later: AdminGate is declared after this file */ P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
     this.mergeRatings(me.ratings);
-    saveP();
+    saveP(); if (Notices.need(me)) Notices.show(); else if ($('#gate')) Notices.show();
   },
   init() {
     if (!this.site) { P.acct = null; return; }
@@ -24,17 +25,13 @@ const Acc = {
     if (P.acct) this.apply(P.acct);
     this.ready = this.api('me').then(j => {
       if (j.ok) { this.apply(j.me); this.redraw(); }
-      else if (j.status === 401 || j.status === 403) { if (j.banned) setTimeout(() => toast(j.error, 6000), 800); this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
+      else if (j.status === 401 || j.status === 403) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
     });
   },
-  /* ratings live on the account: keep whichever side has played more games in each category, and push local progress up */
+  /* ratings live on the account (new accounts have none yet and show 100) */
   mergeRatings(srv) {
-    P.ratings = P.ratings || {}; let up = false;
-    ['bullet', 'blitz', 'rapid'].forEach(c => {
-      const a = P.ratings[c], b = srv && srv[c];
-      if (b && (!a || (b.adm || 0) > (a.adm || 0) || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
-    });
-    if (up) setTimeout(() => this.syncRatings(), 300);
+    /* the account's own copy is the only one that counts: whatever a guest played before signing up does not come along */
+    P.ratings = {}; ['bullet', 'blitz', 'rapid'].forEach(c => { if (srv && srv[c]) P.ratings[c] = srv[c]; });
   },
   async syncRatings() {
     if (!this.me || !this.tok) return;
@@ -71,6 +68,82 @@ const Acc = {
     return '<span class="av ' + (cls || '') + '" style="--h:' + P.hue + '"><span class="ini">' + esc((P.name || '?').slice(0, 2)) + '</span></span>';
   }
 };
+/* ===== Blocking screens: a private message from staff, or a suspension. Nothing else can be used until they are dealt with. ===== */
+const Notices = {
+  off: 0, timer: 0, st: { ack: false, del: false, agree: false, busy: false },
+  need(me) { return !!(me && (me.ban || (me.inbox && me.inbox.length))); },
+  show() { clearTimeout(this._t); this._t = setTimeout(() => this.paint(), 0); },
+  host() {
+    let g = $('#gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; g.setAttribute('role', 'alertdialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
+    return g;
+  },
+  hide() { clearInterval(this.timer); this.timer = 0; const g = $('#gate'); if (g) g.remove(); const a = $('.app'); if (a) a.inert = false; document.documentElement.removeAttribute('data-gated'); },
+  paint() {
+    const me = Acc.me; clearInterval(this.timer); this.timer = 0;
+    if (!this.need(me)) return this.hide();
+    const g = this.host(), a = $('.app'); if (a) a.inert = true; document.documentElement.setAttribute('data-gated', '1');
+    if (me.ban) return this.paintBan(g, me);
+    const m = me.inbox[0], more = me.inbox.length - 1;
+    g.innerHTML = '<div class="gbox"><div class="gtag">Message from ' + esc(m.from || 'the staff') + '</div><h2>You have a message</h2><p class="gtext">' + esc(m.text) + '</p>' +
+      (m.t ? '<div class="mut gsm">' + esc(new Date(m.t).toLocaleString()) + '</div>' : '') +
+      '<button class="btn primary big" data-act="gok" id="g-ok">OK</button>' + (more > 0 ? '<div class="mut gsm">' + more + ' more message' + (more > 1 ? 's' : '') + ' after this one</div>' : '') + '</div>';
+    const b = $('#g-ok'); if (b) b.focus();
+  },
+  left() { const b = Acc.me.ban; return b.until ? b.until - (Date.now() + this.off) : Infinity; },
+  fmt(ms) {
+    let s = Math.max(0, Math.ceil(ms / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+    const z = n => String(n).padStart(2, '0'); return (d ? d + 'd ' : '') + z(h) + ':' + z(m) + ':' + z(s);
+  },
+  paintBan(g, me) {
+    const b = me.ban; this.off = (b.now || Date.now()) - Date.now();
+    const why = '<p class="gtext">' + (b.reason ? 'Reason: ' + esc(b.reason) : 'This account broke the rules.') + '</p>';
+    if (b.perm) {
+      g.innerHTML = '<div class="gbox bad"><div class="gtag">Account banned</div><h2>You are permanently banned</h2>' + why +
+        '<p class="mut">This ban does not end. You can delete your account.</p>' +
+        (this.st.del ? '<p class="gtext">Delete <b>' + esc(me.u) + '</b> for good? This cannot be undone.</p><div class="grow"><button class="btn danger" data-act="nacctdel" id="g-del">Yes, delete it</button><button class="btn ghost" data-act="gdelno">Cancel</button></div>'
+          : '<button class="btn danger big" data-act="gdelask" id="g-delask">Delete account</button>') +
+        '<button class="btn ghost sm" data-act="glogout">Log out</button></div>'; return;
+    }
+    g.innerHTML = '<div class="gbox bad"><div class="gtag">Account suspended</div><h2 id="g-h">You are suspended</h2>' + why +
+      '<div id="g-wait"><div class="gclock" id="g-clock">--:--:--</div><div class="mut gsm">Suspended until ' + esc(new Date(b.until).toLocaleString()) + '</div></div>' +
+      '<div id="g-done" hidden><p class="gtext">Your suspension is over.</p><label class="gchk"><input type="checkbox" id="g-agree"' + (this.st.agree ? ' checked' : '') + '> <span>I agree not to break the rules again.</span></label>' +
+      '<button class="btn primary big" data-act="gaccept" id="g-acc" disabled>Continue</button></div>' +
+      '<button class="btn ghost sm" data-act="glogout">Log out</button></div>';
+    const tick = () => {
+      const l = this.left(), ck = $('#g-clock'); if (!ck) return;
+      if (l > 0) { ck.textContent = this.fmt(l); return; }
+      $('#g-wait').hidden = true; $('#g-done').hidden = false; $('#g-h').textContent = 'Your suspension is over'; clearInterval(this.timer); this.timer = 0; this.sync();
+    };
+    tick(); if (this.left() > 0) this.timer = setInterval(tick, 500);
+  },
+  sync() { const c = $('#g-agree'), b = $('#g-acc'); if (c && b) { this.st.agree = c.checked; b.disabled = !c.checked || this.st.busy; } },
+  async ok() {
+    const m = Acc.me && Acc.me.inbox && Acc.me.inbox[0]; if (!m || this.st.busy) return; this.st.busy = true;
+    const j = await Acc.api('ack', { ids: [m.id] }); this.st.busy = false;
+    if (j.ok && j.me) Acc.me = P.acct = j.me; else Acc.me.inbox = Acc.me.inbox.slice(1);
+    this.paint();
+  },
+  async accept() {
+    if (this.st.busy || !this.st.agree) return; this.st.busy = true; this.sync();
+    const j = await Acc.api('accept', { agree: true }); this.st.busy = false;
+    if (j.ok && j.me) { Acc.me = P.acct = j.me; this.st.agree = false; saveP(); this.paint(); toast('Welcome back. Your account is back to normal.'); setTimeout(() => location.reload(), 600); }
+    else { this.sync(); toast(j.error || 'Could not lift the suspension yet.'); if (j.me) { Acc.me = P.acct = j.me; this.paint(); } }
+  },
+  async del() {
+    if (this.st.busy) return; this.st.busy = true;
+    const j = await Acc.api('delete', { confirm: Acc.me.u }); this.st.busy = false;
+    if (j.ok) { Acc.setTok(null); P.acct = null; P.cc = null; P.nameSet = false; P.name = P.id; saveP(); location.hash = 'home'; location.reload(); }
+    else toast(j.error || 'Could not delete the account.');
+  }
+};
+Acts.gok = () => Notices.ok();
+Acts.gaccept = () => Notices.accept();
+Acts.gdelask = () => { Notices.st.del = true; Notices.paint(); };
+Acts.gdelno = () => { Notices.st.del = false; Notices.paint(); };
+Acts.nacctdel = () => Notices.del();
+Acts.glogout = () => Acc.logout();
+document.addEventListener('change', e => { if (e.target && e.target.id === 'g-agree') Notices.sync(); });
+
 Acc.init();
 
 /* ===== Log in / Create account / Forgot password ===== */

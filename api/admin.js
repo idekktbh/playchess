@@ -16,7 +16,11 @@ const txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 18) || rand(3);
 const user = async u => { u = String(u || '').toLowerCase(); if (!UNAME.test(u)) throw bad('Enter a valid username.'); const a = await get('pa:u:' + u); if (!a) throw bad('There is no account called ' + u + '.'); return a; };
 const saveUser = a => put('pa:u:' + a.u, a, 3650 * DAY);
-const row = a => ({ u: a.u, name: a.name, created: a.created, banned: a.banned || null, badges: a.badges || [], ratings: a.ratings || {}, admin: L.isAdmin(a.u), note: a.note || '', hasImg: !!a.img });
+const row = a => ({ u: a.u, name: a.name, created: a.created, banned: a.banned || null, badges: a.badges || [], ratings: a.ratings || {}, admin: L.isAdmin(a.u), mod: !!a.mod && !L.isAdmin(a.u), note: a.note || '', hasImg: !!a.img, inbox: (a.inbox || []).length });
+/* moderators may only do these. Everything else is for admins. */
+const MOD_OK = new Set(['stats', 'users', 'user', 'user.ban', 'user.unban', 'user.kick', 'user.note', 'user.clearpic', 'user.msg', 'log', 'ui']);
+/* a moderator cannot act on staff */
+const shield = (ctx, a) => { if (ctx.role === 'mod' && (L.isAdmin(a.u) || a.mod)) throw bad('Only an admin can do that to staff.'); };
 async function mirrorBadges(cfg, a) { if (a.badges && a.badges.length) cfg.holders[a.u] = a.badges; else delete cfg.holders[a.u]; }
 
 const ACTIONS = {
@@ -53,19 +57,41 @@ const ACTIONS = {
     for (const c of cats) { const o = a.ratings[c] || {}; a.ratings[c] = { r: ctx.cfg.startRating, rd: 350, n: 0, t: 0, adm: (o.adm || 0) + 1 }; }
     await saveUser(a); await L.audit(ctx.by, 'elo.reset', a.u, cats.join('+')); return { user: row(a) };
   },
+  /* hours: 0 = permanent. The player logs in and sees a suspension screen (api/account.js: banInfo). */
   async 'user.ban'(b, ctx) {
-    const a = await user(b.u); if (L.isAdmin(a.u)) throw bad('Admin accounts cannot be suspended.');
-    a.banned = { at: Date.now(), reason: txt(b.reason, 80), by: ctx.by }; a.ep = (a.ep || 1) + 1; await saveUser(a); await L.audit(ctx.by, 'ban', a.u, a.banned.reason); return { user: row(a) };
+    const a = await user(b.u); if (L.isAdmin(a.u)) throw bad('Admin accounts cannot be suspended.'); shield(ctx, a);
+    const hours = Math.round(+b.hours || 0); if (!(hours >= 0 && hours <= 24 * 365)) throw bad('Pick a length from 1 hour to a year, or permanent.');
+    a.banned = { at: Date.now(), reason: txt(b.reason, 80), by: ctx.by, until: hours ? Date.now() + hours * 3600000 : null }; delete a.mod; await saveUser(a);
+    await L.audit(ctx.by, 'ban', a.u, (hours ? hours + ' h' : 'permanent') + (a.banned.reason ? ': ' + a.banned.reason : '')); return { user: row(a) };
   },
-  async 'user.unban'(b, ctx) { const a = await user(b.u); delete a.banned; await saveUser(a); await L.audit(ctx.by, 'unban', a.u); return { user: row(a) }; },
-  async 'user.kick'(b, ctx) { const a = await user(b.u); a.ep = (a.ep || 1) + 1; await saveUser(a); await L.audit(ctx.by, 'kick', a.u, 'sessions ended'); return { user: row(a) }; },
+  async 'user.unban'(b, ctx) { const a = await user(b.u); shield(ctx, a); delete a.banned; await saveUser(a); await L.audit(ctx.by, 'unban', a.u); return { user: row(a) }; },
+  /* a private message the player must read (and press OK on) the next time they are on the site */
+  async 'user.msg'(b, ctx) {
+    const a = await user(b.u); shield(ctx, a); const text = txt(b.text, 500); if (text.length < 1) throw bad('Write a message first.');
+    a.inbox = (a.inbox || []).concat({ id: rand(6), t: Date.now(), from: ctx.by, text }).slice(-10); await saveUser(a); await L.audit(ctx.by, 'msg', a.u, text.slice(0, 80)); return { user: row(a) };
+  },
+  async 'msg.all'(b, ctx) {
+    if (ctx.role !== 'admin') throw bad('Admins only.'); const text = txt(b.text, 500); if (text.length < 1) throw bad('Write a message first.');
+    const idx = ((await get('pa:idx')) || []).slice(0, 2000); let n = 0;
+    for (const u of idx) { const a = await get('pa:u:' + u); if (!a || a.banned) continue; a.inbox = (a.inbox || []).concat({ id: rand(6), t: Date.now(), from: ctx.by, text }).slice(-10); await saveUser(a); n++; }
+    await L.audit(ctx.by, 'msg.all', '', n + ' players: ' + text.slice(0, 80)); return { sent: n };
+  },
+  /* giving or taking moderator rights needs the admin's own password again */
+  async 'user.mod'(b, ctx) {
+    if (ctx.role !== 'admin') throw bad('Admins only.'); const me = ctx.admin, f = (await get('pa:f:' + me.u)) || { n: 0 };
+    if (f.n >= ctx.set.maxFails) throw bad('Too many wrong passwords. Wait a while and try again.');
+    if (typeof b.password !== 'string' || !L.same(hashPw(b.password, me.salt), me.hash)) { await put('pa:f:' + me.u, { n: f.n + 1 }, ctx.set.lockMins * 60000); throw bad('That is not your password.'); }
+    const a = await user(b.u); if (L.isAdmin(a.u)) throw bad('Admin accounts already have every right.'); if (a.banned && b.on) throw bad('Lift the suspension first.');
+    if (b.on) a.mod = { at: Date.now(), by: ctx.by }; else delete a.mod; await saveUser(a); await L.audit(ctx.by, b.on ? 'mod.give' : 'mod.take', a.u); return { user: row(a) };
+  },
+  async 'user.kick'(b, ctx) { const a = await user(b.u); shield(ctx, a); a.ep = (a.ep || 1) + 1; await saveUser(a); await L.audit(ctx.by, 'kick', a.u, 'sessions ended'); return { user: row(a) }; },
   async 'user.password'(b, ctx) {
     const a = await user(b.u); if (typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 128) throw bad('Use a password of 8 to 128 characters.');
     a.salt = rand(16); a.hash = hashPw(b.password, a.salt); a.ep = (a.ep || 1) + 1; await run([['SET', 'pa:f:' + a.u, 'null', 'PX', 1]]); await saveUser(a); await L.audit(ctx.by, 'password', a.u, 'reset by admin'); return { user: row(a) };
   },
   async 'user.rename'(b, ctx) { const a = await user(b.u), n = txt(b.name, 24); if (!n) throw bad('Enter a display name.'); const old = a.name; a.name = n; await saveUser(a); await L.audit(ctx.by, 'rename', a.u, old + ' -> ' + n); return { user: row(a) }; },
-  async 'user.clearpic'(b, ctx) { const a = await user(b.u); a.img = null; await saveUser(a); await L.audit(ctx.by, 'clearpic', a.u); return { user: row(a) }; },
-  async 'user.note'(b, ctx) { const a = await user(b.u); a.note = txt(b.note, 300); await saveUser(a); await L.audit(ctx.by, 'note', a.u); return { user: row(a) }; },
+  async 'user.clearpic'(b, ctx) { const a = await user(b.u); shield(ctx, a); a.img = null; await saveUser(a); await L.audit(ctx.by, 'clearpic', a.u); return { user: row(a) }; },
+  async 'user.note'(b, ctx) { const a = await user(b.u); shield(ctx, a); a.note = txt(b.note, 300); await saveUser(a); await L.audit(ctx.by, 'note', a.u); return { user: row(a) }; },
   async 'user.delete'(b, ctx) {
     const a = await user(b.u); if (L.isAdmin(a.u)) throw bad('Admin accounts cannot be deleted.'); if (String(b.confirm || '').toLowerCase() !== a.u) throw bad('Type the username to confirm.');
     await L.del('pa:u:' + a.u); await L.idxRemove(a.u); if (ctx.cfg.holders[a.u]) { delete ctx.cfg.holders[a.u]; await L.saveCfg(ctx.cfg); } await L.audit(ctx.by, 'delete', a.u); return {};
@@ -178,9 +204,11 @@ module.exports = async (req, res) => {
   if (!configured) return out(res, 503, { ok: false, error: 'The site database is not connected.' });
   try {
     const s = await L.session(b.token);
-    if (!s || !L.isAdmin(s.a.u) || s.a.banned) return notFound(res);   /* same answer for everyone who is not an admin */
+    const role = s && !s.a.banned ? (L.isAdmin(s.a.u) ? 'admin' : s.a.mod ? 'mod' : null) : null;
+    if (!role) return notFound(res);   /* same answer for everyone who is not staff */
     const f = ACTIONS[String(b.a || '')]; if (!f) return out(res, 400, { ok: false, error: 'Unknown action.' });
-    const cfg = await L.getCfg(), ctx = { by: s.a.u, cfg, set: L.eff(cfg) };
+    if (role === 'mod' && !MOD_OK.has(String(b.a))) return out(res, 403, { ok: false, error: 'Admins only.' });
+    const cfg = await L.getCfg(), ctx = { by: s.a.u, role, admin: s.a, cfg, set: L.eff(cfg) };
     return out(res, 200, Object.assign({ ok: true }, await f(b, ctx)));
   } catch (e) { return e.user ? out(res, 400, { ok: false, error: e.message }) : out(res, 500, { ok: false, error: 'Something went wrong.' }); }
 };

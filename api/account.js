@@ -17,7 +17,9 @@ const cleanUser = v => String(v || '').trim().toLowerCase();
 const cleanName = (v, n) => String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 24);
 const hasWord = (text, list) => list.some(w => String(text).toLowerCase().includes(w));
 const IMG = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created, ratings: a.ratings || null, admin: L.isAdmin(a.u) });
+/* what a suspended player is told: why, and until when (until = null means permanent) */
+const banInfo = a => a.banned ? { reason: a.banned.reason || '', at: a.banned.at || 0, until: a.banned.until || null, perm: !a.banned.until, now: Date.now() } : null;
+const mine = a => ({ u: a.u, name: a.name, img: a.img || null, created: a.created, ratings: a.ratings || null, admin: L.isAdmin(a.u), mod: !!a.mod && !L.isAdmin(a.u), ban: banInfo(a), inbox: (a.inbox || []).slice(0, 10) });
 const CATS = ['bullet', 'blitz', 'rapid'];
 /* ratings are computed in the browser, so the server can only bound them: legal ranges and a limit on how far one sync may move */
 function cleanRatings(inp, old, cap) {
@@ -52,7 +54,7 @@ module.exports = async (req, res) => {
       const cfg = await L.getCfg(), st = L.eff(cfg), typed = String(b.u || '').trim(), u = typed.toLowerCase();
       if (!NAME.test(u) || u.length < st.minUser) return err(res, 'Choose a username of ' + st.minUser + ' to 25 letters, numbers, - or _.');
       if (/^\d{8}$/.test(u)) return err(res, 'Usernames of exactly 8 digits are reserved for guest IDs.');
-      if (RESERVED.has(u) || L.SET.words(st.extraReserved).includes(u)) return err(res, 'That username is not available.');
+      if (RESERVED.has(u) || L.SET.words(st.extraReserved).includes(u) || (await get('pa:gone:' + u))) return err(res, 'That username is not available.');
       const blocked = L.SET.words(st.blockedWords); if (hasWord(u, blocked) || hasWord(b.name, blocked)) return err(res, 'That name is not allowed. Try another.');
       const bad = checkPw(b.password, b.password2, st.minPass); if (bad) return err(res, bad);
       const ip = String((req.headers && req.headers['x-forwarded-for']) || '').split(',')[0].trim() || 'x';
@@ -71,16 +73,33 @@ module.exports = async (req, res) => {
       const acc = NAME.test(u) ? await get('pa:u:' + u) : null;
       const okpw = acc && typeof b.password === 'string' && same(hashPw(b.password, acc.salt), acc.hash);
       if (!okpw) { await put('pa:f:' + u, { n: f.n + 1 }, st.lockMins * 60000); return err(res, 'Wrong username or password.', 401); }
-      if (acc.banned) return out(res, 403, { ok: false, banned: true, error: 'This account is suspended' + (acc.banned.reason ? ': ' + acc.banned.reason : '.') });
-      L.idxAdd(u).catch(() => { });
+      L.idxAdd(u).catch(() => { }); /* a suspended player can still log in: they see the suspension screen and nothing else */
       return out(res, 200, { ok: true, token: await startSession(acc, st.sessionDays), me: mine(acc) });
     }
     /* ---- everything below needs a login ---- */
     const s = await session(b.token); if (!s) return err(res, 'Please log in again.', 401);
     const acc = s.a;
-    if (acc.banned) return out(res, 403, { ok: false, banned: true, error: 'This account is suspended' + (acc.banned.reason ? ': ' + acc.banned.reason : '.') });
+    if (acc.banned && !['me', 'logout', 'accept', 'delete'].includes(a)) return out(res, 403, { ok: false, banned: true, error: 'This account is suspended.', me: mine(acc) });
     if (a === 'me') return out(res, 200, { ok: true, me: mine(acc) });
     if (a === 'logout') { await put('pa:s:' + s.token, null, 1); return out(res, 200, { ok: true }); }
+    /* a timed suspension is over and the player has agreed to the rules: the account goes back to normal */
+    if (a === 'accept') {
+      if (!acc.banned) return out(res, 200, { ok: true, me: mine(acc) });
+      if (!acc.banned.until) return err(res, 'This suspension is permanent.', 403);
+      if (Date.now() < acc.banned.until) return err(res, 'The suspension is not over yet.', 403);
+      if (b.agree !== true) return err(res, 'Tick the box to agree first.');
+      delete acc.banned; acc.agreed = (acc.agreed || []).concat(Date.now()).slice(-5); await put('pa:u:' + acc.u, acc, 3650 * DAY); await L.audit(acc.u, 'ban.over', acc.u, 'agreed to the rules'); return out(res, 200, { ok: true, me: mine(acc) });
+    }
+    /* a permanently suspended player may delete their own account. The name stays reserved so it cannot be used to dodge the ban. */
+    if (a === 'delete') {
+      if (!acc.banned || acc.banned.until) return err(res, 'Only a permanent suspension allows this.', 403);
+      if (b.confirm !== acc.u) return err(res, 'Type your username to confirm.');
+      await put('pa:gone:' + acc.u, 1, 3650 * DAY); await put('pa:u:' + acc.u, null, 1); await put('pa:s:' + s.token, null, 1); await L.idxRemove(acc.u); await L.audit(acc.u, 'account.deleted', acc.u, 'by the player after a permanent suspension'); return out(res, 200, { ok: true });
+    }
+    /* "OK" on a private message from staff */
+    if (a === 'ack') {
+      const ids = Array.isArray(b.ids) ? b.ids.map(String) : []; acc.inbox = (acc.inbox || []).filter(m => !ids.includes(m.id)); await put('pa:u:' + acc.u, acc, 3650 * DAY); return out(res, 200, { ok: true, me: mine(acc) });
+    }
     if (a === 'update') {
       const st = L.eff(await L.getCfg());
       if (b.name != null && b.name !== acc.name) {

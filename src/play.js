@@ -154,7 +154,8 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
-  ratedSeg(kind) { const r = this.rated !== false && CFG.flags.rated !== false && (kind !== 'friend' || CFG.v('friendsRated', true)); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
+  isRated(kind) { return this.rated !== false && CFG.flags.rated !== false && ratingsOn() && (kind !== 'friend' || CFG.v('friendsRated', true)); },
+  ratedSeg(kind) { const r = this.isRated(kind), g = !ratingsOn(); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '"' + (g && t[0] === 1 ? ' disabled title="Sign up to play rated games"' : '') + '>' + t[1] + '</button>').join('') + '</div>' + (g ? '<p class="mut gnote">Sign up to play rated games. Everyone starts at 100.</p>' : ''); },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -346,10 +347,10 @@ Acts.findGame = () => {
     if (!Play.searching) return; Play.searching = false;
     const sp = CFG.v('botSpread', 130), mr = ratingOf(ccCat(tc)).r, target = Math.max(CFG.v('botMin', 100), Math.min(CFG.v('botMax', 2100), Math.round((mr + rnd(-sp, sp) + CFG.botOffset) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
-    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false && CFG.flags.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.isRated(), myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
-Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
+Acts.rated = el => { if (!ratingsOn()) return; Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
   if (!CFG.open('bots')) { toast('Playing the computer is closed right now.'); return; }

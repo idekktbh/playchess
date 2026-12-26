@@ -56,13 +56,14 @@ const Home = {
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
       '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
-      CFG.bannerHTML() + '<div class="hscroll tiles">' +
+      '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +
+      (CFG.flags.friends === false ? '' : '<div class="card hfr" id="hfr">' + Social.homeCardInner() + '</div>') +
       '<div class="sech"><h2>Your Games <em>' + games.length + '</em></h2><a class="lnk" href="#me">View All</a></div>' +
       (cards ? '<div class="hscroll games">' + cards + '</div>' : '<div class="empty">Games you finish show up here.</div>') +
-      '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() +
+      (ratingsOn() ? '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() : '<div class="sech"><h2>Ratings</h2></div><div class="card"><b>Get a rating</b><p class="mut">Guests play unrated. Make an account and you start at 100 in Bullet, Blitz and Rapid.</p><a class="btn primary" href="#login">Sign up</a></div>') +
       '<div class="sech"><h2>Results</h2></div>' +
       '<div class="rtiles"><div><b class="up">' + st.w + '</b><span>Wins</span></div><div><b>' + st.d + '</b><span>Draws</span></div><div><b class="dn">' + st.l + '</b><span>Losses</span></div></div>' +
       '<div class="sticky"><a class="btn primary huge" href="#play">Play</a></div></div>';

@@ -108,7 +108,9 @@ function saveP() { store.set('profile', P); }
 const RATING = { start: 100, min: 100, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
 function ccCat(tc) { if (!tc) return 'rapid'; const t = tc.base + 40 * (tc.inc || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
 const CAT_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
-function ratingOf(cat) { const x = P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
+/* on the website only signed-in accounts have a rating (everyone starts at 100); the artifact preview has no accounts, so it keeps local ratings */
+function ratingsOn() { try { return !Acc.site || !!Acc.me; } catch (e) { return true; } }
+function ratingOf(cat) { const x = ratingsOn() && P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
 /* rating deviation grows while you are away, up to the starting value */
 function rdNow(x, now) { if (!x.t) return Math.min(RATING.rd0, x.rd); const days = Math.max(0, ((now || Date.now()) - x.t) / 864e5); return Math.min(RATING.rd0, Math.sqrt(x.rd * x.rd + RATING.c * RATING.c * days)); }
 function gl_g(rd) { const q = RATING.q; return 1 / Math.sqrt(1 + 3 * q * q * rd * rd / (Math.PI * Math.PI)); }
@@ -121,7 +123,7 @@ function glicko(r, rd, rj, rdj, s) {
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
-function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = ratingsOn() ? { r: Math.round(x.r), rd: Math.round(rdNow(x)) } : {}; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
 function ccTag(cc) { return cc ? (cc.r && CFG.v('showRatings', true) ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
@@ -132,6 +134,7 @@ function ratingTiles() {
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
   if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
+  if (!ratingsOn()) return null;
   if (s.tainted || !s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);

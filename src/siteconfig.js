@@ -52,7 +52,7 @@ const CFG = {
     let st = document.getElementById('cbcss'); if (!st) { st = document.createElement('style'); st.id = 'cbcss'; document.head.appendChild(st); }
     st.textContent = (c.boards || []).map(b => ':root[data-board="' + b[0] + '"]{--light:' + b[2] + ';--dark:' + b[3] + '}').join('\n');
     this.flags = Object.assign({ online: true, rated: true, friends: true, signup: true }, c.flags); this.botOffset = +c.botOffset || 0; this.holders = c.holders || {};
-    this.badges = Object.assign({ admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } }, c.badges); this.psets = c.psets || []; this.banner = c.banner || null;
+    this.badges = Object.assign({ admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } }, c.badges); this.psets = c.psets || []; this.banner = c.banner || null; setTimeout(() => this.paintBanner(), 0);
     if (typeof RATING !== 'undefined') RATING.start = Math.max(100, +c.startRating || 100);
     /* a piece set that was removed falls back to the default pieces */
     if (/^s_/.test(S.pieces) && !this.psets.some(p => p.id === S.pieces)) { S.pieces = 'flat'; saveS(); }
@@ -83,6 +83,13 @@ const CFG = {
       .map(k => ':root[data-pieces="' + id + '"] .pc[data-k="' + k + '"]{font-size:0;background:url(' + this._sets[id][k] + ') center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n')).join('\n');
   },
   refreshUI() { if (curRoute && ROUTES[curRoute] && ROUTES[curRoute].render && /^(home|theme|me|friend|play)$/.test(curRoute)) { if (curRoute === 'theme') Theme.refreshBody(); else ROUTES[curRoute].render(); } },
+  /* the banner is one strip across the very top of the screen, above the menu and every page; --bnh is its height so the page can move down */
+  paintBanner() {
+    const h = document.getElementById('banner'); if (!h) return; const html = this.bannerHTML();
+    h.innerHTML = html; h.hidden = !html;
+    const set = () => document.documentElement.style.setProperty('--bnh', (html && !h.hidden ? h.offsetHeight : 0) + 'px'); set();
+    if (!this._bro && window.ResizeObserver) { this._bro = new ResizeObserver(() => { if (!h.hidden) set(); }); this._bro.observe(h); }
+  },
   bannerHTML() {
     const b = this.banner; if (!b || !b.text) return ''; let gone = false; try { gone = sessionStorage.getItem('bnx') === b.text; } catch (e) { }
     const link = this.v('bannerLink', ''), text = link && /^https:\/\//i.test(link) ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.text) + '</a>' : esc(b.text);
@@ -98,7 +105,7 @@ function badgesHTML(u, max) {
 function badgeChip(b, small) {
   return '<span class="bdg' + (small ? ' sm' : '') + '" style="--bc:' + esc(b.color) + '" title="' + esc(b.name + (b.desc ? ': ' + b.desc : '')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + BADGE_ICONS[b.icon] + '"/></svg>' + (small ? '' : '<i>' + esc(b.name) + '</i>') + '</span>';
 }
-Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } const b = $('.sbanner'); if (b) b.remove(); };
+Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } CFG.paintBanner(); };
 Acts.presetSet = k => { const p = PRESETS[k]; if (!p) return; S.preset = k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); };
 
 /* ===== the staff console is not part of this file: an admin account downloads it from the server after the server has checked who they are ===== */
@@ -107,7 +114,7 @@ const AdminGate = {
   load() {
     if (this.p) return this.p;
     this.p = (async () => {
-      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && Acc.me.admin)) return null;
+      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && (Acc.me.admin || Acc.me.mod))) return null;
       let j = null; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'ui', token: Acc.tok }) }); j = r.status === 200 ? await r.json() : null; } catch (e) { }
       if (!j || !j.ok || typeof j.js !== 'string') return null;
       try { const st = document.createElement('style'); st.id = 'admcss'; st.textContent = j.css; document.head.appendChild(st); this.ui = new Function(j.js)(); } catch (e) { this.ui = null; }

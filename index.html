@@ -544,7 +544,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 #frcard .cform { margin-bottom: 8px; }
 
 /* ---------- staff console ---------- */
-.sbanner { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; color: #fff; background: var(--bc, #3b6df0); font-weight: 600; font-size: 14px; } .sbanner span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sbanner button { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; opacity: .85; }
+.sbanner { display: flex; align-items: center; gap: 10px; padding: 10px max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px)); border-radius: 0; color: #fff; background: var(--bc, #3b6df0); font-weight: 600; font-size: 14px; } .sbanner span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sbanner button { background: none; border: 0; color: inherit; font-size: 16px; cursor: pointer; opacity: .85; }
 .bdgs { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: -3px; }
 .bdg { display: inline-flex; align-items: center; gap: 5px; color: var(--bc); } .bdg svg { width: 18px; height: 18px; fill: currentColor; flex: none; } .bdg.sm svg { width: 16px; height: 16px; }
 .bdg i { font-style: normal; font-weight: 700; font-size: 13px; padding: 2px 9px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--bc) 16%, transparent); display: inline-flex; align-items: center; gap: 5px; } .bdg:not(.sm) { background: none; }
@@ -557,16 +557,46 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .sbanner a { color: inherit; text-decoration: underline; }
 .tagline { text-align: center; }
 
+/* blocking screens: staff message / suspension */
+#gate { position: fixed; inset: 0; z-index: 100000; background: rgba(12, 10, 16, .94); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); overflow: auto; }
+#gate .gbox { background: var(--surface); color: var(--fg); border-radius: 12px; padding: 24px; width: min(440px, 100%); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+#gate .gbox.bad { border-top: 5px solid var(--bad, #e5534b); }
+#gate h2 { margin: 0; font-family: var(--font-h); font-size: 24px; }
+#gate .gtag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+#gate .gtext { margin: 0; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#gate .gsm { font-size: 12.5px; } #gate .grow { display: flex; gap: 10px; flex-wrap: wrap; }
+#gate .gclock { font-family: var(--font-h); font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#gate .gchk { display: flex; gap: 10px; align-items: center; font-size: 16px; cursor: pointer; } #gate .gchk input { width: 22px; height: 22px; }
+
+/* banner: full width, above everything; --bnh is its height */
+:root { --bnh: 0px; }
+#banner { position: fixed; top: 0; left: 0; right: 0; z-index: 100001; } #banner[hidden] { display: none; }
+#banner .sbanner { position: relative; padding-top: calc(10px + env(safe-area-inset-top, 0px)); box-shadow: 0 2px 8px rgba(0,0,0,.35); justify-content: center; text-align: center; }
+#banner .sbanner span { flex: 0 1 auto; } #banner .sbanner button { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(6px + env(safe-area-inset-top, 0px)); padding: 6px 10px; }
+.app { padding-top: var(--bnh); }
+@media (min-width: 900px) { .rail { top: var(--bnh); } }
+.incoming { top: calc(12px + var(--bnh) + env(safe-area-inset-top, 0px)); }
+.govr { padding-top: var(--bnh); } .rsheet { padding-top: calc(var(--bnh) + env(safe-area-inset-top, 0px)); }
+#gate { padding-top: calc(var(--bnh) + max(16px, env(safe-area-inset-top, 0px))); }
+/* friends in the menu */
+.rail a { position: relative; } .nbadge { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--bad, #e5534b); color: #fff; font: 700 11px/16px var(--font-b); font-style: normal; text-align: center; }
+@media (min-width: 900px) { .nbadge { top: 50%; left: auto; right: 14px; transform: translateY(-50%); } }
+.hfr .hfrrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .hfr .hfrt { margin: 0; font-size: 15px; }
+.gnote { margin: 4px 0 0; font-size: 12.5px; }
+#gate [hidden] { display: none !important; } #gate #g-done, #gate #g-wait { display: flex; flex-direction: column; gap: 14px; }
+
 </style>
 <style>html{background:#2a2b25}body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
 <body>
 
+<div id="banner" class="sbanner-host" role="status" hidden></div>
 <div class="app">
   <nav class="rail" aria-label="Main">
     <a class="logo" href="#home" aria-label="playchess home"><img data-logo src="/assets/logo-long.png" alt="playchess" width="520" height="120"></a>
     <a href="#home" data-r="home"><svg viewBox="0 0 24 24"><path d="M12 4a3 3 0 011.8 5.4C15.600 10.800 16.500 12.500 16.500 14c0 1-.5 1.800-1.200 2.500 1.500.8 2.700 2.200 2.700 4.500H6c0-2.300 1.200-3.700 2.700-4.500-.7-.7-1.200-1.500-1.200-2.500 0-1.500.9-3.200 2.700-4.600A3 3 0 0112 4z"/></svg>Home</a>
     <a href="#watch" data-r="watch"><svg viewBox="0 0 24 24"><circle cx="7" cy="15" r="4"/><circle cx="17" cy="15" r="4"/><path d="M10 14h4M5 11l2-6h3M19 11l-2-6h-3"/></svg>Watch</a>
+    <a href="#friend" data-r="friend" id="navfr"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.400"/><path d="M2.500 20c.6-3.600 3.200-5.600 6.500-5.600s5.900 2 6.500 5.600"/><circle cx="17.500" cy="9" r="2.600"/><path d="M17 14.600c2.600.2 4.200 1.800 4.700 4.400"/></svg>Friends<i class="nbadge" id="frbadge" hidden></i></a>
     <a href="#more" data-r="more"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>More</a>
   </nav>
   <main id="main"></main>
@@ -1468,7 +1498,9 @@ function saveP() { store.set('profile', P); }
 const RATING = { start: 100, min: 100, rd0: 350, rdMin: 40, c: 34.6, q: Math.LN10 / 400 };
 function ccCat(tc) { if (!tc) return 'rapid'; const t = tc.base + 40 * (tc.inc || 0); return t < 180 ? 'bullet' : t < 600 ? 'blitz' : 'rapid'; }
 const CAT_NAME = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
-function ratingOf(cat) { const x = P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
+/* on the website only signed-in accounts have a rating (everyone starts at 100); the artifact preview has no accounts, so it keeps local ratings */
+function ratingsOn() { try { return !Acc.site || !!Acc.me; } catch (e) { return true; } }
+function ratingOf(cat) { const x = ratingsOn() && P.ratings && P.ratings[cat]; return x ? x : { r: RATING.start, rd: RATING.rd0, n: 0, t: 0 }; }
 /* rating deviation grows while you are away, up to the starting value */
 function rdNow(x, now) { if (!x.t) return Math.min(RATING.rd0, x.rd); const days = Math.max(0, ((now || Date.now()) - x.t) / 864e5); return Math.min(RATING.rd0, Math.sqrt(x.rd * x.rd + RATING.c * RATING.c * days)); }
 function gl_g(rd) { const q = RATING.q; return 1 / Math.sqrt(1 + 3 * q * q * rd * rd / (Math.PI * Math.PI)); }
@@ -1481,7 +1513,7 @@ function glicko(r, rd, rj, rdj, s) {
 }
 /* what travels with a player into a game: picture + current rating in this category */
 function ccPic() { return P.cc && P.cc.img ? { img: P.cc.img } : null; }
-function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = { r: Math.round(x.r), rd: Math.round(rdNow(x)) }; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
+function ccInfo(tc) { const x = ratingOf(ccCat(tc)), o = ratingsOn() ? { r: Math.round(x.r), rd: Math.round(rdNow(x)) } : {}; if (P.cc && P.cc.img) o.img = P.cc.img; if (typeof Acc !== 'undefined' && Acc.me && Acc.me.u) o.u = Acc.me.u; return o; }
 function ccTag(cc) { return cc ? (cc.r && CFG.v('showRatings', true) ? '<span class="ccr">(' + cc.r + ')</span>' : '') + (cc.u && typeof badgesHTML === 'function' ? badgesHTML(cc.u) : '') : ''; }
 /* three tiles: Bullet / Blitz / Rapid. "?" marks a rating that is still provisional (few games / high deviation). */
 function ratingTiles() {
@@ -1492,6 +1524,7 @@ function ratingTiles() {
 function applyRating(s) {
   if (s.ratingDone) return s.ratingChange || null; s.ratingDone = true;
   if (typeof CFG !== 'undefined' && CFG.flags.rated === false) return null;
+  if (!ratingsOn()) return null;
   if (s.tainted || !s.rated || !s.tc || (s.kind !== 'bot' && s.kind !== 'friend') || s.status.why === 'aborted') return null;
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
@@ -2414,7 +2447,8 @@ const Play = {
     if (this.searching) { p.innerHTML = '<div class="card center"><div class="spin"></div><h3>Finding an opponent\u2026</h3><p class="mut">' + esc(tcLabel(this.tc)) + '</p><button class="btn" data-act="cancelSearch">Cancel</button></div>'; return; }
     p.innerHTML = this.idlePanel(); this.afterIdle(); if (this.tab === 'friend') Social.renderIncoming();
   },
-  ratedSeg(kind) { const r = this.rated !== false && CFG.flags.rated !== false && (kind !== 'friend' || CFG.v('friendsRated', true)); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>'; },
+  isRated(kind) { return this.rated !== false && CFG.flags.rated !== false && ratingsOn() && (kind !== 'friend' || CFG.v('friendsRated', true)); },
+  ratedSeg(kind) { const r = this.isRated(kind), g = !ratingsOn(); return '<div class="seg sm ratedseg" role="group" aria-label="Rated or unrated">' + [[1, 'Rated'], [0, 'Unrated']].map(t => '<button class="' + ((t[0] === 1) === r ? 'on' : '') + '" data-act="rated" data-v="' + t[0] + '"' + (g && t[0] === 1 ? ' disabled title="Sign up to play rated games"' : '') + '>' + t[1] + '</button>').join('') + '</div>' + (g ? '<p class="mut gnote">Sign up to play rated games. Everyone starts at 100.</p>' : ''); },
   tcButtons(sel, act) {
     return TC_GROUPS.map(g => '<div class="tcg"><span class="tcn">' + g.name + '</span><div class="tcrow">' + g.list.map(([b, i]) => {
       const on = sel.base === b && sel.inc === i; return '<button class="tcb' + (on ? ' on' : '') + '" data-act="' + act + '" data-b="' + b + '" data-i="' + i + '">' + tcLabel({ base: b, inc: i }) + '</button>';
@@ -2606,10 +2640,10 @@ Acts.findGame = () => {
     if (!Play.searching) return; Play.searching = false;
     const sp = CFG.v('botSpread', 130), mr = ratingOf(ccCat(tc)).r, target = Math.max(CFG.v('botMin', 100), Math.min(CFG.v('botMax', 2100), Math.round((mr + rnd(-sp, sp) + CFG.botOffset) / 25) * 25));
     const bot = makeBot(target), color = Math.random() < .5 ? 'w' : 'b', me = { name: P.name, hue: P.hue, cc: ccInfo(tc) };
-    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.rated !== false && CFG.flags.rated !== false, myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
+    Play.attach(new BotSession({ kind: 'bot', tc, rated: Play.isRated(), myColor: color, players: color === 'w' ? { w: me, b: bot } : { w: bot, b: me }, bot }));
   }, rnd(1100, 2600));
 };
-Acts.rated = el => { Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
+Acts.rated = el => { if (!ratingsOn()) return; Play.rated = el.dataset.v === '1'; document.querySelectorAll('.ratedseg button').forEach(b => b.classList.toggle('on', (b.dataset.v === '1') === Play.rated)); };
 Acts.cancelSearch = () => { clearTimeout(Play.searchTimer); Play.searching = false; location.hash = 'play'; };
 Acts.startComputer = () => {
   if (!CFG.open('bots')) { toast('Playing the computer is closed right now.'); return; }
@@ -2803,7 +2837,7 @@ const Social = {
     const u = await this.lookup(idStr, true); if (!u) return;
     const key = u.id + '_' + this.id;
     try {
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.rated !== false && CFG.flags.rated !== false && CFG.v('friendsRated', true), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(Play.tc), rated: Play.isRated('friend'), to: u.id, toUid: u.uid, tc: Play.tc, color: Play.fcol, status: 'pending', at: Date.now() });
       toast('Challenge sent to ' + u.id);
     } catch (e) { toast('Could not send the challenge. Both players need Contributor access to this page.', 4500); }
   },
@@ -2815,7 +2849,7 @@ const Social = {
       const q = await this.net.db.doc('ids/' + opp.uid).get();
       if (!q.exists) { toast('Could not find your opponent.'); return false; }
       const oid = q.data().id, key = oid + '_' + this.id;
-      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
+      await this.net.db.doc('challenges/' + key).set({ from: this.id, fromUid: this.net.uid, fromCid: CID, fromName: P.name, cc: ccInfo(s.tc), rated: !!s.rated && ratingsOn() && CFG.v('friendsRated', true), to: oid, toUid: opp.uid, tc: s.tc, color: s.myColor === 'w' ? 'b' : 'w', rematch: true, status: 'pending', at: Date.now() });
       toast('Rematch request sent'); return true;
     } catch (e) { toast('Could not send the rematch request.'); return false; }
   },
@@ -2915,7 +2949,16 @@ Object.assign(Social, {
     if (this.frOut.length) h += '<p class="note">Request sent to ' + this.frOut.map(x => esc(x.id)).join(', ') + '.</p>';
     return h;
   },
-  renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; },
+  renderFriends() { const b = $('#frbox'); if (b) b.innerHTML = this.friendsHTML(); const c = $('#frcount'); if (c) c.textContent = this.friends.length; this.paintFriendHints(); },
+  /* the Friends item in the menu shows how many requests wait; the Home card shows the count */
+  paintFriendHints() {
+    const n = this.frIn.length, bd = $('#frbadge'); if (bd) { bd.hidden = !n; bd.textContent = n > 9 ? '9+' : n; }
+    const h = $('#hfr'); if (h) h.innerHTML = this.homeCardInner();
+  },
+  homeCardInner() {
+    const f = this.friends.length, r = this.frIn.length;
+    return '<div class="rowb"><h3>Friends</h3><span class="chip">' + f + '</span></div><div class="hfrrow"><p class="hfrt">' + (r ? '<b>' + r + ' friend request' + (r > 1 ? 's' : '') + ' waiting.</b>' : f ? 'You have ' + f + ' friend' + (f > 1 ? 's' : '') + '. Challenge one to a game.' : 'Add a friend by username and play them.') + '</p><a class="btn primary" href="#friend">' + (r ? 'See requests' : f ? 'Open friends' : 'Add a friend') + '</a></div>';
+  },
   async addFriend(idStr) {
     if (CFG.flags.friends === false) { toast('Friends are switched off for now.'); return false; }
     if (!this.ready) { toast(window.claude ? 'Friends need the page opened from its own link while signed in.' : 'Not connected to the game server yet.'); return false; }
@@ -2955,15 +2998,16 @@ const Acc = {
     let j = null;
     try { const r = await fetch('/api/account', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ a, token: this.tok || undefined }, body)) }); j = await r.json(); j.status = r.status; }
     catch (e) { }
+    if (j && j.banned && j.me) { this.me = P.acct = j.me; setTimeout(() => Notices.paint(), 0); }
     return j || { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
   },
   setTok(t) { this.tok = t; try { t ? localStorage.setItem('pc.tok', t) : localStorage.removeItem('pc.tok'); } catch (e) { } },
   /* copy the account into the player profile the rest of the app reads */
   apply(me) {
-    this.me = me; P.acct = me; P.name = me.name; if (me.admin) setTimeout(() => { if (typeof AdminGate !== 'undefined') AdminGate.load(); }, 0); /* the check runs later: AdminGate is declared after this file */ P.nameSet = true;
+    this.me = me; P.acct = me; P.name = me.name; if (me.admin || me.mod) setTimeout(() => { if (typeof AdminGate !== 'undefined') AdminGate.load(); }, 0); /* the check runs later: AdminGate is declared after this file */ P.nameSet = true;
     P.cc = me.img ? { img: me.img } : null; // lets the picture travel with the player into games
     this.mergeRatings(me.ratings);
-    saveP();
+    saveP(); if (Notices.need(me)) Notices.show(); else if ($('#gate')) Notices.show();
   },
   init() {
     if (!this.site) { P.acct = null; return; }
@@ -2971,17 +3015,13 @@ const Acc = {
     if (P.acct) this.apply(P.acct);
     this.ready = this.api('me').then(j => {
       if (j.ok) { this.apply(j.me); this.redraw(); }
-      else if (j.status === 401 || j.status === 403) { if (j.banned) setTimeout(() => toast(j.error, 6000), 800); this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
+      else if (j.status === 401 || j.status === 403) { this.setTok(null); this.me = null; P.acct = null; P.cc = null; P.nameSet = false; saveP(); this.redraw(); }
     });
   },
-  /* ratings live on the account: keep whichever side has played more games in each category, and push local progress up */
+  /* ratings live on the account (new accounts have none yet and show 100) */
   mergeRatings(srv) {
-    P.ratings = P.ratings || {}; let up = false;
-    ['bullet', 'blitz', 'rapid'].forEach(c => {
-      const a = P.ratings[c], b = srv && srv[c];
-      if (b && (!a || (b.adm || 0) > (a.adm || 0) || b.n >= a.n)) P.ratings[c] = b; else if (a && (!b || a.n > b.n)) up = true;
-    });
-    if (up) setTimeout(() => this.syncRatings(), 300);
+    /* the account's own copy is the only one that counts: whatever a guest played before signing up does not come along */
+    P.ratings = {}; ['bullet', 'blitz', 'rapid'].forEach(c => { if (srv && srv[c]) P.ratings[c] = srv[c]; });
   },
   async syncRatings() {
     if (!this.me || !this.tok) return;
@@ -3018,6 +3058,82 @@ const Acc = {
     return '<span class="av ' + (cls || '') + '" style="--h:' + P.hue + '"><span class="ini">' + esc((P.name || '?').slice(0, 2)) + '</span></span>';
   }
 };
+/* ===== Blocking screens: a private message from staff, or a suspension. Nothing else can be used until they are dealt with. ===== */
+const Notices = {
+  off: 0, timer: 0, st: { ack: false, del: false, agree: false, busy: false },
+  need(me) { return !!(me && (me.ban || (me.inbox && me.inbox.length))); },
+  show() { clearTimeout(this._t); this._t = setTimeout(() => this.paint(), 0); },
+  host() {
+    let g = $('#gate'); if (!g) { g = document.createElement('div'); g.id = 'gate'; g.setAttribute('role', 'alertdialog'); g.setAttribute('aria-modal', 'true'); document.body.appendChild(g); }
+    return g;
+  },
+  hide() { clearInterval(this.timer); this.timer = 0; const g = $('#gate'); if (g) g.remove(); const a = $('.app'); if (a) a.inert = false; document.documentElement.removeAttribute('data-gated'); },
+  paint() {
+    const me = Acc.me; clearInterval(this.timer); this.timer = 0;
+    if (!this.need(me)) return this.hide();
+    const g = this.host(), a = $('.app'); if (a) a.inert = true; document.documentElement.setAttribute('data-gated', '1');
+    if (me.ban) return this.paintBan(g, me);
+    const m = me.inbox[0], more = me.inbox.length - 1;
+    g.innerHTML = '<div class="gbox"><div class="gtag">Message from ' + esc(m.from || 'the staff') + '</div><h2>You have a message</h2><p class="gtext">' + esc(m.text) + '</p>' +
+      (m.t ? '<div class="mut gsm">' + esc(new Date(m.t).toLocaleString()) + '</div>' : '') +
+      '<button class="btn primary big" data-act="gok" id="g-ok">OK</button>' + (more > 0 ? '<div class="mut gsm">' + more + ' more message' + (more > 1 ? 's' : '') + ' after this one</div>' : '') + '</div>';
+    const b = $('#g-ok'); if (b) b.focus();
+  },
+  left() { const b = Acc.me.ban; return b.until ? b.until - (Date.now() + this.off) : Infinity; },
+  fmt(ms) {
+    let s = Math.max(0, Math.ceil(ms / 1000)); const d = Math.floor(s / 86400); s -= d * 86400; const h = Math.floor(s / 3600); s -= h * 3600; const m = Math.floor(s / 60); s -= m * 60;
+    const z = n => String(n).padStart(2, '0'); return (d ? d + 'd ' : '') + z(h) + ':' + z(m) + ':' + z(s);
+  },
+  paintBan(g, me) {
+    const b = me.ban; this.off = (b.now || Date.now()) - Date.now();
+    const why = '<p class="gtext">' + (b.reason ? 'Reason: ' + esc(b.reason) : 'This account broke the rules.') + '</p>';
+    if (b.perm) {
+      g.innerHTML = '<div class="gbox bad"><div class="gtag">Account banned</div><h2>You are permanently banned</h2>' + why +
+        '<p class="mut">This ban does not end. You can delete your account.</p>' +
+        (this.st.del ? '<p class="gtext">Delete <b>' + esc(me.u) + '</b> for good? This cannot be undone.</p><div class="grow"><button class="btn danger" data-act="nacctdel" id="g-del">Yes, delete it</button><button class="btn ghost" data-act="gdelno">Cancel</button></div>'
+          : '<button class="btn danger big" data-act="gdelask" id="g-delask">Delete account</button>') +
+        '<button class="btn ghost sm" data-act="glogout">Log out</button></div>'; return;
+    }
+    g.innerHTML = '<div class="gbox bad"><div class="gtag">Account suspended</div><h2 id="g-h">You are suspended</h2>' + why +
+      '<div id="g-wait"><div class="gclock" id="g-clock">--:--:--</div><div class="mut gsm">Suspended until ' + esc(new Date(b.until).toLocaleString()) + '</div></div>' +
+      '<div id="g-done" hidden><p class="gtext">Your suspension is over.</p><label class="gchk"><input type="checkbox" id="g-agree"' + (this.st.agree ? ' checked' : '') + '> <span>I agree not to break the rules again.</span></label>' +
+      '<button class="btn primary big" data-act="gaccept" id="g-acc" disabled>Continue</button></div>' +
+      '<button class="btn ghost sm" data-act="glogout">Log out</button></div>';
+    const tick = () => {
+      const l = this.left(), ck = $('#g-clock'); if (!ck) return;
+      if (l > 0) { ck.textContent = this.fmt(l); return; }
+      $('#g-wait').hidden = true; $('#g-done').hidden = false; $('#g-h').textContent = 'Your suspension is over'; clearInterval(this.timer); this.timer = 0; this.sync();
+    };
+    tick(); if (this.left() > 0) this.timer = setInterval(tick, 500);
+  },
+  sync() { const c = $('#g-agree'), b = $('#g-acc'); if (c && b) { this.st.agree = c.checked; b.disabled = !c.checked || this.st.busy; } },
+  async ok() {
+    const m = Acc.me && Acc.me.inbox && Acc.me.inbox[0]; if (!m || this.st.busy) return; this.st.busy = true;
+    const j = await Acc.api('ack', { ids: [m.id] }); this.st.busy = false;
+    if (j.ok && j.me) Acc.me = P.acct = j.me; else Acc.me.inbox = Acc.me.inbox.slice(1);
+    this.paint();
+  },
+  async accept() {
+    if (this.st.busy || !this.st.agree) return; this.st.busy = true; this.sync();
+    const j = await Acc.api('accept', { agree: true }); this.st.busy = false;
+    if (j.ok && j.me) { Acc.me = P.acct = j.me; this.st.agree = false; saveP(); this.paint(); toast('Welcome back. Your account is back to normal.'); setTimeout(() => location.reload(), 600); }
+    else { this.sync(); toast(j.error || 'Could not lift the suspension yet.'); if (j.me) { Acc.me = P.acct = j.me; this.paint(); } }
+  },
+  async del() {
+    if (this.st.busy) return; this.st.busy = true;
+    const j = await Acc.api('delete', { confirm: Acc.me.u }); this.st.busy = false;
+    if (j.ok) { Acc.setTok(null); P.acct = null; P.cc = null; P.nameSet = false; P.name = P.id; saveP(); location.hash = 'home'; location.reload(); }
+    else toast(j.error || 'Could not delete the account.');
+  }
+};
+Acts.gok = () => Notices.ok();
+Acts.gaccept = () => Notices.accept();
+Acts.gdelask = () => { Notices.st.del = true; Notices.paint(); };
+Acts.gdelno = () => { Notices.st.del = false; Notices.paint(); };
+Acts.nacctdel = () => Notices.del();
+Acts.glogout = () => Acc.logout();
+document.addEventListener('change', e => { if (e.target && e.target.id === 'g-agree') Notices.sync(); });
+
 Acc.init();
 
 /* ===== Log in / Create account / Forgot password ===== */
@@ -3436,13 +3552,14 @@ const Home = {
     }).join('');
     $('#main').innerHTML = '<div class="page narrow home">' +
       '<header class="topbar"><a class="avlink" href="#me" aria-label="Profile">' + Acc.avatarHTML() + '</a><a class="brand" href="#home" aria-label="playchess"><img data-logo src="' + ASSET.logoLong + '" alt="playchess" width="520" height="120"></a><div class="tright">' + (!Acc.me && Acc.site ? '<a class="btn primary sm loginbtn" href="#login" data-act="aulink" data-m="login">Log in</a>' : '') + '<a class="iconbtn" href="#options" aria-label="Options">' + I.gear + '</a></div></header>' +
-      CFG.bannerHTML() + '<div class="hscroll tiles">' +
+      '<div class="hscroll tiles">' +
       '<a class="tile hero1" href="#analysis"><b>Analysis</b><span>Explore moves and review a game</span><i class="btn primary sm">Open</i></a>' +
       '<a class="tile" href="#watch"><b>Watch</b><span>Follow a player or a bot match</span><i class="btn sm">Watch</i></a>' +
       '<a class="tile" href="#local"><b>Local 1v1</b><span>Two players, one device</span><i class="btn sm">Play</i></a></div>' +
+      (CFG.flags.friends === false ? '' : '<div class="card hfr" id="hfr">' + Social.homeCardInner() + '</div>') +
       '<div class="sech"><h2>Your Games <em>' + games.length + '</em></h2><a class="lnk" href="#me">View All</a></div>' +
       (cards ? '<div class="hscroll games">' + cards + '</div>' : '<div class="empty">Games you finish show up here.</div>') +
-      '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() +
+      (ratingsOn() ? '<div class="sech"><h2>Ratings</h2><a class="lnk" href="#me">Profile</a></div>' + ratingTiles() : '<div class="sech"><h2>Ratings</h2></div><div class="card"><b>Get a rating</b><p class="mut">Guests play unrated. Make an account and you start at 100 in Bullet, Blitz and Rapid.</p><a class="btn primary" href="#login">Sign up</a></div>') +
       '<div class="sech"><h2>Results</h2></div>' +
       '<div class="rtiles"><div><b class="up">' + st.w + '</b><span>Wins</span></div><div><b>' + st.d + '</b><span>Draws</span></div><div><b class="dn">' + st.l + '</b><span>Losses</span></div></div>' +
       '<div class="sticky"><a class="btn primary huge" href="#play">Play</a></div></div>';
@@ -3571,7 +3688,7 @@ const Profile = {
         '<div class="gacts"><button class="btn" data-act="copyId2">Copy</button><button class="btn" data-act="newId">Generate a new ID</button></div><p class="note">A new ID replaces the old one straight away. Anyone who had your old number can no longer challenge you with it.</p></div>' +
         '<div class="card"><h3>Account</h3><p class="mut">Create an account to get a username that friends can search, watch or challenge, plus your own display name and picture.</p>' + (Acc.site ? '<div class="gacts"><a class="btn primary" href="#login" data-act="aulink" data-m="signup">Create account</a><a class="btn" href="#login" data-act="aulink" data-m="login">Log in</a></div>' : '<p class="note">Accounts work on the playchess website, not inside the Claude preview.</p>') + '</div>';
     $('#main').innerHTML = '<div class="page narrow">' + subHead('Profile', 'more') + '<div class="phead">' + Acc.avatarHTML('xl') + '<div><h1>' + esc(P.name) + (Acc.me ? badgesHTML(Acc.me.u, 8) : '') + '</h1><p class="mut">' + (m ? '@' + esc(m.u) + ' \u00b7 ' : '') + 'Joined ' + joined + '</p></div></div>' +
-      accountCards + (m && m.admin ? '<div class="card"><div class="rowb"><h3>Staff</h3><span class="mut">Admin</span></div><a class="btn primary" href="#' + ADMIN_ROUTE + '">Open staff console</a></div>' : '') + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
+      accountCards + (m && (m.admin || m.mod) ? '<div class="card"><div class="rowb"><h3>Staff</h3><span class="mut">' + (m.admin ? 'Admin' : 'Moderator') + '</span></div><a class="btn primary" href="#' + ADMIN_ROUTE + '">Open staff console</a></div>' : '') + '<div class="card"><h3>Ratings</h3>' + ratingTiles() + '<p class="note">Only rated games change these. Games against the computer, local games and unrated games never do.</p></div>' +
       '<div class="rec"><div class="w"><b>' + st.w + '</b><span>Wins</span></div><div class="d"><b>' + st.d + '</b><span>Draws</span></div><div class="l"><b>' + st.l + '</b><span>Losses</span></div><div><b>' + tot + '</b><span>Games</span></div></div>' +
       '<div class="card"><div class="rowb"><h3>Previous games</h3><span class="chip" id="gcount">0</span></div>' +
       '<input id="gsearch" class="inp" placeholder="Search by name or ID" value="' + esc(this.q) + '" autocomplete="off">' +
@@ -3746,7 +3863,7 @@ const CFG = {
     let st = document.getElementById('cbcss'); if (!st) { st = document.createElement('style'); st.id = 'cbcss'; document.head.appendChild(st); }
     st.textContent = (c.boards || []).map(b => ':root[data-board="' + b[0] + '"]{--light:' + b[2] + ';--dark:' + b[3] + '}').join('\n');
     this.flags = Object.assign({ online: true, rated: true, friends: true, signup: true }, c.flags); this.botOffset = +c.botOffset || 0; this.holders = c.holders || {};
-    this.badges = Object.assign({ admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } }, c.badges); this.psets = c.psets || []; this.banner = c.banner || null;
+    this.badges = Object.assign({ admin: { name: 'Admin', color: '#f5b73b', icon: 'crown', desc: 'Runs playchess' } }, c.badges); this.psets = c.psets || []; this.banner = c.banner || null; setTimeout(() => this.paintBanner(), 0);
     if (typeof RATING !== 'undefined') RATING.start = Math.max(100, +c.startRating || 100);
     /* a piece set that was removed falls back to the default pieces */
     if (/^s_/.test(S.pieces) && !this.psets.some(p => p.id === S.pieces)) { S.pieces = 'flat'; saveS(); }
@@ -3777,6 +3894,13 @@ const CFG = {
       .map(k => ':root[data-pieces="' + id + '"] .pc[data-k="' + k + '"]{font-size:0;background:url(' + this._sets[id][k] + ') center/contain no-repeat;-webkit-text-stroke:0;text-shadow:none}').join('\n')).join('\n');
   },
   refreshUI() { if (curRoute && ROUTES[curRoute] && ROUTES[curRoute].render && /^(home|theme|me|friend|play)$/.test(curRoute)) { if (curRoute === 'theme') Theme.refreshBody(); else ROUTES[curRoute].render(); } },
+  /* the banner is one strip across the very top of the screen, above the menu and every page; --bnh is its height so the page can move down */
+  paintBanner() {
+    const h = document.getElementById('banner'); if (!h) return; const html = this.bannerHTML();
+    h.innerHTML = html; h.hidden = !html;
+    const set = () => document.documentElement.style.setProperty('--bnh', (html && !h.hidden ? h.offsetHeight : 0) + 'px'); set();
+    if (!this._bro && window.ResizeObserver) { this._bro = new ResizeObserver(() => { if (!h.hidden) set(); }); this._bro.observe(h); }
+  },
   bannerHTML() {
     const b = this.banner; if (!b || !b.text) return ''; let gone = false; try { gone = sessionStorage.getItem('bnx') === b.text; } catch (e) { }
     const link = this.v('bannerLink', ''), text = link && /^https:\/\//i.test(link) ? '<a href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(b.text) + '</a>' : esc(b.text);
@@ -3792,7 +3916,7 @@ function badgesHTML(u, max) {
 function badgeChip(b, small) {
   return '<span class="bdg' + (small ? ' sm' : '') + '" style="--bc:' + esc(b.color) + '" title="' + esc(b.name + (b.desc ? ': ' + b.desc : '')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + BADGE_ICONS[b.icon] + '"/></svg>' + (small ? '' : '<i>' + esc(b.name) + '</i>') + '</span>';
 }
-Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } const b = $('.sbanner'); if (b) b.remove(); };
+Acts.bnx = () => { try { sessionStorage.setItem('bnx', CFG.banner && CFG.banner.text); } catch (e) { } CFG.paintBanner(); };
 Acts.presetSet = k => { const p = PRESETS[k]; if (!p) return; S.preset = k; S.colors = { bg: p.bg, c1: p.c1, c2: p.c2, c3: p.c3 }; S.board = p.board; S.logo = p.logo || ''; saveS(); };
 
 /* ===== the staff console is not part of this file: an admin account downloads it from the server after the server has checked who they are ===== */
@@ -3801,7 +3925,7 @@ const AdminGate = {
   load() {
     if (this.p) return this.p;
     this.p = (async () => {
-      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && Acc.me.admin)) return null;
+      await Acc.ready; if (!CFG.site || !Acc.tok || !(Acc.me && (Acc.me.admin || Acc.me.mod))) return null;
       let j = null; try { const r = await fetch('/api/admin', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'ui', token: Acc.tok }) }); j = r.status === 200 ? await r.json() : null; } catch (e) { }
       if (!j || !j.ok || typeof j.js !== 'string') return null;
       try { const st = document.createElement('style'); st.id = 'admcss'; st.textContent = j.css; document.head.appendChild(st); this.ui = new Function(j.js)(); } catch (e) { this.ui = null; }
@@ -3826,7 +3950,7 @@ function route() {
   if (!CFG.open(name)) { toast('That page is closed right now.'); location.replace('#home'); return; }
   if (curRoute && ROUTES[curRoute].leave) ROUTES[curRoute].leave();
   curRoute = name; if (StaffHook) StaffHook.after(null); Play.closeOver(); document.body.classList.remove('ingame', 'chatopen'); Play.menuOpen = false;
-  const tab = /^(home|play|friend|bots|game|local|login)$/.test(name) ? 'home' : name === 'watch' ? 'watch' : 'more';
+  const tab = /^(home|play|bots|game|local|login)$/.test(name) ? 'home' : name === 'friend' ? 'friend' : name === 'watch' ? 'watch' : 'more';
   $$('.rail a').forEach(a => a.classList.toggle('on', a.dataset.r === tab));
   if (CFG.maintenance(name)) $('#main').innerHTML = CFG.maintHTML(); else ROUTES[name].render(); applyLogo(); window.scrollTo(0, 0);
   const mn = $('#main'); mn.classList.remove('enter'); void mn.offsetWidth; mn.classList.add('enter');
