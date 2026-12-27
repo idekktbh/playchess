@@ -45,7 +45,7 @@ class Board {
       if (this.last && (s === this.last.f || s === this.last.t)) c += ' last';
       if (s === this.sel) c += ' sel';
       if (this.targets.includes(s)) c += p.b[s] || (this.sel >= 0 && p.b[this.sel] && p.b[this.sel].toUpperCase() === 'P' && (this.sel & 7) !== (s & 7)) ? ' tgt cap' : ' tgt';
-      if (s === chk) c += ' chk';
+      if (s === chk) c += ' incheck';
       if (this.hint === s) c += ' hint';
       if (this.marks.has(s)) c += ' mark';
       h += '<div class="' + c + '" data-i="' + s + '">';
