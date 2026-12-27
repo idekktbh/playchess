@@ -91,7 +91,10 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 .sq.last::before, .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(255, 213, 70, .5); } .sq.sel::before { background: rgba(255, 235, 90, .6); }
 .sq.hint::before { content: ""; position: absolute; inset: 0; background: rgba(60, 200, 120, .55); }
 .sq.mark::before { content: ""; position: absolute; inset: 0; background: rgba(224, 60, 60, .5); }
-.sq.incheck::before { content: ""; position: absolute; inset: 0; background: #f6b1b1 !important; opacity: 1; box-shadow: none; filter: none; pointer-events: none; } .sq.incheck::after { box-shadow: none; filter: none; } .sq.incheck .pc { filter: none; }
+/* in check: the whole square is one flat colour, set on the square itself (no overlay, no glow, nothing that can scale the king) */
+.board .grid .sq.incheck.l, .board .grid .sq.incheck.d { background: #FF746C !important; background-image: none !important; }
+.sq.incheck::before { display: none !important; }
+.sq.incheck .pc { filter: none !important; }
 .sq.tgt::after { content: ""; box-sizing: border-box; position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; border-radius: 50%; background: rgba(0, 0, 0, .17); pointer-events: none; z-index: 3; }
 .sq.tgt.cap::after { background: rgba(110, 110, 110, .5); }
 :root[data-legal="0"] .sq.tgt::after { display: none; }
