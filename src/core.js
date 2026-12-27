@@ -140,7 +140,9 @@ function applyRating(s) {
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
   const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
-  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), after = Math.round(nx.r);
+  /* fixed points: a win is +8 (checkmate or otherwise), a loss is -8, any draw including stalemate is +4. Never below the floor. */
+  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), pts = o === 'win' ? 8 : o === 'loss' ? -8 : 4, floor = Math.max(RATING.min, CFG.v('ratingFloor', RATING.min)), after = Math.min(CFG.v('ratingCeil', 3200), Math.max(floor, before + pts));
+  nx.r = after;
   P.ratings = P.ratings || {}; P.ratings[cat] = { r: nx.r, rd: nx.rd, n: x.n + 1, t: Date.now() };
   saveP(); s.ratingChange = { cat, before, after, delta: after - before };
   if (typeof Acc !== 'undefined' && Acc.syncRatings) Acc.syncRatings();
@@ -237,7 +239,7 @@ class EngineBridge {
       this.w.onerror = () => { this.w = null; const all = [...this.pending.values()]; this.pending.clear(); for (const p of all) this.local(p); };
     } catch (e) { this.w = null; }
   }
-  local(p) { setTimeout(() => { const r = bestMove(fromFEN(p.fen), p.o); p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0, all: r ? r.all : null }); }, 20); }
+  local(p) { setTimeout(() => { let r = null; try { r = bestMove(fromFEN(p.fen), p.o); } catch (e) { } p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0, all: r ? r.all : null }); }, 20); }
   best(fen, o) {
     return new Promise(res => {
       const id = ++this.id, p = { fen, o: o || {}, res };

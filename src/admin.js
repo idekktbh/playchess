@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Staff console. This file is NOT part of the public site: the server sends it only to admin accounts (admin action 'ui'), and every call is checked again on the server. ===== */
 const CATN = { bullet: 'Bullet', blitz: 'Blitz', rapid: 'Rapid' };
-const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['settings', 'Settings'], ['log', 'Log and backup']];
+const ADM_TABS = [['overview', 'Overview'], ['users', 'Players'], ['badges', 'Badges'], ['themes', 'Themes'], ['brand', 'Logo'], ['site', 'Site'], ['settings', 'Settings'], ['cheats', 'Cheats'], ['log', 'Log and backup']];
 const AV = id => (($('#' + id) || {}).value || '').trim();
 function imgToPng(file, maxW, maxH) {
   return new Promise((res, rej) => {
@@ -36,7 +36,7 @@ const Adm = {
   },
   paint() {
     $('#main').innerHTML = '<div class="page adm"><div class="admhead"><div><h1>Staff console</h1><p class="mut">Signed in as @' + esc(Acc.me.u) + (ADM() ? '' : ' (moderator)') + ' ' + badgesHTML(Acc.me.u, 8) + '</p></div><a class="btn sm" href="#me">Exit</a></div>' +
-      '<div class="admtabs" role="tablist">' + ADM_TABS.filter(t => ADM() || t[0] !== 'settings').map(t => '<button role="tab" class="' + (this.tab === t[0] ? 'on' : '') + '" data-act="adm" data-do="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="admbody"></div></div>';
+      '<div class="admtabs" role="tablist">' + ADM_TABS.filter(t => ADM() || (t[0] !== 'settings' && t[0] !== 'cheats')).map(t => '<button role="tab" class="' + (this.tab === t[0] ? 'on' : '') + '" data-act="adm" data-do="tab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div><div id="admbody"></div></div>';
     this.body();
   },
   async body() {
@@ -47,6 +47,7 @@ const Adm = {
     else if (t === 'themes') b.innerHTML = this.themesHTML();
     else if (t === 'brand') b.innerHTML = this.brandHTML();
     else if (t === 'site') b.innerHTML = this.siteHTML();
+    else if (t === 'cheats') b.innerHTML = ADM() ? this.cheatsHTML() : '<p class="mut">Only admins have the cheats.</p>';
     else if (t === 'settings') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; if (!(await this.loadSettings())) { b.innerHTML = '<p class="mut">Could not load the settings.</p>'; return; } b.innerHTML = this.settingsHTML(); this.barPaint(); }
     else if (t === 'log') { b.innerHTML = '<p class="mut">Loading\u2026</p>'; const [l, e] = await Promise.all([this.api('log'), ADM() ? this.api('export') : { ok: false }]); this.log = l.ok ? l.log : []; this.exp = e.ok ? JSON.stringify(e.config, null, 2) : ''; b.innerHTML = this.logHTML(); }
   },
@@ -168,6 +169,12 @@ const Adm = {
       '<label class="lbl" for="tn-start">Starting rating for new players (100 to 3000)</label><input id="tn-start" class="inp sm" inputmode="numeric" value="' + (CFG.d ? CFG.d.startRating : 100) + '"><div class="gacts"><button class="btn primary" data-act="adm" data-do="tune">Save tuning</button></div></div>';
   },
   /* ---------- settings: the form is drawn from the schema the server sends (api/_settings.js) ---------- */
+  cheatsHTML() {
+    const on = Object.keys(Staff.t).filter(k => Staff.t[k]).length;
+    return '<div class="card"><h3>Cheats</h3><p class="mut">Switch these on here and they apply to your next game. They only work in games against a bot, the computer or on one device. Any game where one is on is unrated, and is not saved or reviewed. Nobody else sees anything: the highlights and arrows are drawn on your screen only. Inside a game you can also flip them from the <b>Staff</b> button.</p>' +
+      '<p><b><span id="cheatcount">' + on + '</span></b> on <button class="btn sm" data-act="adm" data-do="cheatsoff">Turn all off</button></p>' + Staff.swHTML('ch-') + '</div>' +
+      '<div class="card"><h3>Total chaos</h3><p class="mut">Control the bot and play illegal moves, whatever it does to the game. Move any piece to any square for either side. Capture a king and play on. The game never ends and can end up unplayable. The bot waits if the position is too broken for it to think.</p></div>';
+  },
   async loadSettings() { const j = await this.api('settings'); if (!j.ok) return false; this.sch = j.schema; this.grp = j.groups; this.sv = j.values; this.saved = new Set(j.saved); this.dirty = {}; return true; },
   ctl(s) {
     const k = s.key, v = k in this.dirty ? this.dirty[k] : this.sv[k], id = 'sk-' + k, a = ' id="' + id + '" data-sk="' + esc(k) + '" aria-label="' + esc(s.label) + '"';
@@ -207,6 +214,7 @@ const Adm = {
     const d = el.dataset, u = d.u, k = d.do, up = j => { if (j.ok && j.user) { const i = this.users.findIndex(r => r.u === j.user.u); if (i >= 0) this.users[i] = j.user; else this.users.unshift(j.user); this.showUser(j.user.u); } return j; };
     switch (k) {
       case 'tab': this.tab = d.v; this.paint(); break;
+      case 'cheatsoff': for (const k of Object.keys(Staff.t)) Staff.t[k] = false; Staff.save(); Staff.abKey = ''; Staff.bm = Staff.pm = null; this.paint(); break;
       case 'ssave': { const j = await this.call('settings.save', { changes: this.dirty }, 'Settings saved'); if (j.ok) { this.sv = j.values; this.saved = new Set(j.saved); this.dirty = {}; await this.cfgRefresh(); $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); } break; }
       case 'sdiscard': this.dirty = {}; $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); break;
       case 'sreset': { const j = await this.call('settings.reset', { keys: [d.k] }, 'Back to the default'); if (j.ok) { this.sv = j.values; this.saved = new Set(j.saved); delete this.dirty[d.k]; await this.cfgRefresh(); $('#admbody').innerHTML = this.settingsHTML(); this.barPaint(); } break; }

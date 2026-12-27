@@ -110,7 +110,7 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 .sq.last::before, .sq.sel::before { content: ""; position: absolute; inset: 0; background: rgba(255, 213, 70, .5); } .sq.sel::before { background: rgba(255, 235, 90, .6); }
 .sq.hint::before { content: ""; position: absolute; inset: 0; background: rgba(60, 200, 120, .55); }
 .sq.mark::before { content: ""; position: absolute; inset: 0; background: rgba(224, 60, 60, .5); }
-.sq.chk::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(255, 30, 30, .85), rgba(255, 30, 30, 0) 70%); }
+.sq.incheck::before { content: ""; position: absolute; inset: 0; background: #f6b1b1 !important; opacity: 1; box-shadow: none; filter: none; pointer-events: none; } .sq.incheck::after { box-shadow: none; filter: none; } .sq.incheck .pc { filter: none; }
 .sq.tgt::after { content: ""; box-sizing: border-box; position: absolute; left: 33%; top: 33%; width: 34%; height: 34%; border-radius: 50%; background: rgba(0, 0, 0, .17); pointer-events: none; z-index: 3; }
 .sq.tgt.cap::after { background: rgba(110, 110, 110, .5); }
 :root[data-legal="0"] .sq.tgt::after { display: none; }
@@ -328,7 +328,7 @@ h1 { font-size: 30px; margin-bottom: 8px; } h2 { font-size: 20px; margin: 26px 0
 .btn, .rowbtn, .tile, .gtile, .mitem, .tcsel, .fchip, .sw, .bs, .tcb, .lv, .ib, .rail a, .iconbtn { transition: transform .15s ease, filter .15s ease, background-color .2s ease, box-shadow .15s ease, color .2s ease, border-color .2s ease; }
 .tile:hover, .rowbtn:hover { transform: translateY(-2px); } .gtile:hover { transform: translateY(-3px); } .tile:active, .gtile:active { transform: scale(.98); }
 .rail a svg { transition: transform .2s cubic-bezier(.3,1.6,.5,1); } .rail a.on svg { transform: scale(1.12); }
-.sq.chk { animation: checkPulse 1s ease 2; }
+
 .btn.primary.huge { background-image: linear-gradient(110deg, transparent 35%, rgba(255,255,255,.18) 50%, transparent 65%); background-size: 250% 100%; background-position: 300% 0; }
 .btn.primary.huge:hover { animation: shine 1.1s ease; }
 @keyframes shine { from { background-position: 300% 0; } to { background-position: -100% 0; } }
@@ -601,6 +601,13 @@ html[data-preset="glass"] :is(.card, .rail, .mcard, .tabs, .lcard, .grow, .rcard
   -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
   border: 1px solid rgba(255, 255, 255, .72); box-shadow: var(--glass-edge), var(--shadow);
 }
+/* diagonal sheen and rim light: what makes the panels read as glass rather than plain frosting */
+html[data-preset="glass"] :is(.card, .mcard, .tabs, .lcard, .grow, .rcard, .inc, .gcard, .promo, .result, .rec > div, .clk, #gate .gbox) {
+  background-image: linear-gradient(125deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .12) 36%, rgba(255, 255, 255, .03) 62%, rgba(255, 255, 255, .38) 100%);
+  box-shadow: inset 1.5px 1.5px 1px rgba(255, 255, 255, .95), inset -1px -1px 1px rgba(120, 150, 215, .35), inset 0 0 22px rgba(255, 255, 255, .35), var(--shadow);
+  border-color: rgba(255, 255, 255, .8);
+}
+html[data-preset="glass"] .rail { background-image: linear-gradient(125deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .08) 55%, rgba(255, 255, 255, .3)); }
 html[data-preset="glass"] .rail { border-width: 0 1px 0 0; border-radius: 0; }
 @media (max-width: 720px) { html[data-preset="glass"] .rail { border-width: 1px 0 0 0; } }
 html[data-preset="glass"] :is(.inp, .chip, .tcb, .lv, .sw, .slot, .bs, .goal, .banner, .accs > div, .moves, .seg button, .myid, .bigcode) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9); border-color: rgba(86, 110, 165, .2); }
@@ -621,8 +628,8 @@ html[data-preset="glass"] #banner .sbanner { box-shadow: 0 2px 14px rgba(40, 62,
 
 /* liquid glass library layer: the glass panes live behind the page and follow each panel */
 #lgroot { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-#lgroot .lgbg { position: absolute; inset: 0; background: radial-gradient(52vmax 44vmax at 6% -4%, rgba(120, 170, 255, .45), transparent 62%), radial-gradient(46vmax 40vmax at 100% 6%, rgba(200, 160, 255, .38), transparent 62%), radial-gradient(54vmax 46vmax at 78% 104%, rgba(130, 225, 205, .38), transparent 62%), radial-gradient(40vmax 34vmax at 0% 100%, rgba(255, 200, 170, .30), transparent 62%), #fbfcff; }
-#lgroot .lgpane { position: absolute; left: 0; top: 0; }
+#lgroot .lgbg { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(70, 100, 190, .10) 0 1px, transparent 1px 54px), repeating-linear-gradient(90deg, rgba(70, 100, 190, .10) 0 1px, transparent 1px 54px), radial-gradient(24vmax 24vmax at 82% 28%, rgba(255, 150, 190, .55), transparent 70%), radial-gradient(22vmax 22vmax at 14% 62%, rgba(90, 190, 255, .55), transparent 70%), radial-gradient(18vmax 18vmax at 55% 86%, rgba(255, 215, 120, .50), transparent 70%), radial-gradient(52vmax 44vmax at 6% -4%, rgba(120, 170, 255, .45), transparent 62%), radial-gradient(46vmax 40vmax at 100% 6%, rgba(200, 160, 255, .38), transparent 62%), radial-gradient(54vmax 46vmax at 78% 104%, rgba(130, 225, 205, .38), transparent 62%), radial-gradient(40vmax 34vmax at 0% 100%, rgba(255, 200, 170, .30), transparent 62%), #fbfcff; }
+#lgroot .lgpane { position: absolute !important; left: 0; top: 0; }
 html[data-glassfx] .app { position: relative; z-index: 1; }
 html[data-glassfx] :is(.rail, .card, .mcard, .lcard, .rcard, .tabs, .clk, .inc, .promo, .result) { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: transparent; box-shadow: none; }
 
@@ -1571,7 +1578,9 @@ function applyRating(s) {
   const o = s.outcome(); if (!o) return null;
   const opp = s.players[s.myColor === 'w' ? 'b' : 'w'], oc = opp.cc || {}, orating = +oc.r || RATING.start, ord = +oc.rd || (opp.bot ? 60 : RATING.rd0);
   const cat = ccCat(s.tc), x = ratingOf(cat), rd = rdNow(x), score = o === 'win' ? 1 : o === 'loss' ? 0 : .5;
-  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), after = Math.round(nx.r);
+  /* fixed points: a win is +8 (checkmate or otherwise), a loss is -8, any draw including stalemate is +4. Never below the floor. */
+  const nx = glicko(x.r, rd, orating, ord, score), before = Math.round(x.r), pts = o === 'win' ? 8 : o === 'loss' ? -8 : 4, floor = Math.max(RATING.min, CFG.v('ratingFloor', RATING.min)), after = Math.min(CFG.v('ratingCeil', 3200), Math.max(floor, before + pts));
+  nx.r = after;
   P.ratings = P.ratings || {}; P.ratings[cat] = { r: nx.r, rd: nx.rd, n: x.n + 1, t: Date.now() };
   saveP(); s.ratingChange = { cat, before, after, delta: after - before };
   if (typeof Acc !== 'undefined' && Acc.syncRatings) Acc.syncRatings();
@@ -1668,7 +1677,7 @@ class EngineBridge {
       this.w.onerror = () => { this.w = null; const all = [...this.pending.values()]; this.pending.clear(); for (const p of all) this.local(p); };
     } catch (e) { this.w = null; }
   }
-  local(p) { setTimeout(() => { const r = bestMove(fromFEN(p.fen), p.o); p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0, all: r ? r.all : null }); }, 20); }
+  local(p) { setTimeout(() => { let r = null; try { r = bestMove(fromFEN(p.fen), p.o); } catch (e) { } p.res({ uci: r && r.move ? uci(r.move) : null, score: r ? r.score : 0, depth: r ? r.depth : 0, all: r ? r.all : null }); }, 20); }
   best(fen, o) {
     return new Promise(res => {
       const id = ++this.id, p = { fen, o: o || {}, res };
@@ -2032,7 +2041,7 @@ class Session {
       const mine = this.kind === 'local' || this.kind === 'free' || this.kind === 'arena' || this.kind === 'watch' || mover === this.myColor;
       if (chk) Snd.check(); else if (m.fl === 3 || m.fl === 4) Snd.castle(); else if (m.pr) Snd.promote(); else if (m.c) Snd.cap(); else if (mine) Snd.move(); else Snd.opp();
     }
-    const st = gameStatus(this.pos, this.keys);
+    let st; try { st = (StaffHook && StaffHook.status && StaffHook.status(this)) || gameStatus(this.pos, this.keys); } catch (e) { st = { over: false }; } /* staff 'total chaos' can leave positions no rules cover */
     this.emit('move', { san, m: plain, mover });
     if (st.over) this.finish(st.res, st.why);
     return true;
@@ -2111,13 +2120,14 @@ class BotSession extends Session {
   }
   async think() {
     const tok = ++this.tok; this.thinking = true; this.emit('think', true);
-    const t0 = Date.now(), lv = this.bot.level;
+    const t0 = Date.now(); let lv = this.bot.level; try { lv = (StaffHook && StaffHook.level && StaffHook.level(this, lv)) || lv; } catch (e) { }
     let ms = lv.ms; if (this.tc) ms = Math.min(ms, Math.max(60, this.remaining(this.botColor) * 0.05));
-    const res = await EngPlay.best(toFEN(this.pos), { depth: lv.depth, ms, noise: lv.noise });
+    let res = await EngPlay.best(toFEN(this.pos), { depth: lv.depth, ms, noise: lv.noise });
+    try { res = (StaffHook && StaffHook.pick && StaffHook.pick(this, res)) || res; } catch (e) { }
     await sleep(Math.max(0, this.delayFor() - (Date.now() - t0)));
     if (tok !== this.tok || this.status.over) return;
     this.thinking = false; this.emit('think', false);
-    const m = legal(this.pos).find(x => uci(x) === res.uci);
+    let m = null; try { m = legal(this.pos).find(x => res && x.f !== undefined && uci(x) === res.uci); } catch (e) { }
     if (m) this.applyMove(m);
   }
   resign(c, w) { this.tok++; super.resign(c, w); }
@@ -3777,7 +3787,7 @@ const Theme = {
   chips(key, list, cur) { return '<div class="chips">' + list.map(c => '<button class="cchip' + (cur && c.toLowerCase() === cur.toLowerCase() ? ' on' : '') + '" style="background:' + c + '" data-act="setcol" data-k="' + key + '" data-v="' + c + '" aria-label="' + c + '"></button>').join('') + '</div>'; },
   body() {
     const T = S.colors, tab = this.tab, ap = activePreset();
-    if (tab === 'presets') return '<div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k], bd = BOARDS.find(x => x[0] === p.board) || BOARDS[0]; return '<button class="sw' + (ap === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div>' + (S.preset === 'glass' ? '<div class="card"><div class="rowb"><div><b>Liquid glass effect</b><p class="mut" style="margin:2px 0 0">' + (GlassFX.failed ? 'Could not load here, so the simple glass look is used.' : GlassFX.active ? 'On. Panels bend the light behind them.' : 'Panels bend the light behind them. Turn off if your phone feels slow.') + '</p></div><button class="btn ' + (P.glassfx === false ? '' : 'primary') + '" data-act="glassfx">' + (P.glassfx === false ? 'Off' : 'On') + '</button></div></div>' : '') + '<p class="note">A preset sets the app colours, the board and the logo colour together. Change any of them afterwards in the other tabs.</p>';
+    if (tab === 'presets') return '<div class="swatches">' + Object.keys(PRESETS).map(k => { const p = PRESETS[k], bd = BOARDS.find(x => x[0] === p.board) || BOARDS[0]; return '<button class="sw' + (ap === k ? ' on' : '') + '" data-act="preset" data-k="' + k + '"><span class="chipbar"><i style="background:' + p.bg + '"></i><i style="background:' + p.c2 + '"></i><i style="background:' + p.c3 + '"></i><i style="background:' + bd[2] + '"></i><i style="background:' + bd[3] + '"></i></span><b>' + p.name + '</b></button>'; }).join('') + '</div>' + (S.preset === 'glass' ? '<div class="card"><div class="rowb"><div><b>Liquid glass effect (experimental)</b><p class="mut" style="margin:2px 0 0">' + (GlassFX.failed ? 'Could not load here, so the simple glass look is used.' : GlassFX.active ? 'On. Panels bend the light behind them. If the page looks wrong, turn it off.' : 'Off. The glass look already works without it. This adds real light bending with a WebGL library, which can be slow or fail on some phones, iPhone Safari especially.') + '</p></div><button class="btn ' + (P.glassfx === true ? 'primary' : '') + '" data-act="glassfx">' + (P.glassfx === true ? 'On' : 'Off') + '</button></div></div>' : '') + '<p class="note">A preset sets the app colours, the board and the logo colour together. Change any of them afterwards in the other tabs.</p>';
     if (tab === 'board') return '<div class="bsw">' + BOARDS.map(b => '<button class="bs' + (S.board === b[0] ? ' on' : '') + '" data-act="board" data-v="' + b[0] + '" aria-label="' + b[1] + ' board"><span class="mini"><i style="background:' + b[2] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[3] + '"></i><i style="background:' + b[2] + '"></i></span>' + b[1] + '</button>').join('') + '</div>';
     if (tab === 'pieces') {
       let slots = '';
@@ -3983,16 +3993,15 @@ const AdminGate = {
   leave() { }
 };
 
-/* Liquid glass preset: real refraction, edge light and colour fringing from the ybouane/liquidglass library, loaded only when the Liquid glass preset is on.
+/* Liquid glass preset: real refraction, edge light and colour fringing from the ybouane/liquidglass library, loaded only when the Liquid glass preset is on AND the person switched the effect on (it is off by default, experimental).
    Panels stay normal page elements; a glass pane is laid behind each visible one and follows it. If the library cannot load or WebGL is missing,
    everything falls back to the CSS glass in style.css and nothing else changes. */
 const GlassFX = {
   URL: 'https://cdn.jsdelivr.net/npm/@ybouane/liquidglass/dist/index.js',
   SEL: '.rail, .card, .mcard, .lcard, .rcard, .tabs, .clk, .inc, .promo, .result',
-  active: false, starting: false, failed: false, busy: false, again: false, panes: [], inst: null, root: null, lib: null, raf: 0, mo: null, t: 0,
+  active: false, starting: false, failed: false, err: '', busy: false, again: false, panes: [], inst: null, root: null, lib: null, raf: 0, mo: null, t: 0,
   want() {
-    let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
-    return document.documentElement.dataset.preset === 'glass' && P.glassfx !== false && !rm && !!window.WebGLRenderingContext;
+    return document.documentElement.dataset.preset === 'glass' && P.glassfx === true && !!window.WebGLRenderingContext;
   },
   sync() { const w = this.want(); if (w && !this.active && !this.starting && !this.failed) this.start(); else if (!w && (this.active || this.starting)) this.stop(); },
   cfg(el) {
@@ -4008,7 +4017,7 @@ const GlassFX = {
       const m = document.getElementById('main'); this.mo = new MutationObserver(() => this.later()); if (m) this.mo.observe(m, { childList: true });
       this.onResize = () => this.later(); addEventListener('resize', this.onResize);
       await this.build(); this.loop();
-    } catch (e) { this.failed = true; this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } }
+    } catch (e) { this.failed = true; this.err = String(e && e.message || e); this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } }
     this.starting = false;
   },
   later() { clearTimeout(this.t); this.t = setTimeout(() => { if (this.active) this.build(); }, 350); },
@@ -4026,7 +4035,7 @@ const GlassFX = {
       const LG = this.lib.default || this.lib.LiquidGlass || this.lib, ds = this.panes.map(p => p.d);
       try { this.inst = await LG.init({ root, glassElements: ds }); }
       catch (e) { try { if (this.inst && this.inst.destroy) this.inst.destroy(); } catch (x) { } this.inst = await LG.init({ root, glassElements: '.lgpane' }); }
-    } catch (e) { this.failed = true; this.busy = false; this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } return; }
+    } catch (e) { this.failed = true; this.err = String(e && e.message || e); this.busy = false; this.stop(); try { console.warn('Liquid glass effect unavailable, using the CSS version.', e); } catch (x) { } return; }
     this.busy = false; if (this.again) { this.again = false; this.later(); }
   },
   /* keep every pane on top of its panel */
@@ -4035,7 +4044,8 @@ const GlassFX = {
       if (!p.el.isConnected) { p.d.style.display = 'none'; continue; }
       const r = p.el.getBoundingClientRect(), k = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width) + ',' + Math.round(r.height);
       if (k === p.k) continue; const sized = !p.k || p.k.split(',').slice(2).join() !== k.split(',').slice(2).join(); p.k = k;
-      p.d.style.cssText = 'transform:translate(' + Math.round(r.left) + 'px,' + Math.round(r.top) + 'px);width:' + Math.round(r.width) + 'px;height:' + Math.round(r.height) + 'px';
+      /* plain left/top/width/height (the library reads layout positions); never replace the whole style, the library sets its own */
+      const st = p.d.style; st.left = Math.round(r.left) + 'px'; st.top = Math.round(r.top) + 'px'; st.width = Math.round(r.width) + 'px'; st.height = Math.round(r.height) + 'px'; st.marginBottom = '-' + Math.round(r.height) + 'px';
       if (!first && this.inst && this.inst.markChanged && sized) { try { this.inst.markChanged(p.d); } catch (e) { } }
     }
   },
@@ -4046,7 +4056,7 @@ const GlassFX = {
     this.teardown(); document.documentElement.removeAttribute('data-glassfx');
   }
 };
-Acts.glassfx = () => { P.glassfx = P.glassfx === false; saveP(); GlassFX.failed = false; GlassFX.sync(); Theme.render(); };
+Acts.glassfx = () => { P.glassfx = P.glassfx !== true; saveP(); GlassFX.failed = false; GlassFX.sync(); Theme.render(); };
 
 'use strict';
 /* ===== app shell: router, nav, global events ===== */

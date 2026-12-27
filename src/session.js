@@ -56,7 +56,7 @@ class Session {
       const mine = this.kind === 'local' || this.kind === 'free' || this.kind === 'arena' || this.kind === 'watch' || mover === this.myColor;
       if (chk) Snd.check(); else if (m.fl === 3 || m.fl === 4) Snd.castle(); else if (m.pr) Snd.promote(); else if (m.c) Snd.cap(); else if (mine) Snd.move(); else Snd.opp();
     }
-    const st = gameStatus(this.pos, this.keys);
+    let st; try { st = (StaffHook && StaffHook.status && StaffHook.status(this)) || gameStatus(this.pos, this.keys); } catch (e) { st = { over: false }; } /* staff 'total chaos' can leave positions no rules cover */
     this.emit('move', { san, m: plain, mover });
     if (st.over) this.finish(st.res, st.why);
     return true;
@@ -135,13 +135,14 @@ class BotSession extends Session {
   }
   async think() {
     const tok = ++this.tok; this.thinking = true; this.emit('think', true);
-    const t0 = Date.now(), lv = this.bot.level;
+    const t0 = Date.now(); let lv = this.bot.level; try { lv = (StaffHook && StaffHook.level && StaffHook.level(this, lv)) || lv; } catch (e) { }
     let ms = lv.ms; if (this.tc) ms = Math.min(ms, Math.max(60, this.remaining(this.botColor) * 0.05));
-    const res = await EngPlay.best(toFEN(this.pos), { depth: lv.depth, ms, noise: lv.noise });
+    let res = await EngPlay.best(toFEN(this.pos), { depth: lv.depth, ms, noise: lv.noise });
+    try { res = (StaffHook && StaffHook.pick && StaffHook.pick(this, res)) || res; } catch (e) { }
     await sleep(Math.max(0, this.delayFor() - (Date.now() - t0)));
     if (tok !== this.tok || this.status.over) return;
     this.thinking = false; this.emit('think', false);
-    const m = legal(this.pos).find(x => uci(x) === res.uci);
+    let m = null; try { m = legal(this.pos).find(x => res && x.f !== undefined && uci(x) === res.uci); } catch (e) { }
     if (m) this.applyMove(m);
   }
   resign(c, w) { this.tok++; super.resign(c, w); }
