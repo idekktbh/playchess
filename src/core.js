@@ -188,7 +188,7 @@ function tone(f, d, type, vol, delay) {
     if (AC.state === 'suspended') AC.resume();
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (delay || 0);
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, (vol || 0.15) * (S.vol === undefined ? .7 : S.vol) / .7 * .7), t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02);
   } catch (e) { }
 }
@@ -198,7 +198,7 @@ function sfx(name, vol) {
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
-    const play = buf => { const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = vol || 1; s.buffer = buf; s.connect(g); g.connect(AC.destination); s.start(); };
+    const play = buf => { const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = (vol || 1) * (S.vol === undefined ? .7 : S.vol); s.buffer = buf; s.connect(g); g.connect(AC.destination); s.start(); };
     if (SFXBUF[name]) { play(SFXBUF[name]); return true; }
     if (SFXBUF[name] === false || !SFX[name]) return false;
     const bin = atob(SFX[name].split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);

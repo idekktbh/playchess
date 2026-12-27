@@ -17,20 +17,24 @@ class Board {
     this.bind(); this.render();
   }
   set(o) {
-    if ('pos' in o) { this.pos = o.pos; this.lm = this.interactive ? legal(clonePos(o.pos)) : []; }
+    if ('premove' in o) this.premove = !!o.premove;
+    if ('pos' in o) { this.pos = o.pos; this.lm = this.interactive ? this.legalFor(o.pos) : []; }
     if ('last' in o) this.last = o.last;
     if ('flip' in o) this.flip = o.flip;
     if ('free' in o) this.free = !!o.free; /* staff tools: illegal moves */
-    if ('interactive' in o) { this.interactive = o.interactive; this.lm = this.interactive ? legal(clonePos(this.pos)) : []; }
+    if ('interactive' in o) { this.interactive = o.interactive; this.lm = this.interactive ? this.legalFor(this.pos) : []; }
     if ('hint' in o) this.hint = o.hint;
     if ('badge' in o) this.badge = o.badge;
     this.sel = -1; this.targets = []; this.promoEl.hidden = true;
     if (o.clearArrows !== false) { this.arrows = []; this.marks.clear(); }
     this.render(o.anim);
   }
+  /* pre-moves: while it is the other side's turn, my moves are worked out as if it were mine (no en passant) */
+  legalFor(pos) { const p = clonePos(pos); if (this.premove && this.interactive !== 'both' && p.turn !== this.interactive) { p.turn = this.interactive; p.ep = -1; } return legal(p); }
   canPick(i) {
     const pc = this.pos.b[i]; if (!pc || !this.interactive) return false;
     const c = colorOf(pc);
+    if (this.premove) return c === this.interactive;
     if (this.free) return this.interactive === 'both' || c === this.interactive;
     if (c !== this.pos.turn) return false;
     return this.interactive === 'both' || this.interactive === c;
@@ -48,6 +52,7 @@ class Board {
       if (s === chk) c += ' incheck';
       if (this.hint === s) c += ' hint';
       if (this.marks.has(s)) c += ' mark';
+      if (this.pre && (s === this.pre.f || s === this.pre.t)) c += ' pre';
       h += '<div class="' + c + '" data-i="' + s + '">';
       if ((v & 7) === 0) h += '<i class="co r">' + (8 - (s >> 3)) + '</i>';
       if (v >= 56) h += '<i class="co f">' + FILES[s & 7] + '</i>';
@@ -117,7 +122,9 @@ class Board {
     return { f: from, t: to, p, c: d || null, pr: p === 'P' && to >> 3 === 0 ? 'Q' : p === 'p' && to >> 3 === 7 ? 'q' : null, fl: 0, ill: true };
   }
   tryMove(from, to) {
-    const c = this.lm.filter(m => m.f === from && m.t === to && colorOf(m.p) === this.pos.turn);
+    const who = this.premove ? this.interactive : this.pos.turn;
+    const c = this.lm.filter(m => m.f === from && m.t === to && colorOf(m.p) === who);
+    if (this.premove && c.length) { this.sel = -1; this.targets = []; const q = c.find(m => m.pr && m.pr.toUpperCase() === 'Q') || c[0]; this.pre = { f: from, t: to, pr: q.pr || null }; this.render(); return true; }
     if (!c.length && this.free) { const m = this.freeMove(from, to); if (!m) return false; this.sel = -1; this.targets = []; this.onMove(m); return true; }
     if (!c.length) return false;
     if (c.length === 1) { this.sel = -1; this.targets = []; this.onMove(c[0]); return true; }
@@ -140,7 +147,7 @@ class Board {
     };
   }
   bind() {
-    const el = this.el; let drag = null, rc = null;
+    const el = this.el; let drag = null, rc = null, lp = null, lpT = 0;
     el.addEventListener('contextmenu', e => e.preventDefault());
     el.addEventListener('pointerdown', e => {
       if (e.target.closest('.promo')) return;
@@ -148,6 +155,8 @@ class Board {
       if (e.button === 2) { rc = i; return; }
       if (e.button !== 0) return;
       if (this.arrows.length || this.marks.size) { this.arrows = []; this.marks.clear(); }
+      if (this.pre && !(this.premove && this.canPick(i))) { this.pre = null; this.render(); }
+      lp = null; clearTimeout(lpT);
       if (!this.interactive) { this.render(); return; }
       if (this.sel >= 0 && this.targets.includes(i)) { if (this.tryMove(this.sel, i)) return; }
       if (this.canPick(i)) {
@@ -164,13 +173,22 @@ class Board {
           try { el.setPointerCapture(e.pointerId); } catch (x) { }
         }
       } else { this.sel = -1; this.targets = []; this.render(); }
+      /* touch: hold a square for half a second to draw arrows and marks (the touch version of right-click) */
+      if (e.pointerType === 'touch') { const px = e.clientX, py = e.clientY; lpT = setTimeout(() => { if (drag && drag.moved) return; if (drag) { drag.ghost.remove(); drag.orig.style.opacity = ''; drag = null; this.sel = -1; this.targets = []; this.render(); } lp = i; try { navigator.vibrate && navigator.vibrate(12); } catch (x) { } this.el.classList.add('marking'); }, 480); }
     });
     el.addEventListener('pointermove', e => {
+      if (lp !== null && !drag) { const i = this.sqFromEvent(e); this.hoverMark = i; return; }
       if (!drag) return;
-      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) drag.moved = true;
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 4) { drag.moved = true; clearTimeout(lpT); }
       drag.ghost.style.left = e.clientX - drag.w / 2 + 'px'; drag.ghost.style.top = e.clientY - drag.h / 2 + 'px';
     });
     const up = e => {
+      clearTimeout(lpT);
+      if (lp !== null) {
+        const i = this.sqFromEvent(e), from = lp; lp = null; this.el.classList.remove('marking');
+        if (i >= 0) { if (i === from) { if (this.marks.has(i)) this.marks.delete(i); else this.marks.add(i); } else { const k = this.arrows.findIndex(a => a.f === from && a.t === i); if (k >= 0) this.arrows.splice(k, 1); else this.arrows.push({ f: from, t: i }); } this.render(); }
+        return;
+      }
       if (rc !== null && e.button === 2) {
         const i = this.sqFromEvent(e);
         if (i >= 0) {
@@ -181,9 +199,9 @@ class Board {
         rc = null; return;
       }
       if (!drag) return;
-      const d = drag; drag = null; d.ghost.remove(); d.orig.style.opacity = '';
-      const i = this.sqFromEvent(e);
-      if (d.moved && i >= 0 && i !== d.from) { this.noAnimUntil = performance.now() + 400; if (!this.tryMove(d.from, i)) { this.noAnimUntil = 0; this.sel = -1; this.targets = []; this.render(); } }
+      const d = drag; drag = null; const i = this.sqFromEvent(e);
+      const back = () => { const sq = $('.sq[data-i="' + d.from + '"]', this.grid); if (!d.moved || !sq || S.anim === false) { d.ghost.remove(); d.orig.style.opacity = ''; return; } const r = sq.getBoundingClientRect(); d.ghost.style.transition = 'left .14s ease-out, top .14s ease-out, transform .14s ease-out'; d.ghost.style.left = r.left + (r.width - d.w) / 2 + 'px'; d.ghost.style.top = r.top + (r.height - d.h) / 2 + 'px'; d.ghost.style.transform = 'scale(1)'; setTimeout(() => { d.ghost.remove(); d.orig.style.opacity = ''; }, 150); };
+      if (d.moved && i >= 0 && i !== d.from) { d.ghost.remove(); d.orig.style.opacity = ''; this.noAnimUntil = performance.now() + 400; if (!this.tryMove(d.from, i)) { this.noAnimUntil = 0; this.sel = -1; this.targets = []; this.render(); } } else back();
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', () => { if (drag) { drag.ghost.remove(); drag.orig.style.opacity = ''; drag = null; } });

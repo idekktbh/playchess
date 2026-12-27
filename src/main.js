@@ -27,6 +27,11 @@ setInterval(() => { if (curRoute === 'game') Play.tickClocks(); else if (Play.se
 
 (function init() {
   applyLook(); CFG.load();
-  window.addEventListener('hashchange', route);
+  /* soft cross-fade between pages where the browser can do it */
+  window.addEventListener('hashchange', () => {
+    let vt = false; try { vt = !!document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && !!curRoute && !(window.GlassFX && GlassFX.active); } catch (e) { }
+    if (vt) { try { const t = document.startViewTransition(() => route()); for (const k of ['ready', 'finished', 'updateCallbackDone']) if (t[k] && t[k].catch) t[k].catch(() => { }); return; } catch (e) { } }
+    route();
+  });
   route();
 })();

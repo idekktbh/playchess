@@ -53,8 +53,9 @@ const Play = {
       if (s.kind === 'free') inter = 'both'; else if (s.pos.turn === s.myColor) inter = s.myColor;
     }
     let free = false; if (StaffHook && s && !s.status.over && s.view === null) { const o = StaffHook.board(s, inter); if (o) { inter = o.inter; free = o.free; } }
-    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, free, anim: anim || null });
+    this.board.set({ pos: clonePos(pos), last, flip: this.flip, interactive: inter, free, premove: false, anim: anim || null });
     this.renderBars(); this.renderPanel(); this.renderStrip(); if (StaffHook) StaffHook.after(s);
+    try { Fx.sync(this, s, inter); } catch (e) { }
   },
   renderStrip() {
     const s = this.sess, st = $('#mstrip'); if (!s || !st) return; const cur = s.shownPly(), start = fromFEN(s.startFen); let n = start.full, h = '', first = start.turn === 'b';
@@ -145,7 +146,7 @@ const Play = {
     }
     for (const e of $$('.av[data-c]')) { const g = !!(s.isGone && s.isGone(e.dataset.c)); if (e.classList.contains('gone') !== g) { e.classList.toggle('gone', g); e.title = g ? 'Away or offline' : ''; } }
     for (const e of $$('.clk[data-c]')) e.textContent = fmtClock(s.remaining(e.dataset.c));
-    this.markTurn();
+    this.markTurn(); try { Fx.tick(s); } catch (e) { }
   },
   /* ---------- panel ---------- */
   renderPanel() {
